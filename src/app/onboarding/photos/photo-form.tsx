@@ -28,7 +28,7 @@ export default function PhotoForm() {
       return;
     }
 
-    router.push("/app/discover");
+    router.push("/app/profile");
     router.refresh();
   }
 
@@ -63,10 +63,6 @@ export default function PhotoForm() {
           </label>
         </div>
       </fieldset>
-
-      <div className={styles.notice}>
-        Private photos are stored in Violet&apos;s private R2 bucket. Other members receive a private-photo placeholder unless access is allowed.
-      </div>
 
       {error ? <p className={styles.error}>{error}</p> : null}
       <button className={styles.primary} type="submit" disabled={loading}>{loading ? "Uploading…" : "Finish profile"}</button>
