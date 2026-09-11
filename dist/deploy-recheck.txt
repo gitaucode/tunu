@@ -1,0 +1,1 @@
+Cloudflare Pages recheck after build output was set to dist.
