@@ -13,12 +13,11 @@ export default async function OnboardingPage() {
     <main className={styles.page}>
       <div className={styles.wrap}>
         <header className={styles.top}>
-          <div className={styles.eyebrow}>PROFILE SETUP · STEP 1 OF 2</div>
-          <h1>Make Violet feel like you.</h1>
-          <p>Tell us enough to make discovery useful. Your exact location is never shown to other members.</p>
+          <div className={styles.eyebrow}>SET UP YOUR PROFILE</div>
+          <h1>A few things before you meet anyone.</h1>
+          <p>We&apos;ll keep this quick. You can change most of it later from your profile and discovery settings.</p>
         </header>
         <section className={styles.card}>
-          <div className={styles.progress}><span className={styles.active}></span><span></span></div>
           <ProfileForm initialName={session.user.name || ""} />
         </section>
       </div>
