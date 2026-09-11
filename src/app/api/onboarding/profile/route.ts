@@ -1,0 +1,103 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { NextResponse } from "next/server";
+import { getAuth } from "@/lib/auth";
+
+const ALLOWED_INTERESTS = new Set([
+  "coffee", "books", "travel", "photography", "music", "movies", "art", "food",
+  "fitness", "hiking", "beach", "gaming", "pets", "nightlife", "quiet_nights",
+]);
+
+function isAdult(dateOfBirth: string) {
+  const dob = new Date(`${dateOfBirth}T00:00:00Z`);
+  if (Number.isNaN(dob.getTime())) return false;
+  const today = new Date();
+  let age = today.getUTCFullYear() - dob.getUTCFullYear();
+  const month = today.getUTCMonth() - dob.getUTCMonth();
+  if (month < 0 || (month === 0 && today.getUTCDate() < dob.getUTCDate())) age -= 1;
+  return age >= 18;
+}
+
+export async function POST(request: Request) {
+  const session = await getAuth().api.getSession({ headers: request.headers });
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json() as {
+    displayName?: string;
+    dateOfBirth?: string;
+    city?: string;
+    countryCode?: string;
+    bio?: string;
+    datingIntention?: string;
+    minAge?: number;
+    maxAge?: number;
+    maxDistanceKm?: number;
+    interests?: string[];
+  };
+
+  const displayName = body.displayName?.trim() || "";
+  const dateOfBirth = body.dateOfBirth || "";
+  const city = body.city?.trim() || "";
+  const countryCode = (body.countryCode?.trim() || "KE").toUpperCase();
+  const bio = body.bio?.trim() || "";
+  const datingIntention = body.datingIntention?.trim() || "";
+  const minAge = Number(body.minAge ?? 21);
+  const maxAge = Number(body.maxAge ?? 45);
+  const maxDistanceKm = Number(body.maxDistanceKm ?? 50);
+  const interests = [...new Set((body.interests || []).filter((id) => ALLOWED_INTERESTS.has(id)))];
+
+  if (displayName.length < 2 || displayName.length > 40) {
+    return NextResponse.json({ error: "Choose a display name between 2 and 40 characters." }, { status: 400 });
+  }
+  if (!isAdult(dateOfBirth)) {
+    return NextResponse.json({ error: "Violet is for women aged 18 and over." }, { status: 400 });
+  }
+  if (!city || city.length > 80) {
+    return NextResponse.json({ error: "Add your city." }, { status: 400 });
+  }
+  if (bio.length < 20 || bio.length > 500) {
+    return NextResponse.json({ error: "Write a short bio between 20 and 500 characters." }, { status: 400 });
+  }
+  if (minAge < 18 || maxAge < minAge || maxAge > 99) {
+    return NextResponse.json({ error: "Check your preferred age range." }, { status: 400 });
+  }
+  if (maxDistanceKm < 1 || maxDistanceKm > 500) {
+    return NextResponse.json({ error: "Distance must be between 1 and 500 km." }, { status: 400 });
+  }
+  if (interests.length < 3) {
+    return NextResponse.json({ error: "Choose at least three interests." }, { status: 400 });
+  }
+
+  const { env } = getCloudflareContext();
+  const now = Math.floor(Date.now() / 1000);
+
+  const statements = [
+    env.DB.prepare(`
+      INSERT INTO profiles (user_id, display_name, date_of_birth, city, country_code, bio, dating_intention, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET
+        display_name = excluded.display_name,
+        date_of_birth = excluded.date_of_birth,
+        city = excluded.city,
+        country_code = excluded.country_code,
+        bio = excluded.bio,
+        dating_intention = excluded.dating_intention,
+        updated_at = excluded.updated_at
+    `).bind(session.user.id, displayName, dateOfBirth, city, countryCode, bio, datingIntention, now),
+    env.DB.prepare(`
+      INSERT INTO dating_preferences (user_id, min_age, max_age, max_distance_km, updated_at)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET
+        min_age = excluded.min_age,
+        max_age = excluded.max_age,
+        max_distance_km = excluded.max_distance_km,
+        updated_at = excluded.updated_at
+    `).bind(session.user.id, minAge, maxAge, maxDistanceKm, now),
+    env.DB.prepare("DELETE FROM profile_interests WHERE user_id = ?").bind(session.user.id),
+    ...interests.map((interestId) =>
+      env.DB.prepare("INSERT INTO profile_interests (user_id, interest_id) VALUES (?, ?)").bind(session.user.id, interestId),
+    ),
+  ];
+
+  await env.DB.batch(statements);
+  return NextResponse.json({ ok: true });
+}
