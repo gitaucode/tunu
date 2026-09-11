@@ -1,8 +1,8 @@
 import { betterAuth } from "better-auth";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareEnv } from "@/lib/cloudflare";
 
-export function getAuth() {
-  const { env } = getCloudflareContext();
+export async function getAuth() {
+  const env = await getCloudflareEnv();
 
   return betterAuth({
     database: env.DB,
