@@ -33,27 +33,33 @@ export default function LoginPage() {
 
   return (
     <main className={styles.page}>
-      <section className={styles.card}>
-        <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
-        <p className={styles.eyebrow}>WELCOME BACK</p>
-        <h1>Pick up where you left off.</h1>
-        <p className={styles.intro}>Log in to discover, match and talk to women on Violet.</p>
+      <div className={styles.shell}>
+        <header className={styles.authHeader}>
+          <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+          <Link href="/" className={styles.back}>← Back to home</Link>
+        </header>
 
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <label>
-            Email
-            <input name="email" type="email" autoComplete="email" required />
-          </label>
-          <label>
-            Password
-            <input name="password" type="password" autoComplete="current-password" required />
-          </label>
-          {error ? <p className={styles.error}>{error}</p> : null}
-          <button type="submit" disabled={loading}>{loading ? "Logging in…" : "Log in"}</button>
-        </form>
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>WELCOME BACK</p>
+          <h1>Good to see you again.</h1>
+          <p className={styles.intro}>Log in and pick up where you left off.</p>
 
-        <p className={styles.switch}>New to Violet? <Link href="/signup">Create an account</Link></p>
-      </section>
+          <form onSubmit={handleSubmit} className={styles.form}>
+            <label>
+              Email
+              <input name="email" type="email" autoComplete="email" required />
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" autoComplete="current-password" required />
+            </label>
+            {error ? <p className={styles.error}>{error}</p> : null}
+            <button type="submit" disabled={loading}>{loading ? "Logging in…" : "Log in"}</button>
+          </form>
+
+          <p className={styles.switch}>New to Violet? <Link href="/signup">Create an account</Link></p>
+        </section>
+      </div>
     </main>
   );
 }
