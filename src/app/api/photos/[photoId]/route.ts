@@ -1,0 +1,78 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getAuth } from "@/lib/auth";
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ photoId: string }> },
+) {
+  const session = await getAuth().api.getSession({ headers: request.headers });
+  if (!session) return new Response("Unauthorized", { status: 401 });
+
+  const { photoId } = await params;
+  const { env } = getCloudflareContext();
+
+  const photo = await env.DB.prepare(`
+    SELECT id, user_id, r2_key, blurred_r2_key, visibility
+    FROM profile_photos
+    WHERE id = ?
+    LIMIT 1
+  `)
+    .bind(photoId)
+    .first<{
+      id: string;
+      user_id: string;
+      r2_key: string;
+      blurred_r2_key: string;
+      visibility: "public" | "after_match" | "approval_required";
+    }>();
+
+  if (!photo) return new Response("Not found", { status: 404 });
+
+  const viewerId = session.user.id;
+  const isOwner = viewerId === photo.user_id;
+  let canSeeOriginal = isOwner || photo.visibility === "public";
+
+  if (!canSeeOriginal && photo.visibility === "after_match") {
+    const match = await env.DB.prepare(`
+      SELECT id
+      FROM matches
+      WHERE unmatched_at IS NULL
+        AND ((user_a_id = ? AND user_b_id = ?) OR (user_a_id = ? AND user_b_id = ?))
+      LIMIT 1
+    `)
+      .bind(viewerId, photo.user_id, photo.user_id, viewerId)
+      .first();
+    canSeeOriginal = Boolean(match);
+  }
+
+  if (!canSeeOriginal && photo.visibility === "approval_required") {
+    const access = await env.DB.prepare(`
+      SELECT 1
+      FROM photo_access pa
+      WHERE pa.owner_user_id = ?
+        AND pa.viewer_user_id = ?
+        AND pa.revoked_at IS NULL
+        AND EXISTS (
+          SELECT 1
+          FROM matches m
+          WHERE m.unmatched_at IS NULL
+            AND ((m.user_a_id = ? AND m.user_b_id = ?) OR (m.user_a_id = ? AND m.user_b_id = ?))
+        )
+      LIMIT 1
+    `)
+      .bind(photo.user_id, viewerId, viewerId, photo.user_id, photo.user_id, viewerId)
+      .first();
+    canSeeOriginal = Boolean(access);
+  }
+
+  const key = canSeeOriginal ? photo.r2_key : photo.blurred_r2_key;
+  const object = await env.PROFILE_PHOTOS.get(key);
+  if (!object) return new Response("Not found", { status: 404 });
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+
+  return new Response(object.body, { headers });
+}
