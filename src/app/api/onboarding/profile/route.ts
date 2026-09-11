@@ -1,6 +1,6 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
+import { getCloudflareEnv } from "@/lib/cloudflare";
 
 const ALLOWED_INTERESTS = new Set([
   "coffee", "books", "travel", "photography", "music", "movies", "art", "food",
@@ -18,7 +18,8 @@ function isAdult(dateOfBirth: string) {
 }
 
 export async function POST(request: Request) {
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json() as {
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose at least three interests." }, { status: 400 });
   }
 
-  const { env } = getCloudflareContext();
+  const env = await getCloudflareEnv();
   const now = Math.floor(Date.now() / 1000);
 
   const statements = [
