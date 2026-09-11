@@ -5,7 +5,8 @@ import ProfileForm from "./profile-form";
 import styles from "./onboarding.module.css";
 
 export default async function OnboardingPage() {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
 
   return (
