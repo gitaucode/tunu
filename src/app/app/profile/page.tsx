@@ -1,7 +1,7 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
+import { getCloudflareEnv } from "@/lib/cloudflare";
 import styles from "./profile.module.css";
 
 function getAge(dateOfBirth: string) {
@@ -14,10 +14,11 @@ function getAge(dateOfBirth: string) {
 }
 
 export default async function ProfilePage() {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
 
-  const { env } = getCloudflareContext();
+  const env = await getCloudflareEnv();
   const profile = await env.DB.prepare(`
     SELECT
       p.display_name,
