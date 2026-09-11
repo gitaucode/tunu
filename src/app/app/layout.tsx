@@ -1,0 +1,26 @@
+import Link from "next/link";
+import styles from "./shell.module.css";
+
+const nav = [
+  ["Discover", "/app/discover"],
+  ["Likes", "/app/likes"],
+  ["Matches", "/app/matches"],
+  ["Messages", "/app/messages"],
+  ["Profile", "/app/profile"],
+] as const;
+
+export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <div className={styles.shell}>
+      <aside className={styles.sidebar}>
+        <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+        <nav>{nav.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</nav>
+        <div className={styles.sidebarNote}>Women only · 18+</div>
+      </aside>
+      <div className={styles.main}>{children}</div>
+      <nav className={styles.mobileNav} aria-label="App navigation">
+        {nav.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+      </nav>
+    </div>
+  );
+}

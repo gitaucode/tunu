@@ -1,32 +1,61 @@
 # Violet
 
-A responsive homepage concept for a lesbian dating brand.
+Violet is a women-only lesbian dating web app for adults 18+.
 
-## Current direction
+## Product rules currently locked
 
-The homepage is intentionally modern, friendly and product-led rather than editorial. It uses bold sans-serif typography, warm cream and plum foundations, coral/violet accents, strong calls to action, diverse photography, and playful supporting illustration.
+- Women-only lesbian dating.
+- Members must upload at least one real photo.
+- Photo privacy modes: public, reveal after mutual match, or approval-only.
+- Approval-only access is granted per viewer and can be revoked.
+- Private-photo profiles can still discover, like, match and chat.
+- Exact member coordinates are never intended to be exposed to other users.
 
-The static prototype uses remote Pexels photography. The Violet umbrella illustration is bundled locally in `dist/assets/violet-umbrella.webp`.
+## Stack
 
-## Run locally
+- Next.js + TypeScript
+- Cloudflare Workers through OpenNext
+- Cloudflare D1 for relational application data
+- Cloudflare R2 for private profile photos and derivatives
+- Cloudflare Durable Objects + WebSockets for live chat coordination
 
-Serve the `dist` directory with any static web server, for example:
+## Repository transition
+
+The original static homepage prototype remains under `dist/` as the visual/content reference while it is migrated into the Next.js application. Do not delete it until the marketing homepage has been recreated and reviewed.
+
+## Local setup
 
 ```bash
-python -m http.server 4173 --directory dist
+npm install
+npm run dev
 ```
 
-This is still a homepage-stage prototype. Account buttons explain that registration has not opened, and planned safety features are described as planned rather than already available.
+For Cloudflare bindings and D1 work:
 
-## Cloudflare Pages
+```bash
+npx wrangler d1 create violet-db
+npx wrangler r2 bucket create violet-profile-photos
+```
 
-This is a static site and can be deployed directly to Cloudflare Pages.
+Put the real D1 database id into `wrangler.jsonc`, then apply the schema locally:
 
-Recommended Git integration settings:
+```bash
+npm run db:migrate:local
+```
 
-- Framework preset: None
-- Build command: `exit 0`
-- Build output directory: `dist`
-- Root directory: repository root
+Remote migrations should only be applied after the Cloudflare resources and environment are confirmed:
 
-Once the repository is connected, Cloudflare Pages will deploy new commits automatically and provide preview URLs for non-production branches.
+```bash
+npm run db:migrate:remote
+```
+
+## Current app routes
+
+- `/` foundation placeholder while the original homepage is migrated
+- `/app/discover` initial logged-in discovery concept
+- `/app/likes`
+- `/app/matches`
+- `/app/messages`
+- `/app/profile`
+
+Authentication, onboarding, real discovery queries, matching actions and message persistence are the next implementation stages.
