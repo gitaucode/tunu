@@ -1,0 +1,16 @@
+INSERT OR IGNORE INTO interests (id, slug, label) VALUES
+  ('coffee', 'coffee', 'Coffee'),
+  ('books', 'books', 'Books'),
+  ('travel', 'travel', 'Travel'),
+  ('photography', 'photography', 'Photography'),
+  ('music', 'music', 'Music'),
+  ('movies', 'movies', 'Movies'),
+  ('art', 'art', 'Art'),
+  ('food', 'food', 'Food'),
+  ('fitness', 'fitness', 'Fitness'),
+  ('hiking', 'hiking', 'Hiking'),
+  ('beach', 'beach', 'Beach days'),
+  ('gaming', 'gaming', 'Gaming'),
+  ('pets', 'pets', 'Pets'),
+  ('nightlife', 'nightlife', 'Nightlife'),
+  ('quiet_nights', 'quiet-nights', 'Quiet nights');
