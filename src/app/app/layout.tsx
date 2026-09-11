@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
+import { getCloudflareEnv } from "@/lib/cloudflare";
 import styles from "./shell.module.css";
 
 const nav = [
@@ -14,10 +14,11 @@ const nav = [
 ] as const;
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
 
-  const { env } = getCloudflareContext();
+  const env = await getCloudflareEnv();
   const profile = await env.DB.prepare("SELECT profile_completed_at FROM profiles WHERE user_id = ?")
     .bind(session.user.id)
     .first<{ profile_completed_at: number | null }>();
