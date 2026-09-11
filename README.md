@@ -4,9 +4,9 @@ A responsive homepage concept for a lesbian dating brand.
 
 ## Current direction
 
-The homepage is intentionally modern, friendly and product-led rather than editorial. It uses bold sans-serif typography, warm cream and plum foundations, coral/violet accents, strong calls to action, and more photography throughout.
+The homepage is intentionally modern, friendly and product-led rather than editorial. It uses bold sans-serif typography, warm cream and plum foundations, coral/violet accents, strong calls to action, diverse photography, and playful supporting illustration.
 
-The additional diversity photography is loaded from free-to-use Pexels image URLs in the static prototype. The original locally bundled hero image remains in `dist/assets/couple.png`.
+The static prototype uses remote Pexels photography. The Violet umbrella illustration is bundled locally in `dist/assets/violet-umbrella.webp`.
 
 ## Run locally
 
