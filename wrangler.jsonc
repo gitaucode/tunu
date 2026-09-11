@@ -12,8 +12,9 @@
     {
       "binding": "DB",
       "database_name": "violet-db",
-      "database_id": "REPLACE_AFTER_D1_CREATE",
-      "migrations_dir": "migrations"
+      "database_id": "90b41c2e-9b19-43e7-8d8a-046be5ddc89d",
+      "migrations_dir": "migrations",
+      "remote": true
     }
   ],
   "r2_buckets": [
