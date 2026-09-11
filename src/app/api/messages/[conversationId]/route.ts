@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { getAuth } from "@/lib/auth";
+import { getCloudflareEnv } from "@/lib/cloudflare";
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ conversationId: string }> },
+) {
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { conversationId } = await params;
+  const body = await request.json().catch(() => ({})) as { body?: string };
+  const text = String(body.body || "").trim();
+  if (!text || text.length > 2000) {
+    return NextResponse.json({ error: "Messages must be between 1 and 2000 characters." }, { status: 400 });
+  }
+
+  const env = await getCloudflareEnv();
+  const conversation = await env.DB.prepare(`
+    SELECT c.id
+    FROM conversations c
+    JOIN matches m ON m.id = c.match_id
+    WHERE c.id = ?
+      AND m.unmatched_at IS NULL
+      AND (m.user_a_id = ? OR m.user_b_id = ?)
+    LIMIT 1
+  `).bind(conversationId, session.user.id, session.user.id).first();
+
+  if (!conversation) {
+    return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const messageId = crypto.randomUUID();
+  await env.DB.batch([
+    env.DB.prepare(`
+      INSERT INTO messages (id, conversation_id, sender_id, body, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(messageId, conversationId, session.user.id, text, now),
+    env.DB.prepare("UPDATE conversations SET last_message_at = ? WHERE id = ?")
+      .bind(now, conversationId),
+  ]);
+
+  return NextResponse.json({ ok: true, messageId });
+}
