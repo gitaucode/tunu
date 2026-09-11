@@ -29,28 +29,30 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
     setSelectedInterests((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
-  function nextStep(form: HTMLFormElement) {
-    const section = form.querySelector(`[data-step="${step}"]`);
+  function validateStep(form: HTMLFormElement, stepIndex: number) {
+    const section = form.querySelector(`[data-step="${stepIndex}"]`);
     const fields = Array.from(section?.querySelectorAll("input,select,textarea") || []) as Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
     for (const field of fields) {
       if (!field.checkValidity()) {
         field.reportValidity();
-        return;
+        return false;
       }
     }
-    if (step === 3 && selectedInterests.length < 3) {
+    if (stepIndex === 3 && selectedInterests.length < 3) {
       setError("Choose at least 3 interests.");
-      return;
+      return false;
     }
     setError("");
-    setStep((value) => Math.min(3, value + 1));
+    return true;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
+
+    if (!validateStep(formElement, step)) return;
     if (step < 3) {
-      nextStep(formElement);
+      setStep((value) => value + 1);
       return;
     }
 
@@ -85,7 +87,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
+    <form onSubmit={handleSubmit} className={styles.form} noValidate>
       <div className={styles.progress} aria-label={`Step ${step + 1} of 6`}>
         {[0,1,2,3,4,5].map((item) => <span key={item} className={item <= step ? styles.active : undefined}></span>)}
       </div>
