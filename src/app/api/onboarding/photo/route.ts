@@ -1,13 +1,14 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
+import { getCloudflareEnv } from "@/lib/cloudflare";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_VISIBILITY = new Set(["public", "after_match", "approval_required"]);
 
 export async function POST(request: Request) {
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const form = await request.formData();
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose a valid photo privacy setting." }, { status: 400 });
   }
 
-  const { env } = getCloudflareContext();
+  const env = await getCloudflareEnv();
   const profile = await env.DB.prepare("SELECT user_id FROM profiles WHERE user_id = ?")
     .bind(session.user.id)
     .first();
