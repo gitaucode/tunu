@@ -20,7 +20,8 @@
   "r2_buckets": [
     {
       "binding": "PROFILE_PHOTOS",
-      "bucket_name": "violet-profile-photos"
+      "bucket_name": "violet-profile-photos",
+      "remote": true
     }
   ],
   "durable_objects": {
