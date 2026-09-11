@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
@@ -15,6 +16,13 @@ const nav = [
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const session = await getAuth().api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
+
+  const { env } = getCloudflareContext();
+  const profile = await env.DB.prepare("SELECT profile_completed_at FROM profiles WHERE user_id = ?")
+    .bind(session.user.id)
+    .first<{ profile_completed_at: number | null }>();
+
+  if (!profile?.profile_completed_at) redirect("/onboarding");
 
   return (
     <div className={styles.shell}>
