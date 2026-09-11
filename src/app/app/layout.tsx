@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getAuth } from "@/lib/auth";
 import styles from "./shell.module.css";
 
 const nav = [
@@ -9,7 +12,10 @@ const nav = [
   ["Profile", "/app/profile"],
 ] as const;
 
-export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  if (!session) redirect("/login");
+
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
