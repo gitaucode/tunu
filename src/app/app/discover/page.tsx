@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import DiscoverActions from "./discover-actions";
 import styles from "./discover.module.css";
 
 function getAge(dateOfBirth: string) {
@@ -131,24 +132,9 @@ export default async function DiscoverPage() {
               </div>
 
               {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
-
-              {profile.interest_labels ? (
-                <div className={styles.tags}>
-                  {profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}
-                </div>
-              ) : null}
-
-              {profile.dating_intention ? (
-                <div className={styles.prompt}>
-                  <small>LOOKING FOR</small>
-                  <strong>{formatIntention(profile.dating_intention)}</strong>
-                </div>
-              ) : null}
-
-              <div className={styles.actions}>
-                <button aria-label="Pass" className={styles.pass}>×</button>
-                <button aria-label="Like" className={styles.like}>♥</button>
-              </div>
+              {profile.interest_labels ? <div className={styles.tags}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
+              {profile.dating_intention ? <div className={styles.prompt}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
+              <DiscoverActions targetUserId={profile.user_id} />
             </div>
           </section>
 
