@@ -29,9 +29,9 @@ document.querySelector('#year').textContent = new Date().getFullYear();
 
 const stepCards = [...document.querySelectorAll('.step-card')];
 const stepIllustrations = [
-  {src: 'assets/step-profile.svg', alt: 'Illustrated Violet profile card for an adult woman with interests and a dating prompt'},
-  {src: 'assets/step-match.svg', alt: 'Illustration of two adult women connecting over shared interests'},
-  {src: 'assets/step-chat.svg', alt: 'Illustration of two adult women starting a conversation on Violet'}
+  {src: 'assets/step-profile.webp', alt: 'Illustrated Violet profile card for an adult woman with interests and a dating prompt'},
+  {src: 'assets/step-match.webp', alt: 'Illustration of two adult women connecting over shared interests'},
+  {src: 'assets/step-chat.webp', alt: 'Illustration of two adult women starting a conversation on Violet'}
 ];
 
 stepCards.forEach((card, index) => {
