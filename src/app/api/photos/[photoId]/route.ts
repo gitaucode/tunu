@@ -1,15 +1,16 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getAuth } from "@/lib/auth";
+import { getCloudflareEnv } from "@/lib/cloudflare";
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ photoId: string }> },
 ) {
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return new Response("Unauthorized", { status: 401 });
 
   const { photoId } = await params;
-  const { env } = getCloudflareContext();
+  const env = await getCloudflareEnv();
 
   const photo = await env.DB.prepare(`
     SELECT id, user_id, r2_key, blurred_r2_key, visibility
@@ -69,10 +70,10 @@ export async function GET(
   const object = await env.PROFILE_PHOTOS.get(key);
   if (!object) return new Response("Not found", { status: 404 });
 
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("X-Content-Type-Options", "nosniff");
+  const responseHeaders = new Headers();
+  object.writeHttpMetadata(responseHeaders);
+  responseHeaders.set("Cache-Control", "private, no-store");
+  responseHeaders.set("X-Content-Type-Options", "nosniff");
 
-  return new Response(object.body, { headers });
+  return new Response(object.body, { headers: responseHeaders });
 }
