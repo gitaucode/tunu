@@ -40,36 +40,42 @@ export default function SignUpPage() {
 
   return (
     <main className={styles.page}>
-      <section className={styles.card}>
-        <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
-        <p className={styles.eyebrow}>JOIN VIOLET</p>
-        <h1>Meet women who are here for the same reason.</h1>
-        <p className={styles.intro}>Create your account first. Your dating profile and photo privacy choices come next.</p>
+      <div className={styles.shell}>
+        <header className={styles.authHeader}>
+          <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+          <Link href="/" className={styles.back}>← Back to home</Link>
+        </header>
 
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <label>
-            First name or display name
-            <input name="name" type="text" autoComplete="name" minLength={2} maxLength={40} required />
-          </label>
-          <label>
-            Email
-            <input name="email" type="email" autoComplete="email" required />
-          </label>
-          <label>
-            Password
-            <input name="password" type="password" autoComplete="new-password" minLength={8} required />
-            <small>At least 8 characters.</small>
-          </label>
-          <label className={styles.check}>
-            <input name="eligible" type="checkbox" required />
-            <span>I confirm that I am a woman, I am at least 18 years old, and I am joining Violet to date women.</span>
-          </label>
-          {error ? <p className={styles.error}>{error}</p> : null}
-          <button type="submit" disabled={loading}>{loading ? "Creating account…" : "Create account"}</button>
-        </form>
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>JOIN VIOLET</p>
+          <h1>Make room for someone new.</h1>
+          <p className={styles.intro}>Start with your account. We&apos;ll build your dating profile together next.</p>
 
-        <p className={styles.switch}>Already have an account? <Link href="/login">Log in</Link></p>
-      </section>
+          <form onSubmit={handleSubmit} className={styles.form}>
+            <label>
+              First name or display name
+              <input name="name" type="text" autoComplete="name" minLength={2} maxLength={40} required />
+            </label>
+            <label>
+              Email
+              <input name="email" type="email" autoComplete="email" required />
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" autoComplete="new-password" minLength={8} required />
+              <small>At least 8 characters.</small>
+            </label>
+            <label className={styles.check}>
+              <input name="eligible" type="checkbox" required />
+              <span>I confirm that I am a woman, I am at least 18 years old, and I am joining Violet to date women.</span>
+            </label>
+            {error ? <p className={styles.error}>{error}</p> : null}
+            <button type="submit" disabled={loading}>{loading ? "Creating account…" : "Create account"}</button>
+          </form>
+
+          <p className={styles.switch}>Already have an account? <Link href="/login">Log in</Link></p>
+        </section>
+      </div>
     </main>
   );
 }
