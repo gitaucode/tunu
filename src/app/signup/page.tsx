@@ -27,7 +27,12 @@ export default function SignUpPage() {
     }
 
     setLoading(true);
-    const result = await authClient.signUp.email({ name, email, password });
+    const result = await authClient.signUp.email({
+      name,
+      email,
+      password,
+      callbackURL: "/onboarding",
+    });
     setLoading(false);
 
     if (result.error) {
@@ -35,7 +40,7 @@ export default function SignUpPage() {
       return;
     }
 
-    router.push("/onboarding");
+    router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     router.refresh();
   }
 
@@ -63,7 +68,7 @@ export default function SignUpPage() {
             </label>
             <label>
               Password
-              <input name="password" type="password" autoComplete="new-password" minLength={8} required />
+              <input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
               <small>At least 8 characters.</small>
             </label>
             <label className={styles.check}>
