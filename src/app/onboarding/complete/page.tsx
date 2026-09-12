@@ -25,7 +25,7 @@ export default async function OnboardingCompletePage() {
             <div className={styles.completeMark}>♥</div>
             <h2>Profile complete.</h2>
             <p>Start with Discover. Take your time, notice the details, and like someone when you genuinely want to know more.</p>
-            <Link href="/app/discover" className={styles.completeButton}>Explore Violet</Link>
+            <Link href="/app/discover" className={styles.completeButton}>Explore TUNU</Link>
           </div>
         </section>
       </div>
