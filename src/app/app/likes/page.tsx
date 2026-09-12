@@ -138,9 +138,8 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
     <main className={styles.page}>
       <header className={styles.headerRow}>
         <div>
-          <span className={styles.eyebrow}>INTEREST</span>
-          <h1>Connections start here.</h1>
-          <p>See who&apos;s interested in you and the interest you&apos;ve sent.</p>
+          <h1>Interests</h1>
+          <p>Women who&apos;ve liked you or shown interest.</p>
         </div>
         {incoming.results.length ? <span className={styles.pageCount}>{incoming.results.length} new</span> : null}
       </header>
