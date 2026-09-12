@@ -50,7 +50,7 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
   const activeTab = params.tab === "outgoing" ? "outgoing" : "incoming";
   const env = await getCloudflareEnv();
 
-  const [incoming, outgoing] = await Promise.all([
+  const [incoming, outgoing, viewerPhoto] = await Promise.all([
     env.DB.prepare(`
       SELECT
         l.sender_id AS user_id,
@@ -126,6 +126,10 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
         )
       ORDER BY l.created_at DESC
     `).bind(session.user.id, session.user.id, session.user.id).all<InterestRow>(),
+
+    env.DB.prepare("SELECT id FROM profile_photos WHERE user_id = ? AND is_primary = 1 LIMIT 1")
+      .bind(session.user.id)
+      .first<{ id: string }>(),
   ]);
 
   const people = activeTab === "incoming" ? incoming.results : outgoing.results;
@@ -187,7 +191,7 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
 
                   <div className={styles.cardActions}>
                     {activeTab === "incoming"
-                      ? <LikeBackButton userId={person.user_id} />
+                      ? <LikeBackButton userId={person.user_id} displayName={person.display_name} viewerPhotoId={viewerPhoto?.id || null} otherPhotoId={person.photo_id} />
                       : <WithdrawInterestButton userId={person.user_id} displayName={person.display_name} />}
                   </div>
                 </div>
