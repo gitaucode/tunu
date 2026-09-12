@@ -27,7 +27,7 @@ export default function LoginPage() {
     if (result.error) {
       const status = Number(result.error.status || 0);
       const message = result.error.message || "";
-      if (status === 403 || /verif/i.test(message)) {
+      if (/verif/i.test(message)) {
         router.push(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
         return;
       }
