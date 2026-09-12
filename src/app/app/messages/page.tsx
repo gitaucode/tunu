@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { ArrowLeftIcon } from "@/components/directional-icons";
 import SafetyMenu from "../safety-menu";
 import ConversationList from "./conversation-list";
 import MessageReadState from "./message-read-state";
@@ -104,7 +105,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
               <>
                 <MessageReadState conversationId={active} lastMessageId={messages.at(-1)?.id} />
                 <header className={styles.threadHeader}>
-                  <Link href="/app/messages" className={styles.backToList} aria-label="Back to conversations">←</Link>
+                  <Link href="/app/messages" className={styles.backToList} aria-label="Back to conversations"><ArrowLeftIcon size={17} /></Link>
                   <div className={styles.avatarSmall}>
                     {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
                   </div>
