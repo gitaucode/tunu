@@ -38,11 +38,26 @@ async function createBlurredPreview(file: File) {
 export default function PhotoManager({ photos }: { photos: Photo[] }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const replaceInputRef = useRef<HTMLInputElement>(null);
   const [uploadVisibility, setUploadVisibility] = useState<Visibility>("public");
   const [adding, setAdding] = useState(false);
+  const [replaceId, setReplaceId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  async function buildPhotoForm(file: File, visibility?: Visibility) {
+    const form = new FormData();
+    form.append("photo", file);
+    if (visibility) form.append("visibility", visibility);
+    try {
+      const preview = await createBlurredPreview(file);
+      if (preview) form.append("privatePreview", preview, "private-preview.jpg");
+    } catch {
+      // Server falls back to a safe non-photo private preview.
+    }
+    return form;
+  }
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -51,15 +66,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
     setBusyId("upload");
     setError("");
     try {
-      const form = new FormData();
-      form.append("photo", file);
-      form.append("visibility", uploadVisibility);
-      try {
-        const preview = await createBlurredPreview(file);
-        if (preview) form.append("privatePreview", preview, "private-preview.jpg");
-      } catch {
-        // Server falls back to a safe non-photo private preview.
-      }
+      const form = await buildPhotoForm(file, uploadVisibility);
       const response = await fetch("/api/profile/photos", { method: "POST", body: form });
       const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
       if (!response.ok) throw new Error(data.error || "Could not add this photo.");
@@ -67,6 +74,34 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add this photo.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function chooseReplacement(id: string) {
+    if (busyId) return;
+    setReplaceId(id);
+    replaceInputRef.current?.click();
+  }
+
+  async function replace(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    const id = replaceId;
+    setReplaceId(null);
+    if (!file || !id) return;
+
+    setBusyId(id);
+    setError("");
+    try {
+      const form = await buildPhotoForm(file);
+      const response = await fetch(`/api/profile/photos/${id}`, { method: "PUT", body: form });
+      const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
+      if (!response.ok) throw new Error(data.error || "Could not replace this photo.");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not replace this photo.");
     } finally {
       setBusyId(null);
     }
@@ -113,6 +148,16 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
             <div className={styles.photoTileImage}>
               <img src={`/api/photos/${photo.id}`} alt={`Profile photo ${index + 1}`} />
               {photo.is_primary ? <span className={styles.primaryBadge}>Main</span> : null}
+              <button
+                type="button"
+                className={styles.changePhotoButton}
+                onClick={() => chooseReplacement(photo.id)}
+                disabled={Boolean(busyId)}
+                aria-label={`Change profile photo ${index + 1}`}
+              >
+                <span aria-hidden="true">↻</span>
+                {busyId === photo.id ? "Changing…" : "Change photo"}
+              </button>
             </div>
             <div className={styles.photoTileControls}>
               <select
@@ -152,8 +197,9 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
         ) : null}
       </div>
       <input ref={inputRef} className={styles.hiddenInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
+      <input ref={replaceInputRef} className={styles.hiddenInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={replace} />
       {error ? <p className={styles.photoError}>{error}</p> : null}
-      <p className={styles.photoHelp}>Privacy is set per photo. Your main photo is the first image shown in Discover.</p>
+      <p className={styles.photoHelp}>Click Change photo on any image to replace it without changing its privacy or position. Your main photo is the first image shown in Discover.</p>
     </div>
   );
 }
