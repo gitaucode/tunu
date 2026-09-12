@@ -1,13 +1,14 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Heart, MessageCircle, Sparkles, X } from "lucide-react";
+import { Heart, MessageCircle, X } from "lucide-react";
 import {
   INTRODUCTION_TEMPLATES,
   INTRODUCTION_TEMPLATE_KEYS,
   type IntroductionTemplateKey,
 } from "@/lib/introductions";
+import MatchCelebration from "../match-celebration";
 import styles from "./discover-actions.module.css";
 
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
@@ -16,9 +17,11 @@ type Props = {
   targetUserId: string;
   displayName: string;
   allowIntroductions: boolean;
+  viewerPhotoId?: string | null;
+  targetPhotoId?: string | null;
 };
 
-export default function DiscoverActions({ targetUserId, displayName, allowIntroductions }: Props) {
+export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, viewerPhotoId, targetPhotoId }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | "intro" | null>(null);
   const [matched, setMatched] = useState(false);
@@ -26,6 +29,11 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
   const [introOpen, setIntroOpen] = useState(false);
   const [introChoice, setIntroChoice] = useState<IntroductionTemplateKey>("noticed_you");
   const [error, setError] = useState("");
+
+  const continueAfterMatch = useCallback(() => {
+    setMatched(false);
+    router.refresh();
+  }, [router]);
 
   async function act(action: "interest" | "pass" | "intro", templateKey?: IntroductionTemplateKey) {
     if (loading) return;
@@ -54,18 +62,18 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     router.refresh();
   }
 
-  if (matched) {
-    return (
-      <div className={styles.matchNotice}>
-        <span className={styles.matchIcon}><Sparkles size={28} {...iconProps} /></span>
-        <div><strong>It&apos;s mutual.</strong><p>You and {displayName} are interested in each other. You can start a conversation now.</p></div>
-        <button onClick={() => router.push(conversationId ? `/app/messages?conversation=${conversationId}` : "/app/messages")}>Message {displayName}</button>
-      </div>
-    );
-  }
-
   return (
     <div className={styles.area}>
+      {matched ? (
+        <MatchCelebration
+          displayName={displayName}
+          conversationId={conversationId}
+          viewerPhotoId={viewerPhotoId}
+          otherPhotoId={targetPhotoId}
+          onContinue={continueAfterMatch}
+        />
+      ) : null}
+
       {introOpen ? (
         <section className={styles.introPanel} aria-label={`Send ${displayName} an introduction`}>
           <div className={styles.introHeader}>
