@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { prepareProfilePhoto } from "@/lib/client-image";
 import styles from "../onboarding.module.css";
 
 async function createBlurredPreview(file: File) {
@@ -34,17 +35,19 @@ export default function PhotoForm() {
   const [targetSlot, setTargetSlot] = useState<number | null>(null);
   const [visibility, setVisibility] = useState("public");
   const [loading, setLoading] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
 
-  const canContinue = photos.length >= 2 && !loading;
+  const canContinue = photos.length >= 2 && !loading && !preparing;
   const countText = useMemo(() => photos.length >= 4 ? `${photos.length} photos added. Looking good.` : `${photos.length}/6 added. Add at least 2 to continue.`, [photos.length]);
 
   function pickSlot(index: number) {
+    if (preparing || loading) return;
     setTargetSlot(index);
     inputRef.current?.click();
   }
 
-  function onChoose(event: ChangeEvent<HTMLInputElement>) {
+  async function onChoose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || targetSlot === null) return;
@@ -56,18 +59,27 @@ export default function PhotoForm() {
       setError("Each photo must be under 8 MB.");
       return;
     }
+
+    setPreparing(true);
     setError("");
-    const item = { file, url: URL.createObjectURL(file) };
-    setPhotos((current) => {
-      const next = [...current];
-      if (targetSlot < next.length) {
-        URL.revokeObjectURL(next[targetSlot].url);
-        next[targetSlot] = item;
-      } else if (next.length < 6) {
-        next.push(item);
-      }
-      return next;
-    });
+    try {
+      const safeFile = await prepareProfilePhoto(file);
+      const item = { file: safeFile, url: URL.createObjectURL(safeFile) };
+      setPhotos((current) => {
+        const next = [...current];
+        if (targetSlot < next.length) {
+          URL.revokeObjectURL(next[targetSlot].url);
+          next[targetSlot] = item;
+        } else if (next.length < 6) {
+          next.push(item);
+        }
+        return next;
+      });
+    } catch {
+      setError("We could not prepare that photo. Try another image.");
+    } finally {
+      setPreparing(false);
+    }
   }
 
   async function submit() {
@@ -112,14 +124,14 @@ export default function PhotoForm() {
 
       <div className={styles.photoGrid}>
         {[0,1,2,3,4,5].map((index) => (
-          <button key={index} type="button" className={styles.photoSlot} onClick={() => pickSlot(index)} aria-label={photos[index] ? `Replace photo ${index + 1}` : `Add photo ${index + 1}`}>
+          <button key={index} type="button" className={styles.photoSlot} onClick={() => pickSlot(index)} disabled={preparing} aria-label={photos[index] ? `Replace photo ${index + 1}` : `Add photo ${index + 1}`}>
             {photos[index] ? <img src={photos[index].url} alt="" /> : null}
             <span className={styles.photoPlus}>{photos[index] ? "↻" : "+"}</span>
           </button>
         ))}
       </div>
 
-      <p className={styles.photoCount}>{countText}</p>
+      <p className={styles.photoCount}>{preparing ? "Preparing photo…" : countText}</p>
 
       <section className={styles.photoPrivacy}>
         <h2>Who can see your photos?</h2>
@@ -133,7 +145,7 @@ export default function PhotoForm() {
       {error ? <p className={styles.flowError}>{error}</p> : null}
 
       <div className={styles.photoActions}>
-        <button type="button" onClick={submit} disabled={!canContinue}>{loading ? "Uploading…" : "Continue"}</button>
+        <button type="button" onClick={submit} disabled={!canContinue}>{preparing ? "Preparing…" : loading ? "Uploading…" : "Continue"}</button>
       </div>
     </>
   );
