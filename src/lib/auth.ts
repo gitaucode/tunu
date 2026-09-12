@@ -115,9 +115,6 @@ export async function getAuth() {
       database: {
         generateId: "uuid",
       },
-      backgroundTasks: runtime.ctx?.waitUntil ? {
-        handler: (promise) => runtime.ctx?.waitUntil?.(promise),
-      } : undefined,
     },
     databaseHooks: {
       user: {
