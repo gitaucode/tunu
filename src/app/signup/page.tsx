@@ -22,7 +22,7 @@ export default function SignUpPage() {
     const eligible = form.get("eligible") === "on";
 
     if (!eligible) {
-      setError("Violet is currently for women aged 18 and over who date women.");
+      setError("TUNU is currently for women aged 18 and over who date women.");
       return;
     }
 
@@ -55,12 +55,12 @@ export default function SignUpPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+          <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
           <Link href="/" className={styles.back}><ArrowLeftIcon size={13} /> Back to home</Link>
         </header>
 
         <section className={styles.card}>
-          <p className={styles.eyebrow}>JOIN VIOLET</p>
+          <p className={styles.eyebrow}>JOIN TUNU</p>
           <h1>Make room for someone new.</h1>
           <p className={styles.intro}>Start with your account. We&apos;ll build your dating profile together next.</p>
 
@@ -80,7 +80,7 @@ export default function SignUpPage() {
             </label>
             <label className={styles.check}>
               <input name="eligible" type="checkbox" required />
-              <span>I confirm that I am a woman, I am at least 18 years old, and I am joining Violet to date women.</span>
+              <span>I confirm that I am a woman, I am at least 18 years old, and I am joining TUNU to date women.</span>
             </label>
             {error ? <p className={styles.error}>{error}</p> : null}
             <button type="submit" disabled={loading}>{loading ? "Creating account…" : "Create account"}</button>
