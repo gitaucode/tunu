@@ -10,6 +10,7 @@ function iconProps(size: number, className?: string) {
     height: size,
     viewBox: "0 0 16 16",
     fill: "none",
+    style: { flex: "0 0 auto", verticalAlign: "-0.12em" },
     "aria-hidden": true as const,
     focusable: false as const,
   };
