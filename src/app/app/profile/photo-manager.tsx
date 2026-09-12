@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Plus, Trash2, X } from "lucide-react";
+import { prepareProfilePhoto } from "@/lib/client-image";
 import styles from "./profile.module.css";
 import gallery from "./photo-gallery.module.css";
 
@@ -39,6 +40,8 @@ async function createBlurredPreview(file: File) {
 }
 
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
+const ALLOWED_UPLOAD_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_UPLOAD_SIZE = 8 * 1024 * 1024;
 
 function normalizeOrder(photos: Photo[]) {
   return photos.map((photo, index) => ({
@@ -73,10 +76,14 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
   }, [photos]);
 
   async function buildPhotoForm(file: File) {
+    if (!ALLOWED_UPLOAD_TYPES.has(file.type)) throw new Error("Use a JPG, PNG or WebP photo.");
+    if (file.size <= 0 || file.size > MAX_UPLOAD_SIZE) throw new Error("Profile photos must be under 8 MB.");
+
+    const safeFile = await prepareProfilePhoto(file);
     const form = new FormData();
-    form.append("photo", file);
+    form.append("photo", safeFile, safeFile.name);
     try {
-      const preview = await createBlurredPreview(file);
+      const preview = await createBlurredPreview(safeFile);
       if (preview) form.append("privatePreview", preview, "private-preview.jpg");
     } catch {
       // Server falls back to a safe non-photo private preview.
@@ -345,7 +352,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
             aria-label={`Add profile photo ${index + 1}`}
           >
             <span className={gallery.plus}><Plus size={18} {...iconProps} /></span>
-            <strong>{busyId === "upload" ? "Uploading…" : "Add photo"}</strong>
+            <strong>{busyId === "upload" ? "Preparing…" : "Add photo"}</strong>
           </button>
         ))}
       </div>
