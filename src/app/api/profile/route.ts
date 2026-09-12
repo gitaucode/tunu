@@ -44,8 +44,17 @@ export async function PATCH(request: Request) {
     if (!city || city.length > 80) {
       return NextResponse.json({ error: "Add a valid city." }, { status: 400 });
     }
-    statements.push(env.DB.prepare("UPDATE profiles SET city = ?, updated_at = ? WHERE user_id = ?")
-      .bind(city, now, session.user.id));
+    const existing = await env.DB.prepare("SELECT city FROM profiles WHERE user_id = ?")
+      .bind(session.user.id)
+      .first<{ city: string | null }>();
+    const cityChanged = (existing?.city || "").trim().toLowerCase() !== city.toLowerCase();
+    if (cityChanged) {
+      statements.push(env.DB.prepare("UPDATE profiles SET city = ?, latitude = NULL, longitude = NULL, updated_at = ? WHERE user_id = ?")
+        .bind(city, now, session.user.id));
+    } else {
+      statements.push(env.DB.prepare("UPDATE profiles SET city = ?, updated_at = ? WHERE user_id = ?")
+        .bind(city, now, session.user.id));
+    }
   }
 
   if (body.bio !== undefined) {
