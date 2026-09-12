@@ -2,8 +2,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import { AboutEditor, DatingEditor, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
-import PromptsEditor, { PROMPT_LABELS } from "./prompts-editor";
+import PromptsEditor from "./prompts-editor";
 import styles from "./profile.module.css";
 
 function getAge(dateOfBirth: string) {
@@ -166,7 +167,7 @@ export default async function ProfilePage() {
             {prompts.results.length ? (
               <div className={styles.promptList}>
                 {prompts.results.map((prompt) => (
-                  <div key={prompt.prompt_key}><small>{PROMPT_LABELS[prompt.prompt_key] || prompt.prompt_key}</small><p>{prompt.answer}</p></div>
+                  <div key={prompt.prompt_key}><small>{PROFILE_PROMPT_LABELS[prompt.prompt_key] || prompt.prompt_key}</small><p>{prompt.answer}</p></div>
                 ))}
               </div>
             ) : <p className={styles.promptEmpty}>Add one or two short prompts to give someone an easier way to start a conversation.</p>}
@@ -211,7 +212,7 @@ export default async function ProfilePage() {
               <p className={styles.previewLocation}>{location}</p>
               <p className={styles.previewBio}>{profile.bio}</p>
               <div className={styles.previewTags}>{interests.slice(0, 5).map((interest) => <span key={interest}>{interest}</span>)}</div>
-              {firstPrompt ? <div className={styles.previewPrompt}><small>{PROMPT_LABELS[firstPrompt.prompt_key] || firstPrompt.prompt_key}</small><p>{firstPrompt.answer}</p></div> : null}
+              {firstPrompt ? <div className={styles.previewPrompt}><small>{PROFILE_PROMPT_LABELS[firstPrompt.prompt_key] || firstPrompt.prompt_key}</small><p>{firstPrompt.answer}</p></div> : null}
               <div className={styles.previewIntent}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div>
             </div>
           </article>
