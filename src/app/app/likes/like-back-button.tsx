@@ -6,33 +6,38 @@ import styles from "../social.module.css";
 
 export default function LikeBackButton({ userId }: { userId: string }) {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<"like" | "pass" | null>(null);
   const [error, setError] = useState("");
 
-  async function likeBack() {
-    setLoading(true);
+  async function decide(action: "like" | "pass") {
+    if (loading) return;
+    setLoading(action);
     setError("");
     const response = await fetch("/api/discovery/action", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ targetUserId: userId, action: "like" }),
+      body: JSON.stringify({ targetUserId: userId, action }),
     });
     const data = await response.json().catch(() => ({}));
-    setLoading(false);
+    setLoading(null);
 
     if (!response.ok) {
-      setError(data.error || "Could not like this profile.");
+      setError(data.error || "Could not update this like.");
       return;
     }
 
-    if (data.matched) router.push("/app/matches");
-    else router.refresh();
+    if (data.matched) {
+      router.push("/app/matches");
+      return;
+    }
+    router.refresh();
   }
 
   return (
-    <>
-      <button className={styles.primary} type="button" onClick={likeBack} disabled={loading}>{loading ? "Matching…" : "Like back"}</button>
+    <div className={styles.decisionWrap}>
+      <button className={styles.secondary} type="button" onClick={() => decide("pass")} disabled={Boolean(loading)}>{loading === "pass" ? "Dismissing…" : "Not for me"}</button>
+      <button className={styles.primary} type="button" onClick={() => decide("like")} disabled={Boolean(loading)}>{loading === "like" ? "Matching…" : "Like back"}</button>
       {error ? <p className={styles.error}>{error}</p> : null}
-    </>
+    </div>
   );
 }
