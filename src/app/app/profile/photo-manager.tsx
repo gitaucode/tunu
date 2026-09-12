@@ -1,6 +1,13 @@
 "use client";
 
-import { ChangeEvent, useRef, useState } from "react";
+import {
+  ChangeEvent,
+  DragEvent as ReactDragEvent,
+  PointerEvent as ReactPointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Plus, Trash2 } from "lucide-react";
 import styles from "./profile.module.css";
@@ -33,14 +40,36 @@ async function createBlurredPreview(file: File) {
 
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 
+function normalizeOrder(photos: Photo[]) {
+  return photos.map((photo, index) => ({
+    ...photo,
+    position: index,
+    is_primary: index === 0 ? 1 : 0,
+  }));
+}
+
 export default function PhotoManager({ photos }: { photos: Photo[] }) {
   const router = useRouter();
   const addInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
+  const orderRef = useRef<Photo[]>(normalizeOrder(photos));
+  const dragStartOrderRef = useRef<Photo[]>(normalizeOrder(photos));
+  const lastTargetRef = useRef<string | null>(null);
+  const dropCommittedRef = useRef(false);
+  const touchDragIdRef = useRef<string | null>(null);
+  const [orderedPhotos, setOrderedPhotos] = useState<Photo[]>(normalizeOrder(photos));
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const next = normalizeOrder(photos);
+    setOrderedPhotos(next);
+    orderRef.current = next;
+  }, [photos]);
 
   async function buildPhotoForm(file: File) {
     const form = new FormData();
@@ -102,26 +131,8 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
     }
   }
 
-  async function makeMain(id: string) {
-    if (busyId) return;
-    setBusyId(id);
-    setError("");
-    const response = await fetch(`/api/profile/photos/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ makePrimary: true }),
-    });
-    const data = await response.json().catch(() => ({})) as { error?: string };
-    setBusyId(null);
-    if (!response.ok) {
-      setError(data.error || "Could not make this your main photo.");
-      return;
-    }
-    router.refresh();
-  }
-
   async function remove(id: string) {
-    if (busyId || photos.length <= 1) return;
+    if (busyId || orderedPhotos.length <= 1) return;
     if (!window.confirm("Remove this photo from your profile?")) return;
 
     setBusyId(id);
@@ -136,20 +147,164 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
     router.refresh();
   }
 
-  const slots = Array.from({ length: 6 }, (_, index) => photos[index] || null);
+  function reorderPhotos(sourceId: string, targetId: string) {
+    if (sourceId === targetId) return;
+    setOrderedPhotos((current) => {
+      const sourceIndex = current.findIndex((photo) => photo.id === sourceId);
+      const targetIndex = current.findIndex((photo) => photo.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return current;
+
+      const next = [...current];
+      const [moved] = next.splice(sourceIndex, 1);
+      next.splice(targetIndex, 0, moved);
+      const normalized = normalizeOrder(next);
+      orderRef.current = normalized;
+      return normalized;
+    });
+  }
+
+  async function persistOrder() {
+    const next = orderRef.current;
+    if (next.length < 2) return;
+
+    setBusyId("reorder");
+    setError("");
+    const response = await fetch("/api/profile/photos/reorder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photoIds: next.map((photo) => photo.id) }),
+    });
+    const data = await response.json().catch(() => ({})) as { error?: string };
+    setBusyId(null);
+
+    if (!response.ok) {
+      const fallback = normalizeOrder(photos);
+      orderRef.current = fallback;
+      setOrderedPhotos(fallback);
+      setError(data.error || "Could not save your photo order.");
+      return;
+    }
+
+    router.refresh();
+  }
+
+  function handleDragStart(event: ReactDragEvent<HTMLElement>, id: string) {
+    if (busyId || orderedPhotos.length < 2) {
+      event.preventDefault();
+      return;
+    }
+    dragStartOrderRef.current = orderRef.current;
+    lastTargetRef.current = null;
+    dropCommittedRef.current = false;
+    setDraggingId(id);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", id);
+  }
+
+  function handleDragEnter(event: ReactDragEvent<HTMLElement>, targetId: string) {
+    event.preventDefault();
+    if (!draggingId || draggingId === targetId || lastTargetRef.current === targetId) return;
+    lastTargetRef.current = targetId;
+    setDragOverId(targetId);
+    reorderPhotos(draggingId, targetId);
+  }
+
+  function handleDrop(event: ReactDragEvent<HTMLElement>) {
+    event.preventDefault();
+    if (!draggingId) return;
+    dropCommittedRef.current = true;
+    setDraggingId(null);
+    setDragOverId(null);
+    lastTargetRef.current = null;
+    void persistOrder();
+  }
+
+  function handleDragEnd() {
+    if (!dropCommittedRef.current) {
+      orderRef.current = dragStartOrderRef.current;
+      setOrderedPhotos(dragStartOrderRef.current);
+    }
+    setDraggingId(null);
+    setDragOverId(null);
+    lastTargetRef.current = null;
+  }
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLElement>, id: string) {
+    if (event.pointerType === "mouse" || !managing || busyId || orderedPhotos.length < 2) return;
+    if ((event.target as HTMLElement).closest("button")) return;
+
+    event.preventDefault();
+    dragStartOrderRef.current = orderRef.current;
+    touchDragIdRef.current = id;
+    lastTargetRef.current = null;
+    setDraggingId(id);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
+    const sourceId = touchDragIdRef.current;
+    if (!sourceId) return;
+    event.preventDefault();
+
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-photo-id]");
+    const targetId = target?.dataset.photoId;
+    if (!targetId || targetId === sourceId || lastTargetRef.current === targetId) return;
+
+    lastTargetRef.current = targetId;
+    setDragOverId(targetId);
+    reorderPhotos(sourceId, targetId);
+  }
+
+  function handlePointerUp() {
+    if (!touchDragIdRef.current) return;
+    touchDragIdRef.current = null;
+    setDraggingId(null);
+    setDragOverId(null);
+    lastTargetRef.current = null;
+    void persistOrder();
+  }
+
+  function handlePointerCancel() {
+    if (!touchDragIdRef.current) return;
+    touchDragIdRef.current = null;
+    orderRef.current = dragStartOrderRef.current;
+    setOrderedPhotos(dragStartOrderRef.current);
+    setDraggingId(null);
+    setDragOverId(null);
+    lastTargetRef.current = null;
+  }
+
+  const slots = Array.from({ length: 6 }, (_, index) => orderedPhotos[index] || null);
 
   return (
     <div className={styles.photoManager}>
       <div className={gallery.grid}>
         {slots.map((photo, index) => photo ? (
-          <article className={gallery.tile} key={photo.id}>
+          <article
+            className={`${gallery.tile} ${draggingId === photo.id ? gallery.dragging : ""} ${dragOverId === photo.id ? gallery.dropTarget : ""}`}
+            key={photo.id}
+            data-photo-id={photo.id}
+            data-managing={managing ? "true" : "false"}
+            draggable={orderedPhotos.length > 1 && !busyId}
+            onDragStart={(event) => handleDragStart(event, photo.id)}
+            onDragEnter={(event) => handleDragEnter(event, photo.id)}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={handleDrop}
+            onDragEnd={handleDragEnd}
+            onPointerDown={(event) => handlePointerDown(event, photo.id)}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            title={orderedPhotos.length > 1 ? "Drag to rearrange" : undefined}
+          >
             <div className={gallery.image}>
-              <img src={`/api/photos/${photo.id}`} alt={`Profile photo ${index + 1}`} />
+              <img src={`/api/photos/${photo.id}`} alt={`Profile photo ${index + 1}`} draggable={false} />
               {photo.is_primary ? <span className={gallery.mainBadge}>Main</span> : null}
 
               <button
                 type="button"
                 className={gallery.change}
+                onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => chooseReplacement(photo.id)}
                 disabled={Boolean(busyId)}
                 aria-label={`Change profile photo ${index + 1}`}
@@ -158,12 +313,16 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
                 <Camera size={17} {...iconProps} />
               </button>
 
-              {managing && !photo.is_primary ? (
-                <button type="button" className={gallery.makeMain} onClick={() => makeMain(photo.id)} disabled={busyId === photo.id}>Make main</button>
-              ) : null}
-
-              {managing && photos.length > 1 ? (
-                <button type="button" className={gallery.remove} onClick={() => remove(photo.id)} disabled={busyId === photo.id} aria-label={`Remove profile photo ${index + 1}`} title="Remove photo">
+              {managing && orderedPhotos.length > 1 ? (
+                <button
+                  type="button"
+                  className={gallery.remove}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={() => remove(photo.id)}
+                  disabled={busyId === photo.id}
+                  aria-label={`Remove profile photo ${index + 1}`}
+                  title="Remove photo"
+                >
                   <Trash2 size={16} {...iconProps} />
                 </button>
               ) : null}
@@ -185,8 +344,8 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       </div>
 
       <div className={gallery.footer}>
-        <p>Your first photo is your main Discover photo. Add up to six photos.</p>
-        {photos.length > 1 ? <button type="button" onClick={() => setManaging((value) => !value)}>{managing ? "Done" : "Manage photos"}</button> : null}
+        <p>{orderedPhotos.length > 1 ? "Drag photos to rearrange them. The first photo is your main Discover photo." : "Your first photo is your main Discover photo. Add up to six photos."}</p>
+        {orderedPhotos.length > 1 ? <button type="button" onClick={() => setManaging((value) => !value)}>{managing ? "Done" : "Manage photos"}</button> : null}
       </div>
 
       <input ref={addInputRef} className={gallery.hidden} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
