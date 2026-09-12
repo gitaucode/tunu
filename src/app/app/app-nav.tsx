@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  ChevronDown,
   Compass,
   Heart,
   LogOut,
@@ -100,7 +99,6 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
             onClick={() => setMenuOpen((value) => !value)}
           >
             <span className={styles.userAvatar}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
-            <ChevronDown size={15} strokeWidth={1.9} aria-hidden="true" />
           </button>
 
           {menuOpen ? (
