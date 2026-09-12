@@ -13,6 +13,7 @@ type RuntimeContext = {
 export async function getAuth() {
   const runtime = await getCloudflareContext({ async: true }) as unknown as RuntimeContext;
   const env = runtime.env;
+  const emailDeliveryEnabled = Boolean(env.RESEND_API_KEY && env.VIOLET_EMAIL_FROM);
 
   function deliverEmail(promise: Promise<void>) {
     const task = promise.catch((error) => {
@@ -26,7 +27,7 @@ export async function getAuth() {
     appName: "Violet",
     database: env.DB,
     secret: env.BETTER_AUTH_SECRET,
-    emailVerification: {
+    emailVerification: emailDeliveryEnabled ? {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
@@ -44,27 +45,29 @@ export async function getAuth() {
           actionUrl: url,
         }));
       },
-    },
+    } : undefined,
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
-      requireEmailVerification: true,
+      requireEmailVerification: emailDeliveryEnabled,
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, url }) => {
-        deliverEmail(sendVioletEmail({
-          apiKey: env.RESEND_API_KEY,
-          from: env.VIOLET_EMAIL_FROM,
-          to: user.email,
-          subject: "Reset your Violet password",
-          preheader: "Use this secure link to choose a new Violet password.",
-          title: "Reset your password.",
-          body: "We received a request to reset your Violet password. Use the secure link below within one hour. Resetting your password signs out your other sessions.",
-          actionLabel: "Choose a new password",
-          actionUrl: url,
-        }));
-      },
+      ...(emailDeliveryEnabled ? {
+        sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+          deliverEmail(sendVioletEmail({
+            apiKey: env.RESEND_API_KEY,
+            from: env.VIOLET_EMAIL_FROM,
+            to: user.email,
+            subject: "Reset your Violet password",
+            preheader: "Use this secure link to choose a new Violet password.",
+            title: "Reset your password.",
+            body: "We received a request to reset your Violet password. Use the secure link below within one hour. Resetting your password signs out your other sessions.",
+            actionLabel: "Choose a new password",
+            actionUrl: url,
+          }));
+        },
+      } : {}),
     },
     advanced: {
       database: {
