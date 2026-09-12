@@ -2,15 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PROFILE_PROMPTS } from "@/lib/profile-prompts";
 import styles from "./profile.module.css";
-
-export const PROMPT_LABELS: Record<string, string> = {
-  perfect_sunday: "A perfect Sunday looks like...",
-  green_flag: "A green flag I notice...",
-  quickest_way: "The quickest way to my heart...",
-  together_if: "We'll get along if...",
-  simple_pleasure: "My simple pleasure...",
-};
 
 type Prompt = { prompt_key: string; answer: string };
 
@@ -28,7 +21,7 @@ export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prom
   function addPrompt() {
     if (items.length >= 3) return;
     const used = new Set(items.map((item) => item.prompt_key));
-    const nextKey = Object.keys(PROMPT_LABELS).find((key) => !used.has(key));
+    const nextKey = PROFILE_PROMPTS.find(([key]) => !used.has(key))?.[0];
     if (nextKey) setItems((current) => [...current, { prompt_key: nextKey, answer: "" }]);
   }
 
@@ -63,7 +56,7 @@ export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prom
         {items.map((item, index) => (
           <div className={styles.promptEditorRow} key={`${item.prompt_key}-${index}`}>
             <select value={item.prompt_key} onChange={(event) => update(index, { prompt_key: event.target.value })}>
-              {Object.entries(PROMPT_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              {PROFILE_PROMPTS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
             <textarea rows={2} maxLength={180} value={item.answer} onChange={(event) => update(index, { answer: event.target.value })} placeholder="Your answer" />
             <div className={styles.promptEditorMeta}><span>{item.answer.length}/180</span><button type="button" onClick={() => removePrompt(index)}>Remove</button></div>
