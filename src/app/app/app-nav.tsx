@@ -71,7 +71,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
 
   return (
     <>
-      <nav className={styles.primaryNav} aria-label="Violet app navigation">
+      <nav className={styles.primaryNav} aria-label="TUNU app navigation">
         {nav.map((item) => {
           const active = pathname.startsWith(item.href);
           return (
@@ -110,7 +110,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
             <div className={styles.accountDropdown} role="menu">
               <div className={styles.accountIdentity}>
                 <span className={styles.accountAvatarLarge}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
-                <div><strong>{displayName}</strong><span>Violet account</span></div>
+                <div><strong>{displayName}</strong><span>TUNU account</span></div>
               </div>
 
               <div className={styles.accountDivider} />
