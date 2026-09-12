@@ -8,7 +8,7 @@ import {
   INTRODUCTION_TEMPLATE_KEYS,
   type IntroductionTemplateKey,
 } from "@/lib/introductions";
-import styles from "./discover.module.css";
+import styles from "./discover-actions.module.css";
 
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 
@@ -65,7 +65,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
   }
 
   return (
-    <div className={styles.actionArea}>
+    <div className={styles.area}>
       {introOpen ? (
         <section className={styles.introPanel} aria-label={`Send ${displayName} an introduction`}>
           <div className={styles.introHeader}>
@@ -81,7 +81,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
               <button
                 type="button"
                 key={key}
-                className={introChoice === key ? styles.introChoiceActive : styles.introChoice}
+                className={introChoice === key ? styles.choiceActive : styles.choice}
                 onClick={() => setIntroChoice(key)}
                 disabled={Boolean(loading)}
               >
@@ -104,7 +104,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
           <X size={19} {...iconProps} />
           {loading === "pass" ? "Passing…" : "Pass"}
         </button>
-        <button aria-label={`Interested in ${displayName}`} className={styles.like} onClick={() => act("interest")} disabled={Boolean(loading)}>
+        <button aria-label={`Interested in ${displayName}`} className={styles.interested} onClick={() => act("interest")} disabled={Boolean(loading)}>
           <Heart size={20} {...iconProps} />
           {loading === "interest" ? "Sending…" : "Interested"}
         </button>
@@ -117,7 +117,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
         </button>
       ) : null}
 
-      {error ? <p className={styles.actionError}>{error}</p> : null}
+      {error ? <p className={styles.error}>{error}</p> : null}
     </div>
   );
 }
