@@ -1,0 +1,67 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { MailCheck } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+import styles from "../auth.module.css";
+
+export default function VerifyEmailPage() {
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setEmail(params.get("email") || "");
+    setResent(params.get("sent") === "1");
+  }, []);
+
+  async function resend() {
+    if (!email || loading) return;
+    setLoading(true);
+    setError("");
+    const result = await authClient.sendVerificationEmail({
+      email,
+      callbackURL: "/onboarding",
+    });
+    setLoading(false);
+
+    if (result.error) {
+      setError(result.error.message || "We could not send another verification email.");
+      return;
+    }
+    setResent(true);
+  }
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.shell}>
+        <header className={styles.authHeader}>
+          <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+          <Link href="/login" className={styles.back}>Already verified? Log in</Link>
+        </header>
+
+        <section className={styles.card}>
+          <div className={styles.authIcon}><MailCheck size={26} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /></div>
+          <p className={styles.eyebrow}>CHECK YOUR EMAIL</p>
+          <h1>One quick check.</h1>
+          <p className={styles.intro}>
+            We sent a verification link{email ? <> to <strong>{email}</strong></> : " to your email"}. Open it to confirm your address and continue to your Violet profile.
+          </p>
+
+          {resent ? <p className={styles.success}>Verification email sent. The link expires in one hour.</p> : null}
+          {error ? <p className={styles.error}>{error}</p> : null}
+
+          <div className={styles.authActions}>
+            <button type="button" className={styles.primaryButton} onClick={resend} disabled={!email || loading}>
+              {loading ? "Sending…" : "Resend verification email"}
+            </button>
+            <Link href="/login" className={styles.secondaryLink}>Back to login</Link>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
