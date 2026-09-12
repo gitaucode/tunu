@@ -62,6 +62,7 @@ export async function POST(request: Request) {
   `).bind(userA, userB).first<{ id: string }>();
 
   let matchId = existing?.id;
+  let createdNewMatch = false;
   if (!matchId) {
     matchId = crypto.randomUUID();
     await env.DB.prepare(`
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
       SELECT id FROM matches WHERE user_a_id = ? AND user_b_id = ? AND unmatched_at IS NULL LIMIT 1
     `).bind(userA, userB).first<{ id: string }>();
     matchId = resolved?.id || matchId;
+    createdNewMatch = true;
   }
 
   const conversation = await env.DB.prepare("SELECT id FROM conversations WHERE match_id = ? LIMIT 1")
@@ -85,6 +87,19 @@ export async function POST(request: Request) {
       INSERT OR IGNORE INTO conversations (id, match_id, created_at)
       VALUES (?, ?, ?)
     `).bind(conversationId, matchId, now).run();
+  }
+
+  if (createdNewMatch) {
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO notifications (id, user_id, type, payload_json, created_at)
+        VALUES (?, ?, 'match', ?, ?)
+      `).bind(crypto.randomUUID(), session.user.id, JSON.stringify({ matchId, conversationId, otherUserId: targetUserId }), now),
+      env.DB.prepare(`
+        INSERT INTO notifications (id, user_id, type, payload_json, created_at)
+        VALUES (?, ?, 'match', ?, ?)
+      `).bind(crypto.randomUUID(), targetUserId, JSON.stringify({ matchId, conversationId, otherUserId: session.user.id }), now),
+    ]);
   }
 
   return NextResponse.json({ ok: true, matched: true, matchId, conversationId });
