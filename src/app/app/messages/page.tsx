@@ -109,7 +109,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                   <div className={styles.avatarSmall}>
                     {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
                   </div>
-                  <div><strong>{activePerson.display_name}</strong><span>Matched on Violet</span></div>
+                  <div><strong>{activePerson.display_name}</strong><span>Matched on TUNU</span></div>
                   <SafetyMenu
                     targetUserId={activePerson.user_id}
                     displayName={activePerson.display_name}
