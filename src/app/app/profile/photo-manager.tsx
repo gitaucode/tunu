@@ -143,6 +143,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
             <div className={gallery.image}>
               <img src={`/api/photos/${photo.id}`} alt={`Profile photo ${index + 1}`} />
               {photo.is_primary ? <span className={gallery.mainBadge}>Main</span> : null}
+
               <button
                 type="button"
                 className={gallery.change}
@@ -156,10 +157,9 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
                   <circle cx="12" cy="13" r="3.25" />
                 </svg>
               </button>
-            </div>
 
-            <div className={gallery.bar}>
               <select
+                className={gallery.privacy}
                 value={photo.visibility}
                 aria-label={`Privacy for photo ${index + 1}`}
                 disabled={busyId === photo.id}
@@ -193,7 +193,6 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
           >
             <span className={gallery.plus}>+</span>
             <strong>{busyId === "upload" ? "Uploading…" : "Add photo"}</strong>
-            <small>Photo {index + 1}</small>
           </button>
         ))}
       </div>
