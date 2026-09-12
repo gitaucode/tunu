@@ -1,0 +1,34 @@
+@media(max-width:760px){
+  .layout{max-width:470px;margin:0 auto}
+  .card{position:relative;display:block}
+  .photo{height:calc(100dvh - 200px);min-height:610px;max-height:820px;aspect-ratio:auto;border-radius:30px;box-shadow:0 18px 42px rgba(45,28,48,.18)}
+  .photo::after{height:62%;background:linear-gradient(to top,rgba(27,16,31,.98) 0%,rgba(29,17,33,.86) 26%,rgba(31,18,34,.60) 48%,rgba(31,18,34,.18) 70%,transparent 100%)}
+  .details{position:absolute;z-index:5;left:0;right:0;bottom:0;margin:0;padding:190px 24px 24px;border:0;border-radius:0 0 30px 30px;background:transparent;box-shadow:none;color:#fff}
+  .identity{display:block}
+  .identity h2{margin:0;color:#fff;font-size:42px;line-height:.96;letter-spacing:-1.7px;text-shadow:0 2px 10px rgba(0,0,0,.28)}
+  .identity>div:first-child{min-width:0}
+  .identity>div:last-child{position:absolute;right:24px;top:-470px;z-index:8}
+  .location{display:flex!important;align-items:center;gap:7px;margin:12px 0 0!important;color:rgba(255,255,255,.96)!important;font-size:16px!important;line-height:1.2!important}
+  .location svg{flex:0 0 auto}
+  .intent{display:inline-flex!important;align-items:center;gap:9px;width:max-content;max-width:100%;margin:15px 0 0!important;padding:10px 15px!important;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(177,82,111,.58);color:#fff!important;backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .intent strong{font-size:15px!important;font-weight:800!important;color:#fff!important}
+  .intent svg{color:#ff716f;flex:0 0 auto}
+  .bio{display:-webkit-box!important;margin:14px 0 0!important;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:rgba(255,255,255,.95)!important;font-size:15px!important;line-height:1.45!important;text-shadow:0 1px 7px rgba(0,0,0,.18)}
+  .tags{display:flex!important;flex-wrap:wrap;gap:9px!important;margin-top:14px!important}
+  .tags span{padding:9px 14px!important;border:1px solid rgba(255,255,255,.34)!important;border-radius:999px!important;background:rgba(255,255,255,.10)!important;color:#fff!important;font-size:12px!important;font-weight:800!important;backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .tags span:nth-child(n+4){display:none!important}
+  .shared,.profilePrompt{display:none!important}
+}
+
+@media(max-width:430px){
+  .photo{height:calc(100dvh - 184px);min-height:585px;border-radius:26px}
+  .details{padding:170px 20px 20px;border-radius:0 0 26px 26px}
+  .identity h2{font-size:36px}
+  .location{font-size:14px!important;margin-top:9px!important}
+  .intent{margin-top:12px!important;padding:8px 12px!important}
+  .intent strong{font-size:13px!important}
+  .bio{font-size:13px!important;margin-top:11px!important}
+  .tags{margin-top:12px!important;gap:7px!important}
+  .tags span{padding:7px 11px!important;font-size:10px!important}
+  .identity>div:last-child{right:18px;top:-430px}
+}
