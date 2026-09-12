@@ -55,7 +55,7 @@ export default function ResetPasswordPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+          <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
           <Link href="/login" className={styles.back}><ArrowLeftIcon size={13} /> Back to login</Link>
         </header>
 
@@ -64,7 +64,7 @@ export default function ResetPasswordPage() {
           <h1>{complete ? "You’re back in control." : invalidToken ? "That link has expired." : "Choose a new password."}</h1>
           <p className={styles.intro}>
             {complete
-              ? "Your Violet password has been updated. For your security, your other sessions have been signed out."
+              ? "Your TUNU password has been updated. For your security, your other sessions have been signed out."
               : invalidToken
                 ? "Password reset links are single-use and expire after one hour. Request a fresh link to continue."
                 : "Make it something only you know. Your new password must be at least 8 characters."}
