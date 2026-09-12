@@ -24,7 +24,13 @@ export default function LoginPage() {
     setLoading(false);
 
     if (result.error) {
-      setError(result.error.message || "Email or password is incorrect.");
+      const status = Number(result.error.status || 0);
+      const message = result.error.message || "";
+      if (status === 403 || /verif/i.test(message)) {
+        router.push(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
+        return;
+      }
+      setError(message || "Email or password is incorrect.");
       return;
     }
 
@@ -51,7 +57,7 @@ export default function LoginPage() {
               <input name="email" type="email" autoComplete="email" required />
             </label>
             <label>
-              Password
+              <span className={styles.labelRow}>Password <Link href="/forgot-password">Forgot password?</Link></span>
               <input name="password" type="password" autoComplete="current-password" required />
             </label>
             {error ? <p className={styles.error}>{error}</p> : null}
