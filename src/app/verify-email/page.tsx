@@ -39,7 +39,7 @@ export default function VerifyEmailPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+          <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
           <Link href="/login" className={styles.back}>Already verified? Log in</Link>
         </header>
 
@@ -48,7 +48,7 @@ export default function VerifyEmailPage() {
           <p className={styles.eyebrow}>CHECK YOUR EMAIL</p>
           <h1>One quick check.</h1>
           <p className={styles.intro}>
-            We sent a verification link{email ? <> to <strong>{email}</strong></> : " to your email"}. Open it to confirm your address and continue to your Violet profile.
+            We sent a verification link{email ? <> to <strong>{email}</strong></> : " to your email"}. Open it to confirm your address and continue to your TUNU profile.
           </p>
 
           {resent ? <p className={styles.success}>Verification email sent. The link expires in one hour.</p> : null}
