@@ -26,7 +26,10 @@ export default function ForgotPasswordPage() {
     setLoading(false);
 
     if (result.error) {
-      setError("We could not start the reset right now. Please try again.");
+      const status = Number(result.error.status || 0);
+      setError(status === 429
+        ? "Too many reset requests. Wait a few minutes before trying again."
+        : "We could not start the reset right now. Please try again.");
       return;
     }
 
