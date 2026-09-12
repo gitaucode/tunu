@@ -95,16 +95,17 @@ export default async function MatchesPage() {
         <section className={styles.peopleGrid}>
           {matches.results.map((match) => {
             const interests = match.interest_labels ? match.interest_labels.split("||").slice(0, 3) : [];
+            const profileHref = `/app/member/${encodeURIComponent(match.user_id)}?from=matches`;
             return (
               <article className={styles.personCard} key={match.match_id}>
-                <div className={styles.personPhoto}>
+                <Link className={styles.personPhoto} href={profileHref} aria-label={`View ${match.display_name}'s profile`}>
                   {match.photo_id ? <img src={`/api/photos/${match.photo_id}`} alt={`${match.display_name}'s profile`} /> : <span>{match.display_name.charAt(0)}</span>}
                   <span className={styles.matchBadge}>Matched {matchDate(match.created_at)}</span>
-                </div>
+                </Link>
                 <div className={styles.personBody}>
                   <div className={styles.personIdentity}>
                     <div>
-                      <h2>{match.display_name}, {getAge(match.date_of_birth)}</h2>
+                      <Link href={profileHref} className={styles.personNameLink}><h2>{match.display_name}, {getAge(match.date_of_birth)}</h2></Link>
                       <p className={styles.location}>{match.city || "Violet member"}</p>
                     </div>
                     <SafetyMenu
