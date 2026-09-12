@@ -13,6 +13,7 @@ type RuntimeContext = {
 };
 
 const PASSWORD_PATHS = new Set(["/sign-up/email", "/reset-password", "/change-password", "/set-password"]);
+const RESTRICTED_ACCOUNT_STATUSES = new Set(["suspended", "banned", "deleted"]);
 
 export async function getAuth() {
   const runtime = await getCloudflareContext({ async: true }) as unknown as RuntimeContext;
@@ -125,6 +126,19 @@ export async function getAuth() {
             )
               .bind(user.id, user.email)
               .run();
+          },
+        },
+      },
+      session: {
+        create: {
+          before: async (session) => {
+            const account = await env.DB.prepare("SELECT status FROM users WHERE id = ? LIMIT 1")
+              .bind(session.userId)
+              .first<{ status: string }>();
+            if (account?.status && RESTRICTED_ACCOUNT_STATUSES.has(account.status)) {
+              throw new APIError("BAD_REQUEST", { message: "This account is unavailable." });
+            }
+            return { data: session };
           },
         },
       },
