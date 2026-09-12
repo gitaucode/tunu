@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
+import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
 import DiscoverPreferences from "./discover-preferences";
 import styles from "./discover.module.css";
@@ -233,6 +234,7 @@ export default async function DiscoverPage() {
                   <h2>{profile.display_name}, {profile.age}</h2>
                   <p>{locationText}{distanceText ? ` · ${distanceText}` : ""}</p>
                 </div>
+                <SafetyMenu targetUserId={profile.user_id} displayName={profile.display_name} />
               </div>
 
               {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
