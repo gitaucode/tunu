@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose a display name between 2 and 40 characters." }, { status: 400 });
   }
   if (!isAdult(dateOfBirth)) {
-    return NextResponse.json({ error: "Violet is for women aged 18 and over." }, { status: 400 });
+    return NextResponse.json({ error: "TUNU is for women aged 18 and over." }, { status: 400 });
   }
   if (!city || city.length > 80) {
     return NextResponse.json({ error: "Add your city." }, { status: 400 });
