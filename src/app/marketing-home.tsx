@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { ArrowDownIcon, ArrowLeftIcon, ArrowUpRightIcon } from "@/components/directional-icons";
 import "./marketing.css";
 const content: Record<string, [string, string]> = {
   privacy: ['Your privacy matters.', 'Violet stores account and profile information, photos and messages to provide the dating service. You can control profile visibility and photo access. Fonts load from Google Fonts and homepage photos load from Pexels. A full privacy policy is still being prepared for launch.'],
@@ -23,7 +24,7 @@ return <div className="marketing">
   </nav>
   <div className="header-actions">
     <a className="login-link" href="/login">Log in</a>
-    <a className="pill-button small" href="/signup">Create your profile <span>↗</span></a>
+    <a className="pill-button small" href="/signup">Create your profile <ArrowUpRightIcon size={14} /></a>
   </div>
   <button className="menu-button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="marketing-nav" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
 </header>
@@ -35,8 +36,8 @@ return <div className="marketing">
       <h1>Meet women.<br /><span>Feel the spark.</span></h1>
       <p className="hero-lede">Violet is a dating space made for women who love women. Discover people you actually want to know, start conversations without the awkwardness, and let something real begin.</p>
       <div className="hero-actions">
-        <a className="pill-button" href="/signup">Create your profile <span>↗</span></a>
-        <a href="#how-it-works" className="text-link">See how it works ↓</a>
+        <a className="pill-button" href="/signup">Create your profile <ArrowUpRightIcon size={15} /></a>
+        <a href="#how-it-works" className="text-link">See how it works <ArrowDownIcon size={13} /></a>
       </div>
       <div className="hero-points" aria-label="Violet benefits">
         <span>18+ only</span><span>Built for lesbian dating</span><span>Your pace, your boundaries</span>
@@ -90,7 +91,7 @@ return <div className="marketing">
         <div><b>02</b><span><strong>Easy discovery</strong>Find women you genuinely want to know.</span></div>
         <div><b>03</b><span><strong>Conversations that start naturally</strong>Shared interests make the first hello easier.</span></div>
       </div>
-      <a className="pill-button light" href="/signup">Start meeting women <span>↗</span></a>
+      <a className="pill-button light" href="/signup">Start meeting women <ArrowUpRightIcon size={15} /></a>
     </div>
   </section>
 
@@ -138,7 +139,7 @@ return <div className="marketing">
       <p className="section-kicker">MORE WAYS TO SEE YOURSELF HERE</p>
       <h2>Different women.<br />Different stories.<br /><span>Same possibility.</span></h2>
       <p>Dating does not have one look. Violet is for adult women across backgrounds, styles and stages of life who want a space where lesbian connection is the point, not an afterthought.</p>
-      <a className="pill-button" href="/signup">Join Violet <span>↗</span></a>
+      <a className="pill-button" href="/signup">Join Violet <ArrowUpRightIcon size={15} /></a>
     </div>
     <div className="community-collage">
       <figure className="community-photo photo-a"><img src="https://images.pexels.com/photos/5838312/pexels-photo-5838312.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="A diverse couple sharing a tender moment" /></figure>
@@ -178,7 +179,7 @@ return <div className="marketing">
         <p className="section-kicker">YOUR NEXT HELLO COULD BE A GOOD ONE</p>
         <h2>Meet someone<br /><span>worth deleting the app for.</span></h2>
         <p>Easy to join. Fun to use. Built for lesbian connection.</p>
-        <a className="pill-button dark" href="/signup">Create your profile <span>↗</span></a>
+        <a className="pill-button dark" href="/signup">Create your profile <ArrowUpRightIcon size={15} /></a>
       </div>
       <figure>
         <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two women enjoying a date together" />
@@ -199,9 +200,8 @@ return <div className="marketing">
   <div className="footer-bottom"><span>© <span id="year">2026</span> Violet</span><span>Made for women who love women.</span></div>
 </footer>
 
-
 <dialog ref={dialog} aria-labelledby="dialog-title" onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.current?.close();}}}>
 <button className="dialog-close" aria-label="Close dialog" onClick={()=>dialog.current?.close()}>×</button>
-<span className="dialog-flower" aria-hidden="true">✳</span><p className="section-kicker">VIOLET IS TAKING SHAPE</p><h2 id="dialog-title">{info[0]}</h2><p>{info[1]}</p><button className="pill-button" onClick={()=>dialog.current?.close()}>Back to Violet ↗</button>
+<span className="dialog-flower" aria-hidden="true">✳</span><p className="section-kicker">VIOLET IS TAKING SHAPE</p><h2 id="dialog-title">{info[0]}</h2><p>{info[1]}</p><button className="pill-button" onClick={()=>dialog.current?.close()}><ArrowLeftIcon size={14} /> Back to Violet</button>
 </dialog></div>;
 }
