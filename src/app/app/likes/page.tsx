@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import SafetyMenu from "../safety-menu";
 import LikeBackButton from "./like-back-button";
 import styles from "../social.module.css";
 
@@ -38,8 +39,10 @@ export default async function LikesPage() {
       ) AS interest_labels
     FROM likes l
     JOIN profiles p ON p.user_id = l.sender_id
+    JOIN users u ON u.id = l.sender_id
     LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
     WHERE l.recipient_id = ?
+      AND u.status = 'active'
       AND NOT EXISTS (
         SELECT 1 FROM likes mine
         WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id
@@ -87,9 +90,12 @@ export default async function LikesPage() {
                   {person.visibility && person.visibility !== "public" ? <span className={styles.privateBadge}>Private photo</span> : null}
                 </div>
                 <div className={styles.personBody}>
-                  <div>
-                    <h2>{person.display_name}, {getAge(person.date_of_birth)}</h2>
-                    <p className={styles.location}>{person.city || "Violet member"}</p>
+                  <div className={styles.personIdentity}>
+                    <div>
+                      <h2>{person.display_name}, {getAge(person.date_of_birth)}</h2>
+                      <p className={styles.location}>{person.city || "Violet member"}</p>
+                    </div>
+                    <SafetyMenu targetUserId={person.sender_id} displayName={person.display_name} />
                   </div>
                   {person.bio ? <p className={styles.excerpt}>{person.bio}</p> : null}
                   {interests.length ? <div className={styles.socialTags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div> : null}
