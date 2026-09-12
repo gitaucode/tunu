@@ -83,7 +83,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
             </div>
             <button type="button" onClick={() => setIntroOpen(false)} aria-label="Close introduction choices"><X size={18} {...iconProps} /></button>
           </div>
-          <p>Pick one Violet-written message. Sending it also shows {displayName} you&apos;re interested.</p>
+          <p>Pick one TUNU-written message. Sending it also shows {displayName} you&apos;re interested.</p>
           <div className={styles.introChoices}>
             {INTRODUCTION_TEMPLATE_KEYS.map((key) => (
               <button
