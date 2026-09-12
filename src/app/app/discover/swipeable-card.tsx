@@ -1,7 +1,7 @@
 "use client";
 
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import styles from "./discover.module.css";
+import styles from "./swipeable-card.module.css";
 
 type SwipeAction = "interest" | "pass";
 
@@ -19,7 +19,7 @@ type SwipeRequest = {
 export default function SwipeableCard({ targetUserId, children }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pointerId = useRef<number | null>(null);
-  const start = useRef({ x: 0, y: 0, time: 0 });
+  const start = useRef({ x: 0, y: 0 });
   const last = useRef({ x: 0, time: 0 });
   const horizontalIntent = useRef<boolean | null>(null);
   const velocityX = useRef(0);
@@ -54,7 +54,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (exiting || isInteractive(event.target)) return;
     pointerId.current = event.pointerId;
-    start.current = { x: event.clientX, y: event.clientY, time: performance.now() };
+    start.current = { x: event.clientX, y: event.clientY };
     last.current = { x: event.clientX, time: performance.now() };
     horizontalIntent.current = null;
     velocityX.current = 0;
@@ -135,7 +135,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   return (
     <div
       ref={rootRef}
-      className={`${styles.swipeCardShell} ${dragging ? styles.swipeDragging : ""} ${exiting ? styles.swipeExiting : ""}`}
+      className={`${styles.shell} ${dragging ? styles.dragging : ""} ${exiting ? styles.exiting : ""}`}
       style={{
         transform: `translate3d(${x}px,0,0) rotate(${rotation}deg)`,
         transition: transitionMs ? `transform ${transitionMs}ms cubic-bezier(.18,.78,.24,1), opacity ${Math.min(260, transitionMs)}ms ease` : "none",
@@ -152,8 +152,8 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
         resetTimer.current = setTimeout(() => { didDrag.current = false; }, 0);
       }}
     >
-      <div className={`${styles.swipeStamp} ${styles.swipeLike}`} style={{ opacity: x > 0 ? progress : 0 }}>LIKE</div>
-      <div className={`${styles.swipeStamp} ${styles.swipePass}`} style={{ opacity: x < 0 ? progress : 0 }}>PASS</div>
+      <div className={`${styles.stamp} ${styles.like}`} style={{ opacity: x > 0 ? progress : 0 }}>LIKE</div>
+      <div className={`${styles.stamp} ${styles.pass}`} style={{ opacity: x < 0 ? progress : 0 }}>PASS</div>
       {children}
     </div>
   );
