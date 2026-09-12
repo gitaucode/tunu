@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { AboutEditor, DatingEditor, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
+import PromptsEditor, { PROMPT_LABELS } from "./prompts-editor";
 import styles from "./profile.module.css";
 
 function getAge(dateOfBirth: string) {
@@ -32,7 +33,7 @@ function privacyLabel(value: string) {
 
 function countryName(code: string | null) {
   if (!code) return null;
-  const names: Record<string, string> = { KE: "Kenya" };
+  const names: Record<string, string> = { KE: "Kenya", UG: "Uganda", TZ: "Tanzania", RW: "Rwanda", ZA: "South Africa", GB: "United Kingdom", US: "United States", CA: "Canada" };
   return names[code] || code;
 }
 
@@ -42,37 +43,36 @@ export default async function ProfilePage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const profile = await env.DB.prepare(`
-    SELECT
-      p.display_name,
-      p.date_of_birth,
-      p.city,
-      p.country_code,
-      p.bio,
-      p.dating_intention,
-      p.is_discoverable,
-      p.show_distance,
-      pp.id AS photo_id,
-      pp.visibility,
-      (
-        SELECT GROUP_CONCAT(i.id, '||')
-        FROM profile_interests pi
-        JOIN interests i ON i.id = pi.interest_id
-        WHERE pi.user_id = p.user_id
-      ) AS interest_ids,
-      (
-        SELECT GROUP_CONCAT(i.label, '||')
-        FROM profile_interests pi
-        JOIN interests i ON i.id = pi.interest_id
-        WHERE pi.user_id = p.user_id
-      ) AS interest_labels
-    FROM profiles p
-    LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-    WHERE p.user_id = ?
-    LIMIT 1
-  `)
-    .bind(session.user.id)
-    .first<{
+  const [profile, prompts] = await Promise.all([
+    env.DB.prepare(`
+      SELECT
+        p.display_name,
+        p.date_of_birth,
+        p.city,
+        p.country_code,
+        p.bio,
+        p.dating_intention,
+        p.is_discoverable,
+        p.show_distance,
+        pp.id AS photo_id,
+        pp.visibility,
+        (
+          SELECT GROUP_CONCAT(i.id, '||')
+          FROM profile_interests pi
+          JOIN interests i ON i.id = pi.interest_id
+          WHERE pi.user_id = p.user_id
+        ) AS interest_ids,
+        (
+          SELECT GROUP_CONCAT(i.label, '||')
+          FROM profile_interests pi
+          JOIN interests i ON i.id = pi.interest_id
+          WHERE pi.user_id = p.user_id
+        ) AS interest_labels
+      FROM profiles p
+      LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
+      WHERE p.user_id = ?
+      LIMIT 1
+    `).bind(session.user.id).first<{
       display_name: string;
       date_of_birth: string;
       city: string | null;
@@ -85,7 +85,15 @@ export default async function ProfilePage() {
       visibility: "public" | "after_match" | "approval_required" | null;
       interest_ids: string | null;
       interest_labels: string | null;
-    }>();
+    }>(),
+    env.DB.prepare(`
+      SELECT prompt_key, answer
+      FROM profile_prompts
+      WHERE user_id = ?
+      ORDER BY position ASC
+      LIMIT 3
+    `).bind(session.user.id).all<{ prompt_key: string; answer: string }>(),
+  ]);
 
   if (!profile) return <main className={styles.page}><section className={styles.empty}>Your Violet profile has not been created yet.</section></main>;
 
@@ -99,6 +107,7 @@ export default async function ProfilePage() {
     : visibility === "approval_required"
       ? "Your photo stays blurred until you approve access."
       : null;
+  const firstPrompt = prompts.results[0];
 
   return (
     <main className={styles.page}>
@@ -138,10 +147,7 @@ export default async function ProfilePage() {
               <div><small>DISPLAY NAME</small><strong>{profile.display_name}</strong></div>
               <div><small>LOCATION</small><strong>{location}</strong></div>
             </div>
-            <div className={styles.bioBlock}>
-              <small>BIO</small>
-              <p>{profile.bio}</p>
-            </div>
+            <div className={styles.bioBlock}><small>BIO</small><p>{profile.bio}</p></div>
           </section>
 
           <section className={styles.sectionCard}>
@@ -150,6 +156,20 @@ export default async function ProfilePage() {
               <div className={styles.headingActions}><span className={styles.count}>{interests.length} selected</span><InterestsEditor initialIds={interestIds} /></div>
             </div>
             <div className={styles.tags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div>
+          </section>
+
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionHeading}>
+              <div><span className={styles.sectionKicker}>PROMPTS</span><h2>A little more personality</h2></div>
+              <PromptsEditor initialPrompts={prompts.results} />
+            </div>
+            {prompts.results.length ? (
+              <div className={styles.promptList}>
+                {prompts.results.map((prompt) => (
+                  <div key={prompt.prompt_key}><small>{PROMPT_LABELS[prompt.prompt_key] || prompt.prompt_key}</small><p>{prompt.answer}</p></div>
+                ))}
+              </div>
+            ) : <p className={styles.promptEmpty}>Add one or two short prompts to give someone an easier way to start a conversation.</p>}
           </section>
 
           <section className={styles.sectionCard}>
@@ -164,9 +184,7 @@ export default async function ProfilePage() {
           </section>
 
           <section className={styles.sectionCard}>
-            <div className={styles.sectionHeading}>
-              <div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div>
-            </div>
+            <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div></div>
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
               <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile.</span></div><SettingToggle field="showDistance" initialValue={Boolean(profile.show_distance)} label="Show distance" /></div>
@@ -193,6 +211,7 @@ export default async function ProfilePage() {
               <p className={styles.previewLocation}>{location}</p>
               <p className={styles.previewBio}>{profile.bio}</p>
               <div className={styles.previewTags}>{interests.slice(0, 5).map((interest) => <span key={interest}>{interest}</span>)}</div>
+              {firstPrompt ? <div className={styles.previewPrompt}><small>{PROMPT_LABELS[firstPrompt.prompt_key] || firstPrompt.prompt_key}</small><p>{firstPrompt.answer}</p></div> : null}
               <div className={styles.previewIntent}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div>
             </div>
           </article>
