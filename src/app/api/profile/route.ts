@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { rejectCrossSiteMutation } from "@/lib/request-security";
 
 const ALLOWED_INTERESTS = new Set([
   "coffee", "books", "travel", "photography", "music", "movies", "art", "food",
   "fitness", "hiking", "beach", "gaming", "pets", "nightlife", "quiet_nights",
 ]);
-const ALLOWED_INTENTIONS = new Set(["long_term", "dating", "casual", "friendship"]);
+const ALLOWED_INTENTIONS = new Set([
+  "long_term", "long_open_short", "dating", "short_open_long", "casual", "friendship", "figuring_out",
+]);
 const ALLOWED_VISIBILITY = new Set(["public", "after_match", "approval_required"]);
 
 type ProfilePatch = {
@@ -24,6 +27,9 @@ type ProfilePatch = {
 };
 
 export async function PATCH(request: Request) {
+  const crossSite = rejectCrossSiteMutation(request);
+  if (crossSite) return crossSite;
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -90,8 +96,8 @@ export async function PATCH(request: Request) {
 
   if (body.interests !== undefined) {
     const interests = [...new Set((body.interests || []).filter((id) => ALLOWED_INTERESTS.has(id)))];
-    if (interests.length < 3 || interests.length > 8) {
-      return NextResponse.json({ error: "Choose between 3 and 8 interests." }, { status: 400 });
+    if (interests.length < 3 || interests.length > 10) {
+      return NextResponse.json({ error: "Choose between 3 and 10 interests." }, { status: 400 });
     }
     statements.push(env.DB.prepare("DELETE FROM profile_interests WHERE user_id = ?").bind(session.user.id));
     for (const interestId of interests) {
