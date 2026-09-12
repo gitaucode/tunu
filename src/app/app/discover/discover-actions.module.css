@@ -6,3 +6,13 @@
   .actions button span{display:none}.pass{background:#fff;color:#33203a;border:1px solid rgba(51,32,58,.09)}.introTrigger{background:#f6dc66;color:#33203a;border:0}.interested{margin-left:0;background:#fff;color:#ef6c9a;border:0}
   .introPanel{position:fixed;z-index:140;left:14px;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));padding:16px;border-radius:22px;background:#fffaf7;box-shadow:0 22px 60px rgba(51,32,58,.22)}
 }
+@media(max-width:760px){
+  .area{order:5;margin:0;padding:18px 0 0}
+  .actions{justify-content:center;gap:26px}
+  .actions button{width:64px;height:64px;min-height:64px;flex-basis:64px;border-radius:50%;box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.5)}
+  .pass{background:rgba(255,255,255,.96);color:#2f2631;border:1px solid rgba(255,255,255,.72)}
+  .interested{background:rgba(255,255,255,.98);color:#ea6b96;border:1px solid rgba(255,255,255,.82)}
+  .introTrigger{background:#f6dc66;color:#33203a;border:1px solid rgba(255,255,255,.35)}
+  .actions svg{width:29px;height:29px}
+  .error{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.92);color:#8e3b34;text-align:center}
+}
