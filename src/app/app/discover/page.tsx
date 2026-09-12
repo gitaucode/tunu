@@ -10,6 +10,7 @@ import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
 import DiscoverPhotoCarousel from "./discover-photo-carousel";
 import DiscoverPreferences from "./discover-preferences";
+import SwipeableCard from "./swipeable-card";
 import styles from "./discover.module.css";
 import polish from "./discover-card-polish.module.css";
 
@@ -164,26 +165,28 @@ export default async function DiscoverPage() {
 
       {!profile ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>You&apos;re all caught up for now.</h2><p>There are no unseen profiles inside your current filters. Try widening them or check back later.</p></section> : (
         <div className={`${styles.layout} ${polish.layout}`}>
-          <section className={`${styles.discoverCard} ${polish.card}`}>
-            <div className={`${styles.photo} ${polish.photo}`}>
-              {profilePhotos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
-            </div>
-            <div className={`${styles.details} ${polish.details}`}>
-              <div className={`${styles.identity} ${polish.identity}`}>
-                <div>
-                  <h2>{profile.display_name}, {profile.age}</h2>
-                  <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{locationText}{distanceText ? ` · ${distanceText}` : ""}</span></p>
-                </div>
-                <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />
+          <SwipeableCard targetUserId={profile.user_id}>
+            <section className={`${styles.discoverCard} ${polish.card}`}>
+              <div className={`${styles.photo} ${polish.photo}`}>
+                {profilePhotos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
               </div>
-              {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-              {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
-              {profile.interest_labels ? <div className={`${styles.tags} ${polish.tags}`}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
-              {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
-              {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
-              <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewer?.photo_id || null} targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null} />
-            </div>
-          </section>
+              <div className={`${styles.details} ${polish.details}`}>
+                <div className={`${styles.identity} ${polish.identity}`}>
+                  <div>
+                    <h2>{profile.display_name}, {profile.age}</h2>
+                    <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{locationText}{distanceText ? ` · ${distanceText}` : ""}</span></p>
+                  </div>
+                  <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />
+                </div>
+                {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
+                {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
+                {profile.interest_labels ? <div className={`${styles.tags} ${polish.tags}`}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
+                {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
+                {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
+                <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewer?.photo_id || null} targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null} />
+              </div>
+            </section>
+          </SwipeableCard>
         </div>
       )}
     </main>
