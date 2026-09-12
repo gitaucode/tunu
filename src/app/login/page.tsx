@@ -42,7 +42,7 @@ export default function LoginPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+          <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
           <Link href="/" className={styles.back}><ArrowLeftIcon size={13} /> Back to home</Link>
         </header>
 
@@ -64,7 +64,7 @@ export default function LoginPage() {
             <button type="submit" disabled={loading}>{loading ? "Logging in…" : "Log in"}</button>
           </form>
 
-          <p className={styles.switch}>New to Violet? <Link href="/signup">Create an account</Link></p>
+          <p className={styles.switch}>New to TUNU? <Link href="/signup">Create an account</Link></p>
         </section>
       </div>
     </main>
