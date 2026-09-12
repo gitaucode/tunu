@@ -24,9 +24,12 @@ function formatIntention(value: string | null) {
   if (!value) return null;
   const labels: Record<string, string> = {
     long_term: "Long-term relationship",
+    long_open_short: "Long-term, open to short",
     dating: "Dating and seeing where it goes",
+    short_open_long: "Short-term, open to long",
     casual: "Something casual",
     friendship: "Friendship first",
+    figuring_out: "Still figuring it out",
   };
   return labels[value] || value.replaceAll("_", " ");
 }
@@ -215,9 +218,7 @@ export default async function DiscoverPage() {
     profilePhotos = rows.results;
   }
 
-  const locationText = profile
-    ? [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ")
-    : "";
+  const locationText = profile ? [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ") : "";
   const distanceText = profile?.show_distance && profile.distance != null
     ? profile.distance < 1 ? "Less than 1 km away" : `${Math.round(profile.distance)} km away`
     : null;
@@ -225,69 +226,14 @@ export default async function DiscoverPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div>
-          <span className={styles.eyebrow}>A LITTLE CURIOSITY GOES A LONG WAY</span>
-          <h1>Find your <span>kind of spark.</span></h1>
-          <p className={styles.intro}>Someone new. Something possible. Take your time.</p>
-        </div>
-        <DiscoverPreferences
-          minAge={minAge}
-          maxAge={maxAge}
-          maxDistanceKm={maxDistanceKm}
-          showPrivatePhotoProfiles={showPrivatePhotoProfiles}
-          hasPreciseLocation={hasPreciseLocation}
-        />
+        <div><span className={styles.eyebrow}>A LITTLE CURIOSITY GOES A LONG WAY</span><h1>Find your <span>kind of spark.</span></h1><p className={styles.intro}>Someone new. Something possible. Take your time.</p></div>
+        <DiscoverPreferences minAge={minAge} maxAge={maxAge} maxDistanceKm={maxDistanceKm} showPrivatePhotoProfiles={showPrivatePhotoProfiles} hasPreciseLocation={hasPreciseLocation} />
       </header>
 
       <div className={styles.contextBar}><span>Women · {minAge}–{maxAge} · {hasPreciseLocation ? `Within ${maxDistanceKm} km` : "City-based discovery"}</span><Link href="/app/profile#privacy">Your pace. Your boundaries. <ArrowUpRightIcon size={13} /></Link></div>
 
-      {!profile ? (
-        <section className={styles.emptyState}>
-          <div className={styles.emptyMark}>✳</div>
-          <h2>You&apos;re all caught up for now.</h2>
-          <p>There are no unseen profiles inside your current filters. Try widening them or check back later.</p>
-        </section>
-      ) : (
-        <div className={styles.layout}>
-          <section className={styles.discoverCard}>
-            <div className={styles.photo}>
-              {profilePhotos.length ? (
-                <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} />
-              ) : (
-                <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>
-              )}
-            </div>
-
-            <div className={styles.details}>
-              <div className={styles.identity}>
-                <div>
-                  <h2>{profile.display_name}, {profile.age}</h2>
-                  <p>{locationText}{distanceText ? ` · ${distanceText}` : ""}</p>
-                </div>
-                <SafetyMenu targetUserId={profile.user_id} displayName={profile.display_name} />
-              </div>
-
-              {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
-              {profile.interest_labels ? <div className={styles.tags}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
-              {profile.sharedInterests > 0 ? <p className={styles.sharedNote}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
-              {profile.prompt_key && profile.prompt_answer ? (
-                <div className={styles.profilePrompt}>
-                  <small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small>
-                  <p>{profile.prompt_answer}</p>
-                </div>
-              ) : null}
-              {profile.dating_intention ? <div className={styles.prompt}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-              <DiscoverActions
-                key={profile.user_id}
-                targetUserId={profile.user_id}
-                displayName={profile.display_name}
-                allowIntroductions={Boolean(profile.allow_introductions)}
-                viewerPhotoId={viewer?.photo_id || null}
-                targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null}
-              />
-            </div>
-          </section>
-        </div>
+      {!profile ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>You&apos;re all caught up for now.</h2><p>There are no unseen profiles inside your current filters. Try widening them or check back later.</p></section> : (
+        <div className={styles.layout}><section className={styles.discoverCard}><div className={styles.photo}>{profilePhotos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}</div><div className={styles.details}><div className={styles.identity}><div><h2>{profile.display_name}, {profile.age}</h2><p>{locationText}{distanceText ? ` · ${distanceText}` : ""}</p></div><SafetyMenu targetUserId={profile.user_id} displayName={profile.display_name} /></div>{profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}{profile.interest_labels ? <div className={styles.tags}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}{profile.sharedInterests > 0 ? <p className={styles.sharedNote}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}{profile.prompt_key && profile.prompt_answer ? <div className={styles.profilePrompt}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}{profile.dating_intention ? <div className={styles.prompt}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}<DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewer?.photo_id || null} targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null} /></div></section></div>
       )}
     </main>
   );
