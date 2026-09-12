@@ -1,215 +1,258 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./onboarding.module.css";
 
-const INTERESTS = [
-  ["coffee", "Coffee"], ["books", "Books"], ["travel", "Travel"], ["photography", "Photography"],
-  ["music", "Music"], ["movies", "Movies"], ["art", "Art"], ["food", "Food"],
-  ["fitness", "Fitness"], ["hiking", "Hiking"], ["beach", "Beach days"], ["gaming", "Gaming"],
-  ["pets", "Pets"], ["nightlife", "Nightlife"], ["quiet_nights", "Quiet nights"],
+const INTEREST_GROUPS = [
+  ["Everyday", [["coffee", "Coffee"], ["books", "Books"], ["quiet_nights", "Quiet nights"], ["pets", "Pets"]]],
+  ["Creativity", [["photography", "Photography"], ["art", "Art"], ["music", "Music"], ["movies", "Movies"]]],
+  ["Food & going out", [["food", "Food"], ["nightlife", "Nightlife"], ["beach", "Beach days"]]],
+  ["Active & outdoors", [["fitness", "Fitness"], ["hiking", "Hiking"], ["travel", "Travel"], ["gaming", "Gaming"]]],
 ] as const;
 
-const stepCopy = [
-  ["01", "About you", "Start with the basics."],
-  ["02", "Your location", "Enough to make discovery useful."],
-  ["03", "What you want", "Set the kind of connection you want to find."],
-  ["04", "Your personality", "Give someone a reason to say hello."],
+const INTENTIONS = [
+  ["long_term", "Long-term relationship"],
+  ["dating", "Dating, seeing where it goes"],
+  ["casual", "Something casual"],
+  ["friendship", "Friendship first"],
 ] as const;
+
+const TOTAL_STEPS = 8;
 
 export default function ProfileForm({ initialName }: { initialName: string }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [displayName, setDisplayName] = useState(initialName);
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [city, setCity] = useState("");
+  const [countryCode, setCountryCode] = useState("KE");
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locating, setLocating] = useState(false);
-  const [locationStatus, setLocationStatus] = useState("");
+  const [maxDistanceKm, setMaxDistanceKm] = useState(50);
+  const [minAge, setMinAge] = useState(24);
+  const [maxAge, setMaxAge] = useState(45);
+  const [datingIntention, setDatingIntention] = useState("long_term");
+  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [bio, setBio] = useState("");
+  const [promptAnswer, setPromptAnswer] = useState("");
+
+  const progress = useMemo(() => Math.round(((step + 1) / TOTAL_STEPS) * 100), [step]);
 
   function toggleInterest(id: string) {
-    setSelectedInterests((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 8 ? [...current, id] : current);
+    setSelectedInterests((current) => current.includes(id)
+      ? current.filter((item) => item !== id)
+      : current.length < 10 ? [...current, id] : current);
+  }
+
+  function goBack() {
+    setError("");
+    if (step === 0) {
+      router.back();
+      return;
+    }
+    setStep((value) => Math.max(0, value - 1));
   }
 
   function useDeviceLocation() {
     if (!navigator.geolocation) {
-      setLocationStatus("Location sharing is not available in this browser.");
+      setError("Location sharing is not available in this browser.");
       return;
     }
     setLocating(true);
-    setLocationStatus("");
+    setError("");
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-        setLocationStatus("Location added for distance matching. Your exact coordinates are never shown on your profile.");
         setLocating(false);
       },
       () => {
-        setLocationStatus("Location was not shared. You can continue using your city only.");
+        setError("Location was not shared. You can continue with your city.");
         setLocating(false);
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     );
   }
 
-  function validateStep(form: HTMLFormElement, stepIndex: number) {
-    const section = form.querySelector(`[data-step="${stepIndex}"]`);
-    const fields = Array.from(section?.querySelectorAll("input,select,textarea") || []) as Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
-    for (const field of fields) {
-      if (!field.checkValidity()) {
-        field.reportValidity();
-        return false;
-      }
+  function validateCurrentStep() {
+    setError("");
+    if (step === 0 && (displayName.trim().length < 2 || displayName.trim().length > 40)) {
+      setError("Use a name between 2 and 40 characters.");
+      return false;
     }
-    if (stepIndex === 3 && selectedInterests.length < 3) {
+    if (step === 1 && !dateOfBirth) {
+      setError("Add your date of birth.");
+      return false;
+    }
+    if (step === 2 && !city.trim()) {
+      setError("Add your city.");
+      return false;
+    }
+    if (step === 4 && (minAge < 18 || maxAge < minAge || maxAge > 99)) {
+      setError("Check your preferred age range.");
+      return false;
+    }
+    if (step === 6 && selectedInterests.length < 3) {
       setError("Choose at least 3 interests.");
       return false;
     }
-    setError("");
+    if (step === 7 && bio.trim().length < 20) {
+      setError("Write at least 20 characters about yourself.");
+      return false;
+    }
     return true;
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formElement = event.currentTarget;
-
-    if (!validateStep(formElement, step)) return;
-    if (step < 3) {
+  async function next() {
+    if (!validateCurrentStep()) return;
+    if (step < TOTAL_STEPS - 1) {
       setStep((value) => value + 1);
       return;
     }
 
-    setError("");
-    const form = new FormData(formElement);
     setLoading(true);
     const response = await fetch("/api/onboarding/profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        displayName: form.get("displayName"),
-        dateOfBirth: form.get("dateOfBirth"),
-        city: form.get("city"),
-        countryCode: form.get("countryCode"),
+        displayName: displayName.trim(),
+        dateOfBirth,
+        city: city.trim(),
+        countryCode,
         latitude: coords?.latitude ?? null,
         longitude: coords?.longitude ?? null,
-        bio: form.get("bio"),
-        datingIntention: form.get("datingIntention"),
-        minAge: Number(form.get("minAge")),
-        maxAge: Number(form.get("maxAge")),
-        maxDistanceKm: Number(form.get("maxDistanceKm")),
+        bio: bio.trim(),
+        datingIntention,
+        minAge,
+        maxAge,
+        maxDistanceKm,
         interests: selectedInterests,
+        promptKey: promptAnswer.trim() ? "ideal_first_date" : null,
+        promptAnswer: promptAnswer.trim() || null,
       }),
     });
-    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
+    const data = await response.json().catch(() => ({})) as { error?: string };
     setLoading(false);
-
     if (!response.ok) {
       setError(data.error || "We could not save your profile.");
       return;
     }
-
     router.push("/onboarding/photos");
   }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form} noValidate>
-      <div className={styles.progress} aria-label={`Step ${step + 1} of 6`}>
-        {[0,1,2,3,4,5].map((item) => <span key={item} className={item <= step ? styles.active : undefined}></span>)}
-      </div>
-
-      <div>
-        <div className={styles.eyebrow}>STEP {stepCopy[step][0]} OF 06 · {stepCopy[step][1].toUpperCase()}</div>
-        <h2 className={styles.stepTitle}>{stepCopy[step][2]}</h2>
-      </div>
-
-      <section data-step="0" hidden={step !== 0}>
-        <div className={styles.twoCol}>
-          <label>
-            Display name
-            <input name="displayName" type="text" defaultValue={initialName} minLength={2} maxLength={40} required />
-          </label>
-          <label>
-            Date of birth
-            <input name="dateOfBirth" type="date" required />
-          </label>
+    <div className={styles.flowShell}>
+      <div className={styles.flowTopbar}>
+        <button type="button" className={styles.iconBack} onClick={goBack} aria-label="Go back">←</button>
+        <div className={styles.progressTrack} aria-label={`Step ${step + 1} of ${TOTAL_STEPS}`}>
+          <span style={{ width: `${progress}%` }} />
         </div>
-        <p className={styles.notice}>TUNU is for adults 18 and over. Your full date of birth is never shown on your profile.</p>
-      </section>
+        <div className={styles.topSpacer} />
+      </div>
 
-      <section data-step="1" hidden={step !== 1}>
-        <div className={styles.twoCol}>
-          <label>
-            City
-            <input name="city" type="text" placeholder="Mombasa" maxLength={80} required />
-          </label>
-          <label>
-            Country
-            <select name="countryCode" defaultValue="KE">
+      <div className={styles.flowBody}>
+        {step === 0 && (
+          <section className={styles.stepScreen}>
+            <h1>What&apos;s your first name?</h1>
+            <input className={styles.bigInput} value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} autoFocus />
+            <p className={styles.helper}>This is how it&apos;ll appear on your profile.</p>
+            {showWelcome && displayName.trim().length >= 2 ? (
+              <div className={styles.welcomeCard}>
+                <h2>Welcome, {displayName.trim()}!</h2>
+                <p>There&apos;s a lot out there to discover. Let&apos;s get your profile set up first.</p>
+                <button type="button" onClick={() => setShowWelcome(false)}>Let&apos;s go</button>
+                <button type="button" className={styles.secondaryWelcome} onClick={() => setShowWelcome(false)}>Edit name</button>
+              </div>
+            ) : null}
+          </section>
+        )}
+
+        {step === 1 && (
+          <section className={styles.stepScreen}>
+            <h1>Your birthday?</h1>
+            <input className={styles.bigDate} type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} />
+            <p className={styles.helper}>Your profile shows your age, not your birth date.</p>
+          </section>
+        )}
+
+        {step === 2 && (
+          <section className={styles.stepScreen}>
+            <h1>Where are you based?</h1>
+            <input className={styles.bigInput} placeholder="Mombasa" value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} />
+            <select className={styles.bigSelect} value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
               <option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="RW">Rwanda</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option>
             </select>
-          </label>
-        </div>
+            <button type="button" className={styles.locationButton} onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : coords ? "Location added ✓" : "Use my location"}</button>
+            <p className={styles.helper}>Your exact coordinates are never shown on your profile.</p>
+          </section>
+        )}
 
-        <div className={styles.locationAssist}>
-          <div><strong>Use distance matching</strong><p>Optional. TUNU stores coordinates privately so distance filters can work. Other members only see your city or approximate distance.</p></div>
-          <button type="button" onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : coords ? "Location added" : "Use my location"}</button>
-        </div>
-        {locationStatus ? <p className={coords ? styles.locationSuccess : styles.locationNote}>{locationStatus}</p> : null}
+        {step === 3 && (
+          <section className={styles.stepScreen}>
+            <h1>Your distance preference?</h1>
+            <p className={styles.lead}>Set the maximum distance for people you want to discover.</p>
+            <div className={styles.sliderHeader}><strong>Distance</strong><span>{maxDistanceKm} km</span></div>
+            <input className={styles.range} type="range" min="5" max="250" step="5" value={maxDistanceKm} onChange={(event) => setMaxDistanceKm(Number(event.target.value))} />
+            <p className={styles.bottomNote}>You can change this later in Settings.</p>
+          </section>
+        )}
 
-        <label>
-          Discovery distance
-          <select name="maxDistanceKm" defaultValue="50">
-            <option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="250">Within 250 km</option><option value="500">Within 500 km</option>
-          </select>
-        </label>
-        <p className={styles.notice}>If you skip device location, TUNU can still use your city and other preferences.</p>
-      </section>
+        {step === 4 && (
+          <section className={styles.stepScreen}>
+            <h1>What age range feels right?</h1>
+            <p className={styles.lead}>Choose the ages you&apos;d like TUNU to prioritize.</p>
+            <div className={styles.ageGrid}>
+              <label><span>Minimum</span><input type="number" min="18" max="99" value={minAge} onChange={(event) => setMinAge(Number(event.target.value))} /></label>
+              <label><span>Maximum</span><input type="number" min="18" max="99" value={maxAge} onChange={(event) => setMaxAge(Number(event.target.value))} /></label>
+            </div>
+          </section>
+        )}
 
-      <section data-step="2" hidden={step !== 2}>
-        <label>
-          What are you looking for?
-          <select name="datingIntention" defaultValue="long_term">
-            <option value="long_term">Long-term relationship</option>
-            <option value="dating">Dating and seeing where it goes</option>
-            <option value="casual">Something casual</option>
-            <option value="friendship">Friendship first</option>
-          </select>
-        </label>
-        <div className={styles.twoCol}>
-          <label>
-            Minimum age
-            <input name="minAge" type="number" min={18} max={99} defaultValue={24} required />
-          </label>
-          <label>
-            Maximum age
-            <input name="maxAge" type="number" min={18} max={99} defaultValue={45} required />
-          </label>
-        </div>
-      </section>
+        {step === 5 && (
+          <section className={styles.stepScreen}>
+            <h1>What are you looking for?</h1>
+            <p className={styles.lead}>No pressure. You can change this later.</p>
+            <div className={styles.choiceGrid}>
+              {INTENTIONS.map(([id, label]) => (
+                <button key={id} type="button" className={datingIntention === id ? styles.choiceActive : styles.choiceCard} onClick={() => setDatingIntention(id)}>{label}</button>
+              ))}
+            </div>
+          </section>
+        )}
 
-      <section data-step="3" hidden={step !== 3}>
-        <label>
-          A little about you
-          <textarea name="bio" rows={4} minLength={20} maxLength={500} placeholder="What would you want another woman to know before saying hello?" required />
-        </label>
-        <fieldset className={styles.fieldset}>
-          <legend>Your interests <span>Choose 3 to 8</span></legend>
-          <div className={styles.chips}>
-            {INTERESTS.map(([id, label]) => {
-              const active = selectedInterests.includes(id);
-              return <button key={id} type="button" className={active ? styles.chipActive : styles.chip} onClick={() => toggleInterest(id)}>{label}</button>;
-            })}
-          </div>
-        </fieldset>
-      </section>
+        {step === 6 && (
+          <section className={styles.stepScreen}>
+            <h1>What are you into?</h1>
+            <p className={styles.lead}>Choose 3 to 10 interests to help people find common ground.</p>
+            {selectedInterests.length ? <div className={styles.selectedStrip}>{selectedInterests.map((id) => {
+              const label = INTEREST_GROUPS.flatMap(([, items]) => items).find(([itemId]) => itemId === id)?.[1] || id;
+              return <button type="button" key={id} onClick={() => toggleInterest(id)}>{label} ×</button>;
+            })}</div> : null}
+            <div className={styles.interestSections}>
+              {INTEREST_GROUPS.map(([group, items]) => <div key={group}><h2>{group}</h2><div className={styles.chips}>{items.map(([id, label]) => <button type="button" key={id} className={selectedInterests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggleInterest(id)}>{label}</button>)}</div></div>)}
+            </div>
+          </section>
+        )}
 
-      {error ? <p className={styles.error}>{error}</p> : null}
+        {step === 7 && (
+          <section className={styles.stepScreen}>
+            <h1>Share more about yourself</h1>
+            <p className={styles.lead}>A short intro and a prompt can make it easier for someone to start a conversation.</p>
+            <label className={styles.storyCard}><span>About me</span><textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={500} placeholder="Introduce yourself in a few lines…" /></label>
+            <label className={styles.storyCard}><span>My ideal first date…</span><textarea value={promptAnswer} onChange={(event) => setPromptAnswer(event.target.value)} maxLength={280} placeholder="Optional" /></label>
+            <div className={styles.tipCard}>Profiles with a little personality are easier to start conversations with.</div>
+          </section>
+        )}
 
-      <div className={styles.formNav}>
-        {step > 0 ? <button type="button" className={styles.secondary} onClick={() => { setError(""); setStep((value) => value - 1); }}>Back</button> : <span />}
-        <button className={styles.primary} type="submit" disabled={loading}>{loading ? "Saving…" : step === 3 ? "Continue to photos" : "Continue"}</button>
+        {error ? <p className={styles.flowError}>{error}</p> : null}
       </div>
-    </form>
+
+      <div className={styles.bottomBar}>
+        <button type="button" className={styles.nextButton} onClick={next} disabled={loading}>{loading ? "Saving…" : step === TOTAL_STEPS - 1 ? "Continue to photos" : "Next"}</button>
+      </div>
+    </div>
   );
 }
