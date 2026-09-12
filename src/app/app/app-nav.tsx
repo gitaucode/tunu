@@ -40,7 +40,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
   const [signingOut, setSigningOut] = useState(false);
   const nav: NavItem[] = [
     { label: "Discover", href: "/app/discover", icon: "discover" },
-    { label: "Likes", href: "/app/likes", icon: "likes", badge: incomingLikes },
+    { label: "Interest", href: "/app/likes", icon: "likes", badge: incomingLikes },
     { label: "Matches", href: "/app/matches", icon: "matches" },
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
     { label: "Profile", href: "/app/profile", icon: "profile" },
