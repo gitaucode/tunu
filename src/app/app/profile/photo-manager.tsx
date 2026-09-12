@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Plus, Trash2 } from "lucide-react";
+import { Camera, Plus, Trash2, X } from "lucide-react";
 import styles from "./profile.module.css";
 import gallery from "./photo-gallery.module.css";
 
@@ -59,6 +59,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
   const touchDragIdRef = useRef<string | null>(null);
   const [orderedPhotos, setOrderedPhotos] = useState<Photo[]>(normalizeOrder(photos));
   const [replaceId, setReplaceId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
@@ -131,9 +132,14 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
     }
   }
 
-  async function remove(id: string) {
+  function requestRemove(id: string) {
     if (busyId || orderedPhotos.length <= 1) return;
-    if (!window.confirm("Remove this photo from your profile?")) return;
+    setPendingDeleteId(id);
+  }
+
+  async function confirmRemove() {
+    const id = pendingDeleteId;
+    if (!id || busyId || orderedPhotos.length <= 1) return;
 
     setBusyId(id);
     setError("");
@@ -144,6 +150,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       setError(data.error || "Could not remove this photo.");
       return;
     }
+    setPendingDeleteId(null);
     router.refresh();
   }
 
@@ -318,7 +325,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
                   type="button"
                   className={gallery.remove}
                   onPointerDown={(event) => event.stopPropagation()}
-                  onClick={() => remove(photo.id)}
+                  onClick={() => requestRemove(photo.id)}
                   disabled={busyId === photo.id}
                   aria-label={`Remove profile photo ${index + 1}`}
                   title="Remove photo"
@@ -347,6 +354,22 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
         <p>{orderedPhotos.length > 1 ? "Drag photos to rearrange them. The first photo is your main Discover photo." : "Your first photo is your main Discover photo. Add up to six photos."}</p>
         {orderedPhotos.length > 1 ? <button type="button" onClick={() => setManaging((value) => !value)}>{managing ? "Done" : "Manage photos"}</button> : null}
       </div>
+
+      {pendingDeleteId ? (
+        <div className={gallery.confirmBackdrop} role="presentation" onMouseDown={() => !busyId && setPendingDeleteId(null)}>
+          <section className={gallery.confirmDialog} role="dialog" aria-modal="true" aria-labelledby="remove-photo-title" onMouseDown={(event) => event.stopPropagation()}>
+            <button type="button" className={gallery.confirmClose} onClick={() => setPendingDeleteId(null)} disabled={Boolean(busyId)} aria-label="Close remove photo dialog"><X size={18} {...iconProps} /></button>
+            <div className={gallery.confirmPreview}><img src={`/api/photos/${pendingDeleteId}`} alt="Photo selected for removal" /></div>
+            <span className={gallery.confirmKicker}>REMOVE PHOTO</span>
+            <h3 id="remove-photo-title">Remove this photo?</h3>
+            <p>It will disappear from your TUNU profile. Your remaining photos will stay in their current order.</p>
+            <div className={gallery.confirmActions}>
+              <button type="button" className={gallery.confirmKeep} onClick={() => setPendingDeleteId(null)} disabled={Boolean(busyId)}>Keep photo</button>
+              <button type="button" className={gallery.confirmRemove} onClick={confirmRemove} disabled={Boolean(busyId)}>{busyId === pendingDeleteId ? "Removing…" : "Remove"}</button>
+            </div>
+          </section>
+        </div>
+      ) : null}
 
       <input ref={addInputRef} className={gallery.hidden} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
       <input ref={replaceInputRef} className={gallery.hidden} type="file" accept="image/jpeg,image/png,image/webp" onChange={replace} />
