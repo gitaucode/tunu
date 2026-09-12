@@ -41,6 +41,73 @@ type InterestRow = {
   created_at: number;
 };
 
+const INCOMING_LIST_SQL = `
+  SELECT
+    l.sender_id AS user_id,
+    p.display_name,
+    p.date_of_birth,
+    p.city,
+    p.bio,
+    pp.id AS photo_id,
+    pp.visibility,
+    intro.template_key AS introduction_template_key,
+    l.created_at,
+    (
+      SELECT GROUP_CONCAT(i.label, '||')
+      FROM profile_interests pi
+      JOIN interests i ON i.id = pi.interest_id
+      WHERE pi.user_id = p.user_id
+    ) AS interest_labels
+  FROM likes l
+  JOIN profiles p ON p.user_id = l.sender_id
+  JOIN users u ON u.id = l.sender_id
+  LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
+  LEFT JOIN introductions intro ON intro.sender_id = l.sender_id AND intro.recipient_id = l.recipient_id
+  WHERE l.recipient_id = ?
+    AND u.status = 'active'
+    AND NOT EXISTS (SELECT 1 FROM likes mine WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id)
+    AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = l.sender_id)
+    AND NOT EXISTS (
+      SELECT 1 FROM blocks b
+      WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
+         OR (b.blocker_id = l.sender_id AND b.blocked_id = ?)
+    )
+  ORDER BY l.created_at DESC
+`;
+
+const OUTGOING_LIST_SQL = `
+  SELECT
+    l.recipient_id AS user_id,
+    p.display_name,
+    p.date_of_birth,
+    p.city,
+    p.bio,
+    pp.id AS photo_id,
+    pp.visibility,
+    intro.template_key AS introduction_template_key,
+    l.created_at,
+    (
+      SELECT GROUP_CONCAT(i.label, '||')
+      FROM profile_interests pi
+      JOIN interests i ON i.id = pi.interest_id
+      WHERE pi.user_id = p.user_id
+    ) AS interest_labels
+  FROM likes l
+  JOIN profiles p ON p.user_id = l.recipient_id
+  JOIN users u ON u.id = l.recipient_id
+  LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
+  LEFT JOIN introductions intro ON intro.sender_id = l.sender_id AND intro.recipient_id = l.recipient_id
+  WHERE l.sender_id = ?
+    AND u.status = 'active'
+    AND NOT EXISTS (SELECT 1 FROM likes theirs WHERE theirs.sender_id = l.recipient_id AND theirs.recipient_id = l.sender_id)
+    AND NOT EXISTS (
+      SELECT 1 FROM blocks b
+      WHERE (b.blocker_id = ? AND b.blocked_id = l.recipient_id)
+         OR (b.blocker_id = l.recipient_id AND b.blocked_id = ?)
+    )
+  ORDER BY l.created_at DESC
+`;
+
 export default async function LikesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
@@ -50,89 +117,45 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
   const activeTab = params.tab === "outgoing" ? "outgoing" : "incoming";
   const env = await getCloudflareEnv();
 
-  const [incoming, outgoing, viewerPhoto] = await Promise.all([
+  const activeList = activeTab === "incoming"
+    ? env.DB.prepare(INCOMING_LIST_SQL).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<InterestRow>()
+    : env.DB.prepare(OUTGOING_LIST_SQL).bind(session.user.id, session.user.id, session.user.id).all<InterestRow>();
+
+  const [peopleResult, incomingCountRow, outgoingCountRow, viewerPhoto] = await Promise.all([
+    activeList,
     env.DB.prepare(`
-      SELECT
-        l.sender_id AS user_id,
-        p.display_name,
-        p.date_of_birth,
-        p.city,
-        p.bio,
-        pp.id AS photo_id,
-        pp.visibility,
-        intro.template_key AS introduction_template_key,
-        l.created_at,
-        (
-          SELECT GROUP_CONCAT(i.label, '||')
-          FROM profile_interests pi
-          JOIN interests i ON i.id = pi.interest_id
-          WHERE pi.user_id = p.user_id
-        ) AS interest_labels
+      SELECT COUNT(*) AS count
       FROM likes l
-      JOIN profiles p ON p.user_id = l.sender_id
       JOIN users u ON u.id = l.sender_id
-      LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-      LEFT JOIN introductions intro ON intro.sender_id = l.sender_id AND intro.recipient_id = l.recipient_id
-      WHERE l.recipient_id = ?
-        AND u.status = 'active'
-        AND NOT EXISTS (
-          SELECT 1 FROM likes mine
-          WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM passes ps
-          WHERE ps.sender_id = ? AND ps.recipient_id = l.sender_id
-        )
+      WHERE l.recipient_id = ? AND u.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM likes mine WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id)
+        AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = l.sender_id)
         AND NOT EXISTS (
           SELECT 1 FROM blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
              OR (b.blocker_id = l.sender_id AND b.blocked_id = ?)
         )
-      ORDER BY l.created_at DESC
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<InterestRow>(),
-
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
     env.DB.prepare(`
-      SELECT
-        l.recipient_id AS user_id,
-        p.display_name,
-        p.date_of_birth,
-        p.city,
-        p.bio,
-        pp.id AS photo_id,
-        pp.visibility,
-        intro.template_key AS introduction_template_key,
-        l.created_at,
-        (
-          SELECT GROUP_CONCAT(i.label, '||')
-          FROM profile_interests pi
-          JOIN interests i ON i.id = pi.interest_id
-          WHERE pi.user_id = p.user_id
-        ) AS interest_labels
+      SELECT COUNT(*) AS count
       FROM likes l
-      JOIN profiles p ON p.user_id = l.recipient_id
       JOIN users u ON u.id = l.recipient_id
-      LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-      LEFT JOIN introductions intro ON intro.sender_id = l.sender_id AND intro.recipient_id = l.recipient_id
-      WHERE l.sender_id = ?
-        AND u.status = 'active'
-        AND NOT EXISTS (
-          SELECT 1 FROM likes theirs
-          WHERE theirs.sender_id = l.recipient_id AND theirs.recipient_id = l.sender_id
-        )
+      WHERE l.sender_id = ? AND u.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM likes theirs WHERE theirs.sender_id = l.recipient_id AND theirs.recipient_id = l.sender_id)
         AND NOT EXISTS (
           SELECT 1 FROM blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = l.recipient_id)
              OR (b.blocker_id = l.recipient_id AND b.blocked_id = ?)
         )
-      ORDER BY l.created_at DESC
-    `).bind(session.user.id, session.user.id, session.user.id).all<InterestRow>(),
-
-    env.DB.prepare("SELECT id FROM profile_photos WHERE user_id = ? AND is_primary = 1 LIMIT 1")
-      .bind(session.user.id)
-      .first<{ id: string }>(),
+    `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+    activeTab === "incoming"
+      ? env.DB.prepare("SELECT id FROM profile_photos WHERE user_id = ? AND is_primary = 1 LIMIT 1").bind(session.user.id).first<{ id: string }>()
+      : Promise.resolve(null),
   ]);
 
-  const people = activeTab === "incoming" ? incoming.results : outgoing.results;
+  const people = peopleResult.results;
+  const incomingCount = Number(incomingCountRow?.count || 0);
+  const outgoingCount = Number(outgoingCountRow?.count || 0);
 
   return (
     <main className={styles.page}>
@@ -141,17 +164,17 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
           <h1>Interests</h1>
           <p>Women who&apos;ve liked you or shown interest.</p>
         </div>
-        {incoming.results.length ? <span className={styles.pageCount}>{incoming.results.length} new</span> : null}
+        {incomingCount ? <span className={styles.pageCount}>{incomingCount} new</span> : null}
       </header>
 
       <nav className={likesStyles.tabs} aria-label="Interest lists">
         <Link href="/app/likes?tab=incoming" className={activeTab === "incoming" ? likesStyles.tabActive : likesStyles.tab}>
           Interested in you
-          {incoming.results.length ? <span>{incoming.results.length}</span> : null}
+          {incomingCount ? <span>{incomingCount}</span> : null}
         </Link>
         <Link href="/app/likes?tab=outgoing" className={activeTab === "outgoing" ? likesStyles.tabActive : likesStyles.tab}>
           You&apos;re interested in
-          {outgoing.results.length ? <span>{outgoing.results.length}</span> : null}
+          {outgoingCount ? <span>{outgoingCount}</span> : null}
         </Link>
       </nav>
 
