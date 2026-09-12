@@ -73,7 +73,7 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
           {confirmAction ? (
             <div className={styles.confirm}>
               <strong>{confirmAction === "block" ? `Block ${displayName}?` : `Unmatch with ${displayName}?`}</strong>
-              <p>{confirmAction === "block" ? "You will stop seeing each other on Violet. Any active match ends immediately." : "Your match and conversation access will end. This cannot be undone from here."}</p>
+              <p>{confirmAction === "block" ? "You will stop seeing each other on TUNU. Any active match ends immediately." : "Your match and conversation access will end. This cannot be undone from here."}</p>
               {error ? <span className={styles.error}>{error}</span> : null}
               <div>
                 <button type="button" className={styles.cancel} onClick={() => setConfirmAction(null)}>Cancel</button>
@@ -83,7 +83,7 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
           ) : (
             <>
               {allowUnmatch ? <button type="button" onClick={() => setConfirmAction("unmatch")}><span>Unmatch</span><small>End this match</small></button> : null}
-              <button type="button" onClick={() => { setReportOpen(true); setOpen(false); setReported(false); setError(""); }}><span>Report</span><small>Tell Violet about a concern</small></button>
+              <button type="button" onClick={() => { setReportOpen(true); setOpen(false); setReported(false); setError(""); }}><span>Report</span><small>Tell TUNU about a concern</small></button>
               <button type="button" className={styles.blockItem} onClick={() => setConfirmAction("block")}><span>Block</span><small>Stop seeing each other</small></button>
             </>
           )}
@@ -97,7 +97,7 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
               <div className={styles.reported}>
                 <CircleCheck size={28} {...iconProps} />
                 <h2>Report sent.</h2>
-                <p>Thank you. The report is now available for Violet&apos;s safety review.</p>
+                <p>Thank you. The report is now available for TUNU&apos;s safety review.</p>
                 <button type="button" onClick={() => setReportOpen(false)}>Close</button>
               </div>
             ) : (
