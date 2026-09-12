@@ -1,4 +1,5 @@
 export const PROFILE_PROMPTS = [
+  ["ideal_first_date", "My ideal first date..."],
   ["perfect_sunday", "A perfect Sunday looks like..."],
   ["green_flag", "A green flag I notice..."],
   ["quickest_way", "The quickest way to my heart..."],
