@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { ArrowLeftIcon } from "@/components/directional-icons";
 import styles from "../auth.module.css";
 
 export default function LoginPage() {
@@ -36,7 +37,7 @@ export default function LoginPage() {
       <div className={styles.shell}>
         <header className={styles.authHeader}>
           <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
-          <Link href="/" className={styles.back}>← Back to home</Link>
+          <Link href="/" className={styles.back}><ArrowLeftIcon size={13} /> Back to home</Link>
         </header>
 
         <section className={styles.card}>
