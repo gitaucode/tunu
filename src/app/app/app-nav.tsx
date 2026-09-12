@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
+  ChevronDown,
   Compass,
   Heart,
+  LogOut,
   MessageCircle,
   Settings,
   Sparkles,
   UserRound,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import styles from "./shell.module.css";
 
 type NavItem = {
@@ -31,6 +35,10 @@ export function Icon({ name }: { name: NavItem["icon"] }) {
 
 export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const nav: NavItem[] = [
     { label: "Discover", href: "/app/discover", icon: "discover" },
     { label: "Likes", href: "/app/likes", icon: "likes", badge: incomingLikes },
@@ -38,6 +46,29 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
     { label: "Profile", href: "/app/profile", icon: "profile" },
   ];
+
+  useEffect(() => {
+    function closeOnOutsideClick(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    await authClient.signOut();
+    router.push("/");
+    router.refresh();
+  }
 
   return (
     <>
@@ -56,10 +87,49 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
 
       <div className={styles.headerActions}>
         <Link href="/#safety" className={styles.safetyLink}>Safety</Link>
+
         <Link href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link>
-        <Link href="/app/profile" className={styles.userCard} aria-label={`Your profile, ${displayName}`}>
-          <span className={styles.userAvatar}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
-        </Link>
+
+        <div className={styles.accountMenu} ref={menuRef}>
+          <button
+            type="button"
+            className={styles.accountTrigger}
+            aria-label={`Account menu for ${displayName}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((value) => !value)}
+          >
+            <span className={styles.userAvatar}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
+            <ChevronDown size={15} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+
+          {menuOpen ? (
+            <div className={styles.accountDropdown} role="menu">
+              <div className={styles.accountIdentity}>
+                <span className={styles.accountAvatarLarge}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
+                <div><strong>{displayName}</strong><span>Violet account</span></div>
+              </div>
+
+              <div className={styles.accountDivider} />
+
+              <Link href="/app/profile" role="menuitem" onClick={() => setMenuOpen(false)}>
+                <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span>Profile</span>
+              </Link>
+              <Link href="/app/settings" role="menuitem" onClick={() => setMenuOpen(false)}>
+                <Settings size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span>Settings</span>
+              </Link>
+
+              <div className={styles.accountDivider} />
+
+              <button type="button" role="menuitem" className={styles.accountSignOut} onClick={signOut} disabled={signingOut}>
+                <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
     </>
   );
