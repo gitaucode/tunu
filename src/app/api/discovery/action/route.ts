@@ -1,23 +1,35 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
+
+const INTRO_KEYS = new Set<string>(INTRODUCTION_TEMPLATE_KEYS);
+
+type DiscoveryAction = "interest" | "like" | "pass" | "intro";
 
 export async function POST(request: Request) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await request.json().catch(() => ({})) as { targetUserId?: string; action?: "like" | "pass" };
+  const body = await request.json().catch(() => ({})) as {
+    targetUserId?: string;
+    action?: DiscoveryAction;
+    templateKey?: IntroductionTemplateKey;
+  };
   const targetUserId = String(body.targetUserId || "");
-  const action = body.action;
+  const requestedAction = body.action;
+  const action = requestedAction === "like" ? "interest" : requestedAction;
 
-  if (!targetUserId || targetUserId === session.user.id || !["like", "pass"].includes(String(action))) {
+  if (!targetUserId || targetUserId === session.user.id || !["interest", "pass", "intro"].includes(String(action))) {
     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
   }
 
   const env = await getCloudflareEnv();
   const target = await env.DB.prepare(`
-    SELECT p.user_id
+    SELECT
+      p.user_id,
+      COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions
     FROM profiles p
     JOIN users u ON u.id = p.user_id
     WHERE p.user_id = ?
@@ -30,7 +42,7 @@ export async function POST(request: Request) {
            OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
       )
     LIMIT 1
-  `).bind(targetUserId, session.user.id, session.user.id).first();
+  `).bind(targetUserId, session.user.id, session.user.id).first<{ user_id: string; allow_introductions: number }>();
 
   if (!target) return NextResponse.json({ error: "This profile is no longer available." }, { status: 404 });
 
@@ -44,6 +56,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, matched: false });
   }
 
+  let introduced = false;
+  if (action === "intro") {
+    const templateKey = String(body.templateKey || "");
+    if (!target.allow_introductions) {
+      return NextResponse.json({ error: "This member is only accepting messages after a match." }, { status: 403 });
+    }
+    if (!INTRO_KEYS.has(templateKey)) {
+      return NextResponse.json({ error: "Choose one of Violet’s introduction messages." }, { status: 400 });
+    }
+
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO introductions (sender_id, recipient_id, template_key, created_at)
+      VALUES (?, ?, ?, ?)
+    `).bind(session.user.id, targetUserId, templateKey, now).run();
+    introduced = true;
+
+    await env.DB.prepare(`
+      INSERT INTO notifications (id, user_id, type, payload_json, created_at)
+      VALUES (?, ?, 'introduction', ?, ?)
+    `).bind(
+      crypto.randomUUID(),
+      targetUserId,
+      JSON.stringify({ senderId: session.user.id, templateKey }),
+      now,
+    ).run();
+  }
+
   await env.DB.prepare(`
     INSERT OR IGNORE INTO likes (sender_id, recipient_id, created_at)
     VALUES (?, ?, ?)
@@ -53,7 +92,7 @@ export async function POST(request: Request) {
     SELECT 1 FROM likes WHERE sender_id = ? AND recipient_id = ? LIMIT 1
   `).bind(targetUserId, session.user.id).first();
 
-  if (!reciprocal) return NextResponse.json({ ok: true, matched: false });
+  if (!reciprocal) return NextResponse.json({ ok: true, matched: false, introduced });
 
   const userA = session.user.id < targetUserId ? session.user.id : targetUserId;
   const userB = session.user.id < targetUserId ? targetUserId : session.user.id;
@@ -102,5 +141,5 @@ export async function POST(request: Request) {
     ]);
   }
 
-  return NextResponse.json({ ok: true, matched: true, matchId, conversationId });
+  return NextResponse.json({ ok: true, matched: true, introduced, matchId, conversationId });
 }
