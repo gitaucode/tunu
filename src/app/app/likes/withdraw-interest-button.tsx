@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Undo2, X } from "lucide-react";
 import styles from "./likes.module.css";
 
-export default function WithdrawInterestButton({ userId, displayName }: { userId: string; displayName: string }) {
+export default function WithdrawInterestButton({ userId, displayName, afterWithdrawHref }: { userId: string; displayName: string; afterWithdrawHref?: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -43,6 +43,10 @@ export default function WithdrawInterestButton({ userId, displayName }: { userId
     }
 
     setConfirming(false);
+    if (afterWithdrawHref) {
+      router.push(afterWithdrawHref);
+      return;
+    }
     router.refresh();
   }
 
