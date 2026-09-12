@@ -106,7 +106,7 @@ export default async function MatchesPage() {
                   <div className={styles.personIdentity}>
                     <div>
                       <Link href={profileHref} className={styles.personNameLink}><h2>{match.display_name}, {getAge(match.date_of_birth)}</h2></Link>
-                      <p className={styles.location}>{match.city || "Violet member"}</p>
+                      <p className={styles.location}>{match.city || "TUNU member"}</p>
                     </div>
                     <SafetyMenu
                       targetUserId={match.user_id}
