@@ -15,11 +15,10 @@ export default function MobileNav({ incomingLikes, unreadMessages }: { incomingL
     { label: "Matches", href: "/app/matches", icon: "matches" },
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
     { label: "Profile", href: "/app/profile", icon: "profile" },
-
   ];
 
   return (
-    <nav className={styles.mobileNav} aria-label="Violet mobile navigation">
+    <nav className={styles.mobileNav} aria-label="TUNU mobile navigation">
       {items.map((item) => {
         const active = pathname.startsWith(item.href);
         return (
