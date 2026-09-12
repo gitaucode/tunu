@@ -66,7 +66,7 @@ export function InterestsEditor({ initialIds }: { initialIds: string[] }) {
   const [error, setError] = useState("");
 
   function toggle(id: string) {
-    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 8 ? [...current, id] : current);
+    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 10 ? [...current, id] : current);
   }
 
   async function save() {
@@ -88,7 +88,7 @@ export function InterestsEditor({ initialIds }: { initialIds: string[] }) {
           <button key={id} type="button" className={selected.includes(id) ? styles.inlineChipActive : styles.inlineChip} onClick={() => toggle(id)}>{label}</button>
         ))}
       </div>
-      <div className={styles.inlineFooter}><span>{selected.length}/8 selected</span><div>{error ? <em>{error}</em> : null}<button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button><button type="button" className={styles.inlineSave} onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button></div></div>
+      <div className={styles.inlineFooter}><span>{selected.length}/10 selected</span><div>{error ? <em>{error}</em> : null}<button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button><button type="button" className={styles.inlineSave} onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button></div></div>
     </div>
   );
 }
@@ -113,9 +113,12 @@ export function DatingEditor({ initialValue }: { initialValue: string }) {
     <div className={styles.inlineSelectEditor}>
       <select value={value} onChange={(e) => setValue(e.target.value)}>
         <option value="long_term">Long-term relationship</option>
+        <option value="long_open_short">Long-term, open to short</option>
         <option value="dating">Dating and seeing where it goes</option>
+        <option value="short_open_long">Short-term, open to long</option>
         <option value="casual">Something casual</option>
         <option value="friendship">Friendship first</option>
+        <option value="figuring_out">Still figuring it out</option>
       </select>
       {error ? <span className={styles.inlineError}>{error}</span> : null}
       <button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button>
