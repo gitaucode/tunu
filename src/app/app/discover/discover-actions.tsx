@@ -2,7 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Heart, X } from "lucide-react";
 import styles from "./discover.module.css";
+
+const iconProps = { size: 21, strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 
 export default function DiscoverActions({ targetUserId }: { targetUserId: string }) {
   const router = useRouter();
@@ -50,8 +53,8 @@ export default function DiscoverActions({ targetUserId }: { targetUserId: string
   return (
     <>
       <div className={styles.actions}>
-        <button aria-label="Pass" className={styles.pass} onClick={() => act("pass")} disabled={Boolean(loading)}><span aria-hidden="true">×</span> {loading === "pass" ? "Passing…" : "Pass"}</button>
-        <button aria-label="Like" className={styles.like} onClick={() => act("like")} disabled={Boolean(loading)}><span aria-hidden="true">♡</span> {loading === "like" ? "Liking…" : "Like her"}</button>
+        <button aria-label="Pass" className={styles.pass} onClick={() => act("pass")} disabled={Boolean(loading)}><X {...iconProps} /> {loading === "pass" ? "Passing…" : "Pass"}</button>
+        <button aria-label="Like" className={styles.like} onClick={() => act("like")} disabled={Boolean(loading)}><Heart {...iconProps} /> {loading === "like" ? "Liking…" : "Like her"}</button>
       </div>
       {error ? <p className={styles.actionError}>{error}</p> : null}
     </>
