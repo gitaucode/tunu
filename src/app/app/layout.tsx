@@ -12,15 +12,38 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const profile = await env.DB.prepare(`
-    SELECT p.display_name, p.profile_completed_at, pp.id AS photo_id
-    FROM profiles p
-    LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-    WHERE p.user_id = ?
-    LIMIT 1
-  `)
-    .bind(session.user.id)
-    .first<{ display_name: string; profile_completed_at: number | null; photo_id: string | null }>();
+  const [profile, likesCount, unreadCount] = await Promise.all([
+    env.DB.prepare(`
+      SELECT p.display_name, p.profile_completed_at, pp.id AS photo_id
+      FROM profiles p
+      LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
+      WHERE p.user_id = ?
+      LIMIT 1
+    `).bind(session.user.id).first<{ display_name: string; profile_completed_at: number | null; photo_id: string | null }>(),
+    env.DB.prepare(`
+      SELECT COUNT(*) AS count
+      FROM likes l
+      WHERE l.recipient_id = ?
+        AND NOT EXISTS (SELECT 1 FROM likes mine WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id)
+        AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = l.sender_id)
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
+             OR (b.blocker_id = l.sender_id AND b.blocked_id = ?)
+        )
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+    env.DB.prepare(`
+      SELECT COUNT(*) AS count
+      FROM messages msg
+      JOIN conversations c ON c.id = msg.conversation_id
+      JOIN matches m ON m.id = c.match_id
+      WHERE msg.sender_id <> ?
+        AND msg.read_at IS NULL
+        AND msg.deleted_at IS NULL
+        AND m.unmatched_at IS NULL
+        AND (m.user_a_id = ? OR m.user_b_id = ?)
+    `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+  ]);
 
   if (!profile?.profile_completed_at) redirect("/onboarding");
 
@@ -28,7 +51,12 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
-        <AppNav displayName={profile.display_name || session.user.name || "Violet member"} photoId={profile.photo_id} />
+        <AppNav
+          displayName={profile.display_name || session.user.name || "Violet member"}
+          photoId={profile.photo_id}
+          incomingLikes={Number(likesCount?.count || 0)}
+          unreadMessages={Number(unreadCount?.count || 0)}
+        />
       </aside>
       <div className={styles.main}>{children}</div>
     </div>
