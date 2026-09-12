@@ -45,6 +45,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
     { label: "Profile", href: "/app/profile", icon: "profile" },
   ];
+  const showMobileSettings = pathname.startsWith("/app/profile") || pathname.startsWith("/app/settings");
 
   useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
@@ -87,7 +88,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
       <div className={styles.headerActions}>
         <Link href="/#safety" className={styles.safetyLink}>Safety</Link>
 
-        <Link href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link>
+        {showMobileSettings ? <Link href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link> : null}
 
         <div
           className={styles.accountMenu}
