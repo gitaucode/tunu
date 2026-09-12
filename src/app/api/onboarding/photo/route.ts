@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
+const MAX_PREVIEW_SIZE = 2 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_VISIBILITY = new Set(["public", "after_match", "approval_required"]);
 
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
 
   const form = await request.formData();
   const file = form.get("photo");
+  const privatePreview = form.get("privatePreview");
   const visibility = String(form.get("visibility") || "public");
 
   if (!(file instanceof File)) {
@@ -28,6 +30,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose a valid photo privacy setting." }, { status: 400 });
   }
 
+  const hasValidPreview = privatePreview instanceof File
+    && privatePreview.type === "image/jpeg"
+    && privatePreview.size > 0
+    && privatePreview.size <= MAX_PREVIEW_SIZE;
+
   const env = await getCloudflareEnv();
   const profile = await env.DB.prepare("SELECT user_id FROM profiles WHERE user_id = ?")
     .bind(session.user.id)
@@ -39,14 +46,19 @@ export async function POST(request: Request) {
   const photoId = crypto.randomUUID();
   const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const originalKey = `profiles/${session.user.id}/${photoId}.${extension}`;
-  const privatePreviewKey = `profiles/${session.user.id}/${photoId}-private.svg`;
+  const privatePreviewKey = hasValidPreview
+    ? `profiles/${session.user.id}/${photoId}-private.jpg`
+    : `profiles/${session.user.id}/${photoId}-private.svg`;
   const bytes = await file.arrayBuffer();
 
-  const privatePreview = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9c9e8"/><stop offset="1" stop-color="#f1c8bb"/></linearGradient></defs><rect width="900" height="1200" fill="url(#g)"/><circle cx="450" cy="535" r="118" fill="#fff" fill-opacity=".75"/><path d="M420 510v-34c0-45 60-45 60 0v34" fill="none" stroke="#7650a8" stroke-width="22" stroke-linecap="round"/><rect x="390" y="505" width="120" height="105" rx="24" fill="#7650a8"/><circle cx="450" cy="552" r="13" fill="#fff"/><text x="450" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#2e2030">Photo private</text></svg>`;
+  const fallbackPreview = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9c9e8"/><stop offset="1" stop-color="#f1c8bb"/></linearGradient></defs><rect width="900" height="1200" fill="url(#g)"/><circle cx="450" cy="535" r="118" fill="#fff" fill-opacity=".75"/><path d="M420 510v-34c0-45 60-45 60 0v34" fill="none" stroke="#7650a8" stroke-width="22" stroke-linecap="round"/><rect x="390" y="505" width="120" height="105" rx="24" fill="#7650a8"/><circle cx="450" cy="552" r="13" fill="#fff"/><text x="450" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#2e2030">Photo private</text></svg>`;
+
+  const previewBody = hasValidPreview ? await privatePreview.arrayBuffer() : fallbackPreview;
+  const previewType = hasValidPreview ? "image/jpeg" : "image/svg+xml";
 
   await Promise.all([
     env.PROFILE_PHOTOS.put(originalKey, bytes, { httpMetadata: { contentType: file.type } }),
-    env.PROFILE_PHOTOS.put(privatePreviewKey, privatePreview, { httpMetadata: { contentType: "image/svg+xml" } }),
+    env.PROFILE_PHOTOS.put(privatePreviewKey, previewBody, { httpMetadata: { contentType: previewType } }),
   ]);
 
   const now = Math.floor(Date.now() / 1000);
