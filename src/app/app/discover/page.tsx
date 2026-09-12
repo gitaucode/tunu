@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
+import { ArrowUpRightIcon } from "@/components/directional-icons";
 import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
 import DiscoverPhotoCarousel from "./discover-photo-carousel";
@@ -222,7 +223,7 @@ export default async function DiscoverPage() {
         />
       </header>
 
-      <div className={styles.contextBar}><span>Women · {minAge}–{maxAge} · {hasPreciseLocation ? `Within ${maxDistanceKm} km` : "City-based discovery"}</span><Link href="/app/profile#privacy">Your pace. Your boundaries. ↗</Link></div>
+      <div className={styles.contextBar}><span>Women · {minAge}–{maxAge} · {hasPreciseLocation ? `Within ${maxDistanceKm} km` : "City-based discovery"}</span><Link href="/app/profile#privacy">Your pace. Your boundaries. <ArrowUpRightIcon size={13} /></Link></div>
 
       {!profile ? (
         <section className={styles.emptyState}>
@@ -263,8 +264,6 @@ export default async function DiscoverPage() {
               <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} />
             </div>
           </section>
-
-
         </div>
       )}
     </main>
