@@ -188,7 +188,7 @@ export default async function MemberProfilePage({ params, searchParams }: { para
           <div className={styles.identity}>
             <div>
               <h1>{profile.display_name}, {getAge(profile.date_of_birth)}</h1>
-              <p className={styles.meta}>{location || "Violet member"}{distanceLabel ? ` · ${distanceLabel}` : ""}</p>
+              <p className={styles.meta}>{location || "TUNU member"}{distanceLabel ? ` · ${distanceLabel}` : ""}</p>
             </div>
           </div>
 
