@@ -10,24 +10,26 @@ export default async function OnboardingCompletePage() {
   if (!session) redirect("/login");
 
   return (
-    <main className={styles.page}>
-      <div className={styles.wrap}>
-        <header className={styles.top}>
-          <div className={styles.eyebrow}>STEP 06 OF 06 · READY</div>
-          <h1>You&apos;re ready to meet someone.</h1>
-          <p>Your profile is set up. You can edit your photos, bio, interests and discovery preferences anytime.</p>
-        </header>
-        <section className={styles.card}>
-          <div className={styles.progress} aria-label="Step 6 of 6">
-            <span className={styles.active}></span><span className={styles.active}></span><span className={styles.active}></span><span className={styles.active}></span><span className={styles.active}></span><span className={styles.active}></span>
-          </div>
-          <div className={styles.complete}>
-            <div className={styles.completeMark}>♥</div>
-            <h2>Profile complete.</h2>
-            <p>Start with Discover. Take your time, notice the details, and like someone when you genuinely want to know more.</p>
-            <Link href="/app/discover" className={styles.completeButton}>Explore TUNU</Link>
-          </div>
-        </section>
+    <main className={styles.onboardingPage}>
+      <div className={styles.flowShell}>
+        <div className={styles.flowTopbar}>
+          <div className={styles.topSpacer} />
+          <div className={styles.progressTrack} aria-label="Onboarding complete"><span style={{ width: "100%" }} /></div>
+          <div className={styles.topSpacer} />
+        </div>
+
+        <div className={styles.flowBody}>
+          <section className={styles.stepScreen}>
+            <div className={styles.completeMark}>✳</div>
+            <h1>Your TUNU is ready.</h1>
+            <p className={styles.lead}>Your profile is live. Start discovering women who fit what you&apos;re looking for, and take it at your own pace.</p>
+            <div className={styles.tipCard}>You can change your photos, bio, interests and discovery preferences anytime from your profile.</div>
+          </section>
+        </div>
+
+        <div className={styles.bottomBar}>
+          <Link href="/app/discover" className={styles.nextButton}>Start discovering</Link>
+        </div>
       </div>
     </main>
   );
