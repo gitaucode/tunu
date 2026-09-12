@@ -13,20 +13,42 @@ const INTEREST_GROUPS = [
 
 const INTENTIONS = [
   ["long_term", "Long-term relationship"],
+  ["long_open_short", "Long-term, open to short"],
   ["dating", "Dating, seeing where it goes"],
+  ["short_open_long", "Short-term, open to long"],
   ["casual", "Something casual"],
-  ["friendship", "Friendship first"],
+  ["figuring_out", "Still figuring it out"],
 ] as const;
 
 const TOTAL_STEPS = 8;
+
+function maskBirthday(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)} / ${digits.slice(2)}`;
+  return `${digits.slice(0, 2)} / ${digits.slice(2, 4)} / ${digits.slice(4)}`;
+}
+
+function birthdayToIso(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length !== 8) return null;
+  const month = Number(digits.slice(0, 2));
+  const day = Number(digits.slice(2, 4));
+  const year = Number(digits.slice(4, 8));
+  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900) return null;
+  const candidate = new Date(Date.UTC(year, month - 1, day));
+  if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month - 1 || candidate.getUTCDate() !== day) return null;
+  return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
+}
 
 export default function ProfileForm({ initialName }: { initialName: string }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [showWelcome, setShowWelcome] = useState(false);
   const [displayName, setDisplayName] = useState(initialName);
+  const [birthdayInput, setBirthdayInput] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [city, setCity] = useState("");
   const [countryCode, setCountryCode] = useState("KE");
@@ -50,6 +72,10 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
 
   function goBack() {
     setError("");
+    if (showWelcome) {
+      setShowWelcome(false);
+      return;
+    }
     if (step === 0) {
       router.back();
       return;
@@ -83,9 +109,13 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
       setError("Use a name between 2 and 40 characters.");
       return false;
     }
-    if (step === 1 && !dateOfBirth) {
-      setError("Add your date of birth.");
-      return false;
+    if (step === 1) {
+      const iso = birthdayToIso(birthdayInput);
+      if (!iso) {
+        setError("Enter your birthday as MM / DD / YYYY.");
+        return false;
+      }
+      setDateOfBirth(iso);
     }
     if (step === 2 && !city.trim()) {
       setError("Add your city.");
@@ -108,6 +138,12 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
 
   async function next() {
     if (!validateCurrentStep()) return;
+
+    if (step === 0) {
+      setShowWelcome(true);
+      return;
+    }
+
     if (step < TOTAL_STEPS - 1) {
       setStep((value) => value + 1);
       return;
@@ -143,6 +179,11 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
     router.push("/onboarding/photos");
   }
 
+  function continueFromWelcome() {
+    setShowWelcome(false);
+    setStep(1);
+  }
+
   return (
     <div className={styles.flowShell}>
       <div className={styles.flowTopbar}>
@@ -156,45 +197,47 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
       <div className={styles.flowBody}>
         {step === 0 && (
           <section className={styles.stepScreen}>
-            <h1>What&apos;s your first name?</h1>
+            <h1>What should we call you?</h1>
             <input className={styles.bigInput} value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={40} autoFocus />
             <p className={styles.helper}>This is how it&apos;ll appear on your profile.</p>
-            {showWelcome && displayName.trim().length >= 2 ? (
-              <div className={styles.welcomeCard}>
-                <h2>Welcome, {displayName.trim()}!</h2>
-                <p>There&apos;s a lot out there to discover. Let&apos;s get your profile set up first.</p>
-                <button type="button" onClick={() => setShowWelcome(false)}>Let&apos;s go</button>
-                <button type="button" className={styles.secondaryWelcome} onClick={() => setShowWelcome(false)}>Edit name</button>
-              </div>
-            ) : null}
           </section>
         )}
 
         {step === 1 && (
           <section className={styles.stepScreen}>
-            <h1>Your birthday?</h1>
-            <input className={styles.bigDate} type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} />
-            <p className={styles.helper}>Your profile shows your age, not your birth date.</p>
+            <h1>When&apos;s your birthday?</h1>
+            <input
+              className={styles.birthdayInput}
+              type="text"
+              inputMode="numeric"
+              autoComplete="bday"
+              placeholder="MM / DD / YYYY"
+              value={birthdayInput}
+              onChange={(event) => setBirthdayInput(maskBirthday(event.target.value))}
+              maxLength={14}
+              autoFocus
+            />
+            <p className={styles.helper}>Your profile shows your age, not your birthday.</p>
           </section>
         )}
 
         {step === 2 && (
           <section className={styles.stepScreen}>
             <h1>Where are you based?</h1>
-            <input className={styles.bigInput} placeholder="Mombasa" value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} />
+            <input className={styles.bigInput} placeholder="Mombasa" value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} autoFocus />
             <select className={styles.bigSelect} value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
               <option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="RW">Rwanda</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option>
             </select>
             <button type="button" className={styles.locationButton} onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : coords ? "Location added ✓" : "Use my location"}</button>
-            <p className={styles.helper}>Your exact coordinates are never shown on your profile.</p>
+            <p className={styles.helper}>Your exact location is never shown on your profile.</p>
           </section>
         )}
 
         {step === 3 && (
           <section className={styles.stepScreen}>
             <h1>Your distance preference?</h1>
-            <p className={styles.lead}>Set the maximum distance for people you want to discover.</p>
-            <div className={styles.sliderHeader}><strong>Distance</strong><span>{maxDistanceKm} km</span></div>
+            <p className={styles.lead}>How far would you go to meet someone worth meeting?</p>
+            <div className={styles.sliderHeader}><strong>Maximum distance</strong><span>{maxDistanceKm} km</span></div>
             <input className={styles.range} type="range" min="5" max="250" step="5" value={maxDistanceKm} onChange={(event) => setMaxDistanceKm(Number(event.target.value))} />
             <p className={styles.bottomNote}>You can change this later in Settings.</p>
           </section>
@@ -214,7 +257,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
         {step === 5 && (
           <section className={styles.stepScreen}>
             <h1>What are you looking for?</h1>
-            <p className={styles.lead}>No pressure. You can change this later.</p>
+            <p className={styles.lead}>All good if it changes. Pick what feels closest right now.</p>
             <div className={styles.choiceGrid}>
               {INTENTIONS.map(([id, label]) => (
                 <button key={id} type="button" className={datingIntention === id ? styles.choiceActive : styles.choiceCard} onClick={() => setDatingIntention(id)}>{label}</button>
@@ -226,7 +269,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
         {step === 6 && (
           <section className={styles.stepScreen}>
             <h1>What are you into?</h1>
-            <p className={styles.lead}>Choose 3 to 10 interests to help people find common ground.</p>
+            <p className={styles.lead}>Add 3 to 10 interests to help you find people who share what you love.</p>
             {selectedInterests.length ? <div className={styles.selectedStrip}>{selectedInterests.map((id) => {
               const label = INTEREST_GROUPS.flatMap(([, items]) => items).find(([itemId]) => itemId === id)?.[1] || id;
               return <button type="button" key={id} onClick={() => toggleInterest(id)}>{label} ×</button>;
@@ -240,10 +283,10 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
         {step === 7 && (
           <section className={styles.stepScreen}>
             <h1>Share more about yourself</h1>
-            <p className={styles.lead}>A short intro and a prompt can make it easier for someone to start a conversation.</p>
+            <p className={styles.lead}>Give someone something real to start a conversation with.</p>
             <label className={styles.storyCard}><span>About me</span><textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={500} placeholder="Introduce yourself in a few lines…" /></label>
             <label className={styles.storyCard}><span>My ideal first date…</span><textarea value={promptAnswer} onChange={(event) => setPromptAnswer(event.target.value)} maxLength={280} placeholder="Optional" /></label>
-            <div className={styles.tipCard}>Profiles with a little personality are easier to start conversations with.</div>
+            <div className={styles.tipCard}>A short, specific intro usually gives someone a much easier reason to say hello.</div>
           </section>
         )}
 
@@ -253,6 +296,17 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
       <div className={styles.bottomBar}>
         <button type="button" className={styles.nextButton} onClick={next} disabled={loading}>{loading ? "Saving…" : step === TOTAL_STEPS - 1 ? "Continue to photos" : "Next"}</button>
       </div>
+
+      {showWelcome ? (
+        <div className={styles.welcomeCard} role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+          <div className={styles.welcomePanel}>
+            <h2 id="welcome-title">Welcome, {displayName.trim()}!</h2>
+            <p>There&apos;s a lot out there to discover. Let&apos;s get your profile set up first.</p>
+            <button type="button" className={styles.welcomePrimary} onClick={continueFromWelcome}>Let&apos;s go</button>
+            <button type="button" className={styles.welcomeSecondary} onClick={() => setShowWelcome(false)}>Edit name</button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
