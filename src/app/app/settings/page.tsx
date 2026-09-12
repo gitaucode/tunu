@@ -7,7 +7,7 @@ import SignOutButton from "./sign-out-button";
 import styles from "./settings.module.css";
 
 function privacyLabel(value: string | null) {
-  if (value === "after_match") return "After a match";
+  if (value === "after_match") return "Private until mutual interest";
   if (value === "approval_required") return "Private until approved";
   return "Public";
 }
@@ -19,7 +19,12 @@ export default async function SettingsPage() {
 
   const env = await getCloudflareEnv();
   const profile = await env.DB.prepare(`
-    SELECT p.display_name, p.is_discoverable, p.show_distance, pp.visibility
+    SELECT
+      p.display_name,
+      p.is_discoverable,
+      p.show_distance,
+      pp.visibility,
+      COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions
     FROM profiles p
     LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
     WHERE p.user_id = ?
@@ -29,6 +34,7 @@ export default async function SettingsPage() {
     is_discoverable: number;
     show_distance: number;
     visibility: string | null;
+    allow_introductions: number;
   }>();
 
   return (
@@ -52,10 +58,11 @@ export default async function SettingsPage() {
           <div className={styles.cardHeading}><span>PRIVACY</span><h2>Current visibility</h2></div>
           <div className={styles.rows}>
             <div><span><strong>Appear in Discover</strong><small>{profile?.is_discoverable ? "Your profile can be discovered" : "Your profile is hidden"}</small></span><b>{profile?.is_discoverable ? "On" : "Off"}</b></div>
+            <div><span><strong>Introductions</strong><small>{profile?.allow_introductions ? "One Violet-written intro can arrive before a match" : "Only matches can start conversations"}</small></span><b>{profile?.allow_introductions ? "Open" : "Matches only"}</b></div>
             <div><span><strong>Show distance</strong><small>{profile?.show_distance ? "Approximate distance can be shown" : "Distance is hidden"}</small></span><b>{profile?.show_distance ? "On" : "Off"}</b></div>
-            <div><span><strong>Main photo</strong><small>{privacyLabel(profile?.visibility || null)}</small></span><Link href="/app/profile">Change</Link></div>
+            <div><span><strong>Photo visibility</strong><small>{privacyLabel(profile?.visibility || null)}</small></span><Link href="/app/profile#privacy">Change</Link></div>
           </div>
-          <Link href="/app/profile" className={styles.secondaryAction}>Manage profile privacy</Link>
+          <Link href="/app/profile#privacy" className={styles.secondaryAction}>Manage privacy & introductions</Link>
         </section>
 
         <section className={styles.card}>
