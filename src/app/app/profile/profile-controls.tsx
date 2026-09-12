@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./profile.module.css";
+import privacyStyles from "./photo-privacy.module.css";
 
 const ALL_INTERESTS = [
   ["coffee", "Coffee"], ["books", "Books"], ["travel", "Travel"], ["photography", "Photography"],
@@ -126,24 +127,47 @@ export function DatingEditor({ initialValue }: { initialValue: string }) {
 export function PhotoPrivacyEditor({ initialValue }: { initialValue: "public" | "after_match" | "approval_required" }) {
   const router = useRouter();
   const [value, setValue] = useState(initialValue);
+  const [lastPrivateMode, setLastPrivateMode] = useState<"after_match" | "approval_required">(initialValue === "after_match" ? "after_match" : "approval_required");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const isPrivate = value !== "public";
 
   async function choose(next: typeof value) {
     if (next === value || saving) return;
     const previous = value;
-    setValue(next); setSaving(true); setError("");
-    try { await patchProfile({ photoVisibility: next }); router.refresh(); }
-    catch (err) { setValue(previous); setError(err instanceof Error ? err.message : "Could not update privacy."); }
-    finally { setSaving(false); }
+    setValue(next);
+    if (next !== "public") setLastPrivateMode(next);
+    setSaving(true);
+    setError("");
+    try {
+      await patchProfile({ photoVisibility: next });
+      router.refresh();
+    } catch (err) {
+      setValue(previous);
+      setError(err instanceof Error ? err.message : "Could not update photo privacy.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <div className={styles.privacyInline}>
-      <button type="button" className={value === "public" ? styles.privacyInlineActive : ""} onClick={() => choose("public")}>Public</button>
-      <button type="button" className={value === "after_match" ? styles.privacyInlineActive : ""} onClick={() => choose("after_match")}>After match</button>
-      <button type="button" className={value === "approval_required" ? styles.privacyInlineActive : ""} onClick={() => choose("approval_required")}>Private</button>
-      {saving ? <span>Saving…</span> : error ? <span className={styles.inlineError}>{error}</span> : null}
+    <div className={privacyStyles.control}>
+      <div className={privacyStyles.mode} aria-label="Photo visibility">
+        <button type="button" className={!isPrivate ? privacyStyles.active : ""} onClick={() => choose("public")} disabled={saving}>Public</button>
+        <button type="button" className={isPrivate ? privacyStyles.active : ""} onClick={() => choose(isPrivate ? value : lastPrivateMode)} disabled={saving}>Private</button>
+      </div>
+
+      {isPrivate ? (
+        <div className={privacyStyles.privateOptions}>
+          <span>Reveal private photos</span>
+          <div className={privacyStyles.reveal}>
+            <button type="button" className={value === "after_match" ? privacyStyles.active : ""} onClick={() => choose("after_match")} disabled={saving}>After matching</button>
+            <button type="button" className={value === "approval_required" ? privacyStyles.active : ""} onClick={() => choose("approval_required")} disabled={saving}>Ask me first</button>
+          </div>
+        </div>
+      ) : null}
+
+      {saving ? <span className={privacyStyles.status}>Saving…</span> : error ? <span className={privacyStyles.error}>{error}</span> : null}
     </div>
   );
 }
