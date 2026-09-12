@@ -16,10 +16,11 @@ export async function POST(request: Request) {
   const env = await getCloudflareEnv();
   const stats = await env.DB.prepare(`
     SELECT COUNT(*) AS count, COALESCE(MAX(position), -1) AS max_position,
-      MAX(CASE WHEN is_primary = 1 THEN 1 ELSE 0 END) AS has_primary
+      MAX(CASE WHEN is_primary = 1 THEN 1 ELSE 0 END) AS has_primary,
+      MAX(CASE WHEN is_primary = 1 THEN visibility ELSE NULL END) AS profile_visibility
     FROM profile_photos
     WHERE user_id = ?
-  `).bind(session.user.id).first<{ count: number; max_position: number; has_primary: number }>();
+  `).bind(session.user.id).first<{ count: number; max_position: number; has_primary: number; profile_visibility: string | null }>();
 
   if (Number(stats?.count || 0) >= MAX_PHOTOS) {
     return NextResponse.json({ error: `You can add up to ${MAX_PHOTOS} profile photos.` }, { status: 400 });
@@ -28,12 +29,13 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const file = form.get("photo");
   const privatePreview = form.get("privatePreview");
-  const visibility = String(form.get("visibility") || "public");
+  const inheritedVisibility = stats?.profile_visibility && ALLOWED_VISIBILITY.has(stats.profile_visibility)
+    ? stats.profile_visibility
+    : "public";
 
   if (!(file instanceof File)) return NextResponse.json({ error: "Choose a profile photo." }, { status: 400 });
   if (!ALLOWED_TYPES.has(file.type)) return NextResponse.json({ error: "Use a JPG, PNG or WebP photo." }, { status: 400 });
   if (file.size <= 0 || file.size > MAX_FILE_SIZE) return NextResponse.json({ error: "Profile photos must be under 8 MB." }, { status: 400 });
-  if (!ALLOWED_VISIBILITY.has(visibility)) return NextResponse.json({ error: "Choose a valid photo privacy setting." }, { status: 400 });
 
   const hasValidPreview = privatePreview instanceof File
     && privatePreview.type === "image/jpeg"
@@ -66,7 +68,7 @@ export async function POST(request: Request) {
     INSERT INTO profile_photos
       (id, user_id, r2_key, blurred_r2_key, visibility, position, is_primary, moderation_status, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
-  `).bind(photoId, session.user.id, originalKey, previewKey, visibility, position, isPrimary, now).run();
+  `).bind(photoId, session.user.id, originalKey, previewKey, inheritedVisibility, position, isPrimary, now).run();
 
   return NextResponse.json({ ok: true, photoId });
 }
