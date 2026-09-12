@@ -24,6 +24,12 @@ function formatIntention(value: string | null) {
   return value ? labels[value] || value.replaceAll("_", " ") : "Not specified";
 }
 
+function privacyLabel(value: string) {
+  if (value === "after_match") return "After a match";
+  if (value === "approval_required") return "Private until approved";
+  return "Public";
+}
+
 export default async function ProfilePage() {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
@@ -38,6 +44,8 @@ export default async function ProfilePage() {
       p.country_code,
       p.bio,
       p.dating_intention,
+      p.is_discoverable,
+      p.show_distance,
       pp.id AS photo_id,
       pp.visibility,
       (
@@ -66,6 +74,8 @@ export default async function ProfilePage() {
       country_code: string | null;
       bio: string;
       dating_intention: string | null;
+      is_discoverable: number;
+      show_distance: number;
       photo_id: string | null;
       visibility: "public" | "after_match" | "approval_required" | null;
       interest_ids: string | null;
@@ -79,18 +89,14 @@ export default async function ProfilePage() {
   const interests = profile.interest_labels ? profile.interest_labels.split("||") : [];
   const interestIds = profile.interest_ids ? profile.interest_ids.split("||") : [];
   const visibility = profile.visibility || "public";
-  const privacyLabel = visibility === "after_match"
-    ? "Visible after a match"
-    : visibility === "approval_required"
-      ? "Private until approved"
-      : "Public";
 
   return (
     <main className={styles.page}>
       <header className={styles.header}>
         <div>
           <span className={styles.eyebrow}>YOUR PROFILE</span>
-          <h1>This is how you appear on Violet.</h1>
+          <h1>Your profile</h1>
+          <p>Keep the details that help someone understand who you are in one place.</p>
         </div>
         <ProfileEditor
           initialBio={profile.bio}
@@ -100,29 +106,86 @@ export default async function ProfilePage() {
         />
       </header>
 
-      <article className={styles.card}>
-        <div className={styles.photo}>
-          {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt={`${profile.display_name}'s profile`} /> : null}
-          <span className={styles.badge}>{privacyLabel}</span>
-        </div>
-
-        <div className={styles.content}>
-          <div className={styles.identity}>
-            <div>
-              <h2>{profile.display_name}, {getAge(profile.date_of_birth)}</h2>
-              <p>{[profile.city, profile.country_code].filter(Boolean).join(" · ")}</p>
+      <div className={styles.workspace}>
+        <div className={styles.sections}>
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionHeading}>
+              <div><span className={styles.sectionKicker}>PHOTOS</span><h2>Your main photo</h2></div>
+              <span className={styles.statusPill}>{privacyLabel(visibility)}</span>
             </div>
-          </div>
+            <div className={styles.photoRow}>
+              <div className={styles.photoThumb}>
+                {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt={`${profile.display_name}'s profile`} /> : <span>{profile.display_name.charAt(0)}</span>}
+              </div>
+              <div className={styles.photoCopy}>
+                <strong>Main profile photo</strong>
+                <p>This is the first photo women see when your profile appears in Discover.</p>
+                <span>Privacy: {privacyLabel(visibility)}</span>
+              </div>
+            </div>
+          </section>
 
-          {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
-          {interests.length ? <div className={styles.tags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div> : null}
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionHeading}>
+              <div><span className={styles.sectionKicker}>ABOUT YOU</span><h2>The essentials</h2></div>
+            </div>
+            <div className={styles.detailGrid}>
+              <div><small>DISPLAY NAME</small><strong>{profile.display_name}</strong></div>
+              <div><small>LOCATION</small><strong>{[profile.city, profile.country_code].filter(Boolean).join(" · ")}</strong></div>
+            </div>
+            <div className={styles.bioBlock}>
+              <small>BIO</small>
+              <p>{profile.bio}</p>
+            </div>
+          </section>
 
-          <div className={styles.meta}>
-            <div><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div>
-            <div><small>PHOTO PRIVACY</small><strong>{privacyLabel}</strong></div>
-          </div>
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionHeading}>
+              <div><span className={styles.sectionKicker}>INTERESTS</span><h2>Things you&apos;re into</h2></div>
+              <span className={styles.count}>{interests.length} selected</span>
+            </div>
+            <div className={styles.tags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div>
+          </section>
+
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionHeading}>
+              <div><span className={styles.sectionKicker}>DATING</span><h2>What you&apos;re looking for</h2></div>
+            </div>
+            <div className={styles.intentionCard}>
+              <span>✦</span>
+              <div><strong>{formatIntention(profile.dating_intention)}</strong><p>This appears on your profile so expectations are clearer from the start.</p></div>
+            </div>
+          </section>
+
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionHeading}>
+              <div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div>
+            </div>
+            <div className={styles.settingRows}>
+              <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><b className={profile.is_discoverable ? styles.on : styles.off}>{profile.is_discoverable ? "On" : "Off"}</b></div>
+              <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile.</span></div><b className={profile.show_distance ? styles.on : styles.off}>{profile.show_distance ? "On" : "Off"}</b></div>
+              <div><div><strong>Main photo</strong><span>Control when your primary photo becomes visible.</span></div><b className={styles.neutral}>{privacyLabel(visibility)}</b></div>
+            </div>
+          </section>
         </div>
-      </article>
+
+        <aside id="profile-preview" className={styles.previewColumn}>
+          <div className={styles.previewLabel}><span>LIVE PREVIEW</span><p>What other women see</p></div>
+          <article className={styles.previewCard}>
+            <div className={styles.previewPhoto}>
+              {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" /> : null}
+              <span>{privacyLabel(visibility)}</span>
+            </div>
+            <div className={styles.previewBody}>
+              <h2>{profile.display_name}, {getAge(profile.date_of_birth)}</h2>
+              <p className={styles.previewLocation}>{[profile.city, profile.country_code].filter(Boolean).join(" · ")}</p>
+              <p className={styles.previewBio}>{profile.bio}</p>
+              <div className={styles.previewTags}>{interests.slice(0, 5).map((interest) => <span key={interest}>{interest}</span>)}</div>
+              <div className={styles.previewIntent}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div>
+            </div>
+          </article>
+        </aside>
+      </div>
     </main>
   );
 }
