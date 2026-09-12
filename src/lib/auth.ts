@@ -13,7 +13,9 @@ type RuntimeContext = {
 export async function getAuth() {
   const runtime = await getCloudflareContext({ async: true }) as unknown as RuntimeContext;
   const env = runtime.env;
-  const emailDeliveryEnabled = Boolean(env.RESEND_API_KEY && env.VIOLET_EMAIL_FROM);
+  const resendApiKey = env.RESEND_API_KEY?.trim();
+  const violetEmailFrom = env.VIOLET_EMAIL_FROM?.trim();
+  const emailDeliveryEnabled = Boolean(resendApiKey && violetEmailFrom);
 
   function deliverEmail(promise: Promise<void>) {
     const task = promise.catch((error) => {
@@ -34,8 +36,8 @@ export async function getAuth() {
       expiresIn: 60 * 60,
       sendVerificationEmail: async ({ user, url }) => {
         deliverEmail(sendVioletEmail({
-          apiKey: env.RESEND_API_KEY,
-          from: env.VIOLET_EMAIL_FROM,
+          apiKey: resendApiKey!,
+          from: violetEmailFrom!,
           to: user.email,
           subject: "Verify your Violet email",
           preheader: "Confirm your email to finish setting up Violet.",
@@ -56,8 +58,8 @@ export async function getAuth() {
       ...(emailDeliveryEnabled ? {
         sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
           deliverEmail(sendVioletEmail({
-            apiKey: env.RESEND_API_KEY,
-            from: env.VIOLET_EMAIL_FROM,
+            apiKey: resendApiKey!,
+            from: violetEmailFrom!,
             to: user.email,
             subject: "Reset your Violet password",
             preheader: "Use this secure link to choose a new Violet password.",
