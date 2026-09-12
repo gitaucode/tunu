@@ -8,6 +8,7 @@ import {
   Heart,
   LogOut,
   MessageCircle,
+  MoreHorizontal,
   Settings,
   Sparkles,
   UserRound,
@@ -46,6 +47,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
     { label: "Profile", href: "/app/profile", icon: "profile" },
   ];
   const showMobileSettings = pathname.startsWith("/app/profile") || pathname.startsWith("/app/settings");
+  const showMobileOverflow = pathname.startsWith("/app/likes") || pathname.startsWith("/app/matches") || pathname.startsWith("/app/messages");
 
   useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
@@ -61,6 +63,10 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   async function signOut() {
     if (signingOut) return;
@@ -91,7 +97,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
         {showMobileSettings ? <Link href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link> : null}
 
         <div
-          className={styles.accountMenu}
+          className={`${styles.accountMenu} ${showMobileOverflow ? styles.accountMenuMobileVisible : ""}`}
           ref={menuRef}
           onMouseEnter={() => setMenuOpen(true)}
           onMouseLeave={() => setMenuOpen(false)}
@@ -105,6 +111,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
             onClick={() => setMenuOpen((value) => !value)}
           >
             <span className={styles.userAvatar}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
+            <span className={styles.mobileOverflowIcon} aria-hidden="true"><MoreHorizontal size={20} strokeWidth={1.8} /></span>
           </button>
 
           {menuOpen ? (
