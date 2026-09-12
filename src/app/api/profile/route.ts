@@ -9,56 +9,97 @@ const ALLOWED_INTERESTS = new Set([
 const ALLOWED_INTENTIONS = new Set(["long_term", "dating", "casual", "friendship"]);
 const ALLOWED_VISIBILITY = new Set(["public", "after_match", "approval_required"]);
 
+type ProfilePatch = {
+  displayName?: string;
+  city?: string;
+  bio?: string;
+  datingIntention?: string;
+  interests?: string[];
+  photoVisibility?: string;
+  isDiscoverable?: boolean;
+  showDistance?: boolean;
+};
+
 export async function PATCH(request: Request) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await request.json().catch(() => ({})) as {
-    bio?: string;
-    datingIntention?: string;
-    interests?: string[];
-    photoVisibility?: string;
-    isDiscoverable?: boolean;
-    showDistance?: boolean;
-  };
-
-  const bio = String(body.bio || "").trim();
-  const datingIntention = String(body.datingIntention || "").trim();
-  const photoVisibility = String(body.photoVisibility || "public");
-  const interests = [...new Set((body.interests || []).filter((id) => ALLOWED_INTERESTS.has(id)))];
-  const isDiscoverable = body.isDiscoverable !== false;
-  const showDistance = body.showDistance !== false;
-
-  if (bio.length < 20 || bio.length > 500) {
-    return NextResponse.json({ error: "Write a bio between 20 and 500 characters." }, { status: 400 });
-  }
-  if (!ALLOWED_INTENTIONS.has(datingIntention)) {
-    return NextResponse.json({ error: "Choose a valid dating intention." }, { status: 400 });
-  }
-  if (interests.length < 3 || interests.length > 8) {
-    return NextResponse.json({ error: "Choose between 3 and 8 interests." }, { status: 400 });
-  }
-  if (!ALLOWED_VISIBILITY.has(photoVisibility)) {
-    return NextResponse.json({ error: "Choose a valid photo privacy setting." }, { status: 400 });
-  }
-
+  const body = await request.json().catch(() => ({})) as ProfilePatch;
   const env = await getCloudflareEnv();
   const now = Math.floor(Date.now() / 1000);
-  const statements = [
-    env.DB.prepare(`
-      UPDATE profiles
-      SET bio = ?, dating_intention = ?, is_discoverable = ?, show_distance = ?, updated_at = ?
-      WHERE user_id = ?
-    `).bind(bio, datingIntention, isDiscoverable ? 1 : 0, showDistance ? 1 : 0, now, session.user.id),
-    env.DB.prepare("DELETE FROM profile_interests WHERE user_id = ?").bind(session.user.id),
-    ...interests.map((interestId) =>
-      env.DB.prepare("INSERT INTO profile_interests (user_id, interest_id) VALUES (?, ?)")
-        .bind(session.user.id, interestId),
-    ),
-    env.DB.prepare("UPDATE profile_photos SET visibility = ? WHERE user_id = ? AND is_primary = 1")
-      .bind(photoVisibility, session.user.id),
-  ];
+  const statements: ReturnType<typeof env.DB.prepare>[] = [];
+
+  if (body.displayName !== undefined) {
+    const displayName = String(body.displayName).trim();
+    if (displayName.length < 2 || displayName.length > 40) {
+      return NextResponse.json({ error: "Choose a display name between 2 and 40 characters." }, { status: 400 });
+    }
+    statements.push(env.DB.prepare("UPDATE profiles SET display_name = ?, updated_at = ? WHERE user_id = ?")
+      .bind(displayName, now, session.user.id));
+  }
+
+  if (body.city !== undefined) {
+    const city = String(body.city).trim();
+    if (!city || city.length > 80) {
+      return NextResponse.json({ error: "Add a valid city." }, { status: 400 });
+    }
+    statements.push(env.DB.prepare("UPDATE profiles SET city = ?, updated_at = ? WHERE user_id = ?")
+      .bind(city, now, session.user.id));
+  }
+
+  if (body.bio !== undefined) {
+    const bio = String(body.bio).trim();
+    if (bio.length < 20 || bio.length > 500) {
+      return NextResponse.json({ error: "Write a bio between 20 and 500 characters." }, { status: 400 });
+    }
+    statements.push(env.DB.prepare("UPDATE profiles SET bio = ?, updated_at = ? WHERE user_id = ?")
+      .bind(bio, now, session.user.id));
+  }
+
+  if (body.datingIntention !== undefined) {
+    const datingIntention = String(body.datingIntention).trim();
+    if (!ALLOWED_INTENTIONS.has(datingIntention)) {
+      return NextResponse.json({ error: "Choose a valid dating intention." }, { status: 400 });
+    }
+    statements.push(env.DB.prepare("UPDATE profiles SET dating_intention = ?, updated_at = ? WHERE user_id = ?")
+      .bind(datingIntention, now, session.user.id));
+  }
+
+  if (body.interests !== undefined) {
+    const interests = [...new Set((body.interests || []).filter((id) => ALLOWED_INTERESTS.has(id)))];
+    if (interests.length < 3 || interests.length > 8) {
+      return NextResponse.json({ error: "Choose between 3 and 8 interests." }, { status: 400 });
+    }
+    statements.push(env.DB.prepare("DELETE FROM profile_interests WHERE user_id = ?").bind(session.user.id));
+    for (const interestId of interests) {
+      statements.push(env.DB.prepare("INSERT INTO profile_interests (user_id, interest_id) VALUES (?, ?)")
+        .bind(session.user.id, interestId));
+    }
+  }
+
+  if (body.photoVisibility !== undefined) {
+    const photoVisibility = String(body.photoVisibility);
+    if (!ALLOWED_VISIBILITY.has(photoVisibility)) {
+      return NextResponse.json({ error: "Choose a valid photo privacy setting." }, { status: 400 });
+    }
+    statements.push(env.DB.prepare("UPDATE profile_photos SET visibility = ? WHERE user_id = ? AND is_primary = 1")
+      .bind(photoVisibility, session.user.id));
+  }
+
+  if (body.isDiscoverable !== undefined) {
+    statements.push(env.DB.prepare("UPDATE profiles SET is_discoverable = ?, updated_at = ? WHERE user_id = ?")
+      .bind(body.isDiscoverable ? 1 : 0, now, session.user.id));
+  }
+
+  if (body.showDistance !== undefined) {
+    statements.push(env.DB.prepare("UPDATE profiles SET show_distance = ?, updated_at = ? WHERE user_id = ?")
+      .bind(body.showDistance ? 1 : 0, now, session.user.id));
+  }
+
+  if (!statements.length) {
+    return NextResponse.json({ error: "No profile changes supplied." }, { status: 400 });
+  }
 
   await env.DB.batch(statements);
   return NextResponse.json({ ok: true });
