@@ -16,15 +16,26 @@ type Props = {
   initialIntention: string;
   initialInterestIds: string[];
   initialVisibility: "public" | "after_match" | "approval_required";
+  initialDiscoverable: boolean;
+  initialShowDistance: boolean;
 };
 
-export default function ProfileEditor({ initialBio, initialIntention, initialInterestIds, initialVisibility }: Props) {
+export default function ProfileEditor({
+  initialBio,
+  initialIntention,
+  initialInterestIds,
+  initialVisibility,
+  initialDiscoverable,
+  initialShowDistance,
+}: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [bio, setBio] = useState(initialBio);
   const [datingIntention, setDatingIntention] = useState(initialIntention || "dating");
   const [interests, setInterests] = useState<string[]>(initialInterestIds);
   const [photoVisibility, setPhotoVisibility] = useState(initialVisibility);
+  const [isDiscoverable, setIsDiscoverable] = useState(initialDiscoverable);
+  const [showDistance, setShowDistance] = useState(initialShowDistance);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -42,7 +53,7 @@ export default function ProfileEditor({ initialBio, initialIntention, initialInt
     const response = await fetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bio, datingIntention, interests, photoVisibility }),
+      body: JSON.stringify({ bio, datingIntention, interests, photoVisibility, isDiscoverable, showDistance }),
     });
     const data = await response.json().catch(() => ({}));
     setSaving(false);
@@ -102,15 +113,29 @@ export default function ProfileEditor({ initialBio, initialIntention, initialInt
               <div className={styles.privacyGrid}>
                 <label className={photoVisibility === "public" ? styles.privacySelected : styles.privacyChoice}>
                   <input type="radio" name="privacy" checked={photoVisibility === "public"} onChange={() => setPhotoVisibility("public")} />
-                  <span><strong>Public</strong><small>Visible in Discover.</small></span>
+                  <span><strong>Public</strong><small>Visible normally in Discover.</small></span>
                 </label>
                 <label className={photoVisibility === "after_match" ? styles.privacySelected : styles.privacyChoice}>
                   <input type="radio" name="privacy" checked={photoVisibility === "after_match"} onChange={() => setPhotoVisibility("after_match")} />
-                  <span><strong>After match</strong><small>Reveal after mutual like.</small></span>
+                  <span><strong>After match</strong><small>Blurred until you both like each other.</small></span>
                 </label>
                 <label className={photoVisibility === "approval_required" ? styles.privacySelected : styles.privacyChoice}>
                   <input type="radio" name="privacy" checked={photoVisibility === "approval_required"} onChange={() => setPhotoVisibility("approval_required")} />
-                  <span><strong>Private</strong><small>You approve access.</small></span>
+                  <span><strong>Private</strong><small>Blurred until you approve access.</small></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className={styles.editorFieldset}>
+              <legend>Visibility</legend>
+              <div className={styles.toggleList}>
+                <label>
+                  <span><strong>Appear in Discover</strong><small>Allow other women to find your profile.</small></span>
+                  <input type="checkbox" checked={isDiscoverable} onChange={(event) => setIsDiscoverable(event.target.checked)} />
+                </label>
+                <label>
+                  <span><strong>Show distance</strong><small>Show an approximate distance on your profile.</small></span>
+                  <input type="checkbox" checked={showDistance} onChange={(event) => setShowDistance(event.target.checked)} />
                 </label>
               </div>
             </fieldset>
