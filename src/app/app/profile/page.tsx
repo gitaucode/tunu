@@ -4,6 +4,7 @@ import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import { AboutEditor, DatingEditor, InterestsEditor, SettingToggle } from "./profile-controls";
+import LocationControl from "./location-control";
 import PhotoManager from "./photo-manager";
 import PromptsEditor from "./prompts-editor";
 import styles from "./profile.module.css";
@@ -52,6 +53,8 @@ export default async function ProfilePage() {
         p.date_of_birth,
         p.city,
         p.country_code,
+        p.latitude,
+        p.longitude,
         p.bio,
         p.dating_intention,
         p.is_discoverable,
@@ -79,6 +82,8 @@ export default async function ProfilePage() {
       date_of_birth: string;
       city: string | null;
       country_code: string | null;
+      latitude: number | null;
+      longitude: number | null;
       bio: string;
       dating_intention: string | null;
       is_discoverable: number;
@@ -114,6 +119,7 @@ export default async function ProfilePage() {
   const interestIds = profile.interest_ids ? profile.interest_ids.split("||") : [];
   const visibility = profile.visibility || "public";
   const location = [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ");
+  const hasDistanceLocation = profile.latitude != null && profile.longitude != null;
   const isPrivatePreview = visibility !== "public";
   const privacyMessage = visibility === "after_match"
     ? "Your main photo stays blurred until you both like each other."
@@ -191,7 +197,8 @@ export default async function ProfilePage() {
             <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div></div>
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
-              <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile.</span></div><SettingToggle field="showDistance" initialValue={Boolean(profile.show_distance)} label="Show distance" /></div>
+              <div><div><strong>Distance matching</strong><span>{hasDistanceLocation ? "Your private location is available for distance filters." : "Add a private device location to use real distance filters."}</span></div><LocationControl hasLocation={hasDistanceLocation} /></div>
+              <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile when distance is available.</span></div><SettingToggle field="showDistance" initialValue={Boolean(profile.show_distance)} label="Show distance" /></div>
               <div><div><strong>Main photo</strong><span>{privacyMessage || "Visible normally in Discover."}</span></div><b className={styles.neutral}>{privacyLabel(visibility)}</b></div>
             </div>
           </section>
