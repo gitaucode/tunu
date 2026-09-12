@@ -138,8 +138,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       className={`${styles.shell} ${dragging ? styles.dragging : ""} ${exiting ? styles.exiting : ""}`}
       style={{
         transform: `translate3d(${x}px,0,0) rotate(${rotation}deg)`,
-        transition: transitionMs ? `transform ${transitionMs}ms cubic-bezier(.18,.78,.24,1), opacity ${Math.min(260, transitionMs)}ms ease` : "none",
-        opacity: exiting ? 0.15 : 1,
+        transition: transitionMs ? `transform ${transitionMs}ms cubic-bezier(.18,.78,.24,1)` : "none",
       }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
