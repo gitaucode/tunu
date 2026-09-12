@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpRightIcon } from "@/components/directional-icons";
 import "./marketing.css";
 const content: Record<string, [string, string]> = {
@@ -26,7 +27,7 @@ return <div className="marketing">
     <a className="login-link" href="/login">Log in</a>
     <a className="pill-button small" href="/signup">Create your profile <ArrowUpRightIcon size={14} /></a>
   </div>
-  <button className="menu-button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="marketing-nav" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+  <button className="menu-button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="marketing-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={21} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /> : <Menu size={21} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />}</button>
 </header>
 
 <main>
@@ -201,7 +202,7 @@ return <div className="marketing">
 </footer>
 
 <dialog ref={dialog} aria-labelledby="dialog-title" onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.current?.close();}}}>
-<button className="dialog-close" aria-label="Close dialog" onClick={()=>dialog.current?.close()}>×</button>
-<span className="dialog-flower" aria-hidden="true">✳</span><p className="section-kicker">VIOLET IS TAKING SHAPE</p><h2 id="dialog-title">{info[0]}</h2><p>{info[1]}</p><button className="pill-button" onClick={()=>dialog.current?.close()}><ArrowLeftIcon size={14} /> Back to Violet</button>
+<button className="dialog-close" aria-label="Close dialog" onClick={()=>dialog.current?.close()}><X size={20} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /></button>
+<span className="dialog-flower" aria-hidden="true">✳</span><p className="section-kicker">VIOLET IS TAKING SHAPE</p><h2 id="dialog-title">{info[0]}</h2><p>{info[1]}</p><button className="pill-button" onClick={()=>dialog.current?.close()}>Back to Violet <ArrowLeftIcon size={14} /></button>
 </dialog></div>;
 }
