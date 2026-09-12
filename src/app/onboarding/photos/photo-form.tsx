@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { ChangeEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "../onboarding.module.css";
 
@@ -11,98 +11,130 @@ async function createBlurredPreview(file: File) {
   canvas.height = 480;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-
   const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height);
   const width = bitmap.width * scale;
   const height = bitmap.height * scale;
   const x = (canvas.width - width) / 2;
   const y = (canvas.height - height) / 2;
-
   ctx.filter = "blur(20px)";
   ctx.drawImage(bitmap, x - 24, y - 24, width + 48, height + 48);
   ctx.filter = "none";
   ctx.fillStyle = "rgba(46,32,48,.12)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   bitmap.close();
-
   return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.68));
 }
 
+type PhotoItem = { file: File; url: string };
+
 export default function PhotoForm() {
   const router = useRouter();
-  const [error, setError] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [targetSlot, setTargetSlot] = useState<number | null>(null);
+  const [visibility, setVisibility] = useState("public");
   const [loading, setLoading] = useState(false);
-  const [fileName, setFileName] = useState("");
+  const [error, setError] = useState("");
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const canContinue = photos.length >= 2 && !loading;
+  const countText = useMemo(() => photos.length >= 4 ? `${photos.length} photos added. Looking good.` : `${photos.length}/6 added. Add at least 2 to continue.`, [photos.length]);
+
+  function pickSlot(index: number) {
+    setTargetSlot(index);
+    inputRef.current?.click();
+  }
+
+  function onChoose(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || targetSlot === null) return;
+    if (!(["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
+      setError("Use a JPG, PNG or WebP photo.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setError("Each photo must be under 8 MB.");
+      return;
+    }
     setError("");
-    const formData = new FormData(event.currentTarget);
-    const photo = formData.get("photo");
+    const item = { file, url: URL.createObjectURL(file) };
+    setPhotos((current) => {
+      const next = [...current];
+      if (targetSlot < next.length) {
+        URL.revokeObjectURL(next[targetSlot].url);
+        next[targetSlot] = item;
+      } else if (next.length < 6) {
+        next.push(item);
+      }
+      return next;
+    });
+  }
 
+  async function submit() {
+    if (!canContinue) return;
     setLoading(true);
-    if (photo instanceof File) {
+    setError("");
+    const form = new FormData();
+    form.set("visibility", visibility);
+    for (let index = 0; index < photos.length; index += 1) {
+      const item = photos[index];
+      form.append("photos", item.file, item.file.name);
       try {
-        const preview = await createBlurredPreview(photo);
-        if (preview) formData.append("privatePreview", preview, "private-preview.jpg");
+        const preview = await createBlurredPreview(item.file);
+        if (preview) form.append("privatePreviews", preview, `private-preview-${index}.jpg`);
       } catch {
-        // The server has a safe non-photo fallback if preview generation fails.
+        // Server creates a safe fallback preview when needed.
       }
     }
 
-    const response = await fetch("/api/onboarding/photo", {
-      method: "POST",
-      body: formData,
-    });
-    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
+    const response = await fetch("/api/onboarding/photo", { method: "POST", body: form });
+    const data = await response.json().catch(() => ({})) as { error?: string };
     setLoading(false);
-
     if (!response.ok) {
-      setError(data.error || "We could not upload your photo.");
+      setError(data.error || "We could not upload your photos.");
       return;
     }
-
     router.push("/onboarding/complete");
     router.refresh();
   }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
-      <label>
-        Main profile photo
-        <input
-          name="photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          required
-          onChange={(event) => setFileName(event.target.files?.[0]?.name || "")}
-        />
-        <small>{fileName || "JPG, PNG or WebP. Maximum 8 MB."}</small>
-      </label>
+    <>
+      <header className={styles.photoHeader}>
+        <button type="button" className={styles.iconBack} onClick={() => router.push("/onboarding")} aria-label="Go back">←</button>
+        <div className={styles.progressTrack}><span style={{ width: "92%" }} /></div>
+        <div />
+        <h1>Add your recent pics</h1>
+        <p>Upload 2 photos to start. Add 4 or more to make your profile stand out.</p>
+      </header>
 
-      <fieldset className={styles.fieldset}>
-        <legend>Who can see this photo?</legend>
-        <div className={styles.privacyOptions}>
-          <label className={styles.privacyCard}>
-            <input type="radio" name="visibility" value="public" defaultChecked />
-            <span><strong>Public</strong><small>Visible normally on your TUNU profile.</small></span>
-          </label>
-          <label className={styles.privacyCard}>
-            <input type="radio" name="visibility" value="after_match" />
-            <span><strong>After a match</strong><small>A blurred preview appears until you both like each other.</small></span>
-          </label>
-          <label className={styles.privacyCard}>
-            <input type="radio" name="visibility" value="approval_required" />
-            <span><strong>Private</strong><small>A blurred preview appears until you approve access.</small></span>
-          </label>
-        </div>
-      </fieldset>
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onChoose} />
 
-      {error ? <p className={styles.error}>{error}</p> : null}
-      <div className={styles.formNav}>
-        <button type="button" className={styles.secondary} onClick={() => router.push("/onboarding")}>Back</button>
-        <button className={styles.primary} type="submit" disabled={loading}>{loading ? "Uploading…" : "Review profile"}</button>
+      <div className={styles.photoGrid}>
+        {[0,1,2,3,4,5].map((index) => (
+          <button key={index} type="button" className={styles.photoSlot} onClick={() => pickSlot(index)} aria-label={photos[index] ? `Replace photo ${index + 1}` : `Add photo ${index + 1}`}>
+            {photos[index] ? <img src={photos[index].url} alt="" /> : null}
+            <span className={styles.photoPlus}>{photos[index] ? "↻" : "+"}</span>
+          </button>
+        ))}
       </div>
-    </form>
+
+      <p className={styles.photoCount}>{countText}</p>
+
+      <section className={styles.photoPrivacy}>
+        <h2>Who can see your photos?</h2>
+        <div className={styles.privacyOptions}>
+          <label className={styles.privacyCard}><input type="radio" name="visibility" value="public" checked={visibility === "public"} onChange={(e) => setVisibility(e.target.value)} /><span><strong>Public</strong><small>Visible normally on your profile.</small></span></label>
+          <label className={styles.privacyCard}><input type="radio" name="visibility" value="after_match" checked={visibility === "after_match"} onChange={(e) => setVisibility(e.target.value)} /><span><strong>After a match</strong><small>Blurred until you both like each other.</small></span></label>
+          <label className={styles.privacyCard}><input type="radio" name="visibility" value="approval_required" checked={visibility === "approval_required"} onChange={(e) => setVisibility(e.target.value)} /><span><strong>Private</strong><small>Blurred until you approve access.</small></span></label>
+        </div>
+      </section>
+
+      {error ? <p className={styles.flowError}>{error}</p> : null}
+
+      <div className={styles.photoActions}>
+        <button type="button" onClick={submit} disabled={!canContinue}>{loading ? "Uploading…" : "Continue"}</button>
+      </div>
+    </>
   );
 }
