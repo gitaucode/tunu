@@ -150,10 +150,29 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
               {photo.is_primary ? <span className={styles.primaryBadge}>Main</span> : null}
               <button
                 type="button"
-                className={styles.changePhotoButton}
                 onClick={() => chooseReplacement(photo.id)}
                 disabled={Boolean(busyId)}
                 aria-label={`Change profile photo ${index + 1}`}
+                style={{
+                  position: "absolute",
+                  left: 10,
+                  right: 10,
+                  bottom: 10,
+                  minHeight: 36,
+                  border: "1px solid rgba(255,255,255,.6)",
+                  borderRadius: 999,
+                  background: "rgba(46,32,48,.82)",
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 7,
+                  padding: "8px 12px",
+                  fontSize: 12,
+                  fontWeight: 900,
+                  backdropFilter: "blur(8px)",
+                  cursor: busyId ? "wait" : "pointer",
+                }}
               >
                 <span aria-hidden="true">↻</span>
                 {busyId === photo.id ? "Changing…" : "Change photo"}
@@ -199,7 +218,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       <input ref={inputRef} className={styles.hiddenInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
       <input ref={replaceInputRef} className={styles.hiddenInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={replace} />
       {error ? <p className={styles.photoError}>{error}</p> : null}
-      <p className={styles.photoHelp}>Click Change photo on any image to replace it without changing its privacy or position. Your main photo is the first image shown in Discover.</p>
+      <p className={styles.photoHelp}>Use Change photo directly on any image to replace it without changing its privacy or position. Your main photo is the first image shown in Discover.</p>
     </div>
   );
 }
