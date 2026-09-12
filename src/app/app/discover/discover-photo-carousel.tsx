@@ -1,13 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/directional-icons";
 import styles from "./discover.module.css";
 
 type Photo = { id: string; visibility: "public" | "after_match" | "approval_required" };
 
 export default function DiscoverPhotoCarousel({ photos, displayName }: { photos: Photo[]; displayName: string }) {
-  const touchStart = useRef<{x:number;y:number} | null>(null);
   const [index, setIndex] = useState(0);
   const active = photos[index];
   if (!active) return null;
@@ -17,8 +16,16 @@ export default function DiscoverPhotoCarousel({ photos, displayName }: { photos:
   }
 
   return (
-    <div className={styles.photoCarousel} onTouchStart={e => { touchStart.current = {x:e.touches[0].clientX,y:e.touches[0].clientY}; }} onTouchEnd={e => { const start=touchStart.current; if(start){const dx=e.changedTouches[0].clientX-start.x; const dy=e.changedTouches[0].clientY-start.y; if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);} touchStart.current=null; }}>
-      <img src={`/api/photos/${active.id}`} alt={`${displayName}'s profile photo ${index + 1}`} />
+    <div
+      className={styles.photoCarousel}
+      onClick={(event) => {
+        if (photos.length <= 1) return;
+        if (event.target instanceof Element && event.target.closest("button")) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        move(event.clientX < bounds.left + bounds.width / 2 ? -1 : 1);
+      }}
+    >
+      <img src={`/api/photos/${active.id}`} alt={`${displayName}'s profile photo ${index + 1}`} draggable={false} />
       <div className={styles.photoTop}>
         <span>{index + 1} / {photos.length}</span>
         {active.visibility !== "public" ? <span>{active.visibility === "after_match" ? "After match" : "Private photo"}</span> : null}
