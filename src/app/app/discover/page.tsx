@@ -79,9 +79,23 @@ export default async function DiscoverPage() {
 
   const env = await getCloudflareEnv();
   const [viewer, preferences, viewerInterests, candidates] = await Promise.all([
-    env.DB.prepare("SELECT city, latitude, longitude FROM profiles WHERE user_id = ?")
+    env.DB.prepare(`
+      SELECT
+        p.city,
+        p.latitude,
+        p.longitude,
+        (
+          SELECT pp.id
+          FROM profile_photos pp
+          WHERE pp.user_id = p.user_id
+          ORDER BY pp.is_primary DESC, pp.position ASC, pp.created_at ASC
+          LIMIT 1
+        ) AS photo_id
+      FROM profiles p
+      WHERE p.user_id = ?
+    `)
       .bind(session.user.id)
-      .first<{ city: string | null; latitude: number | null; longitude: number | null }>(),
+      .first<{ city: string | null; latitude: number | null; longitude: number | null; photo_id: string | null }>(),
     env.DB.prepare("SELECT min_age, max_age, max_distance_km, show_private_photo_profiles FROM dating_preferences WHERE user_id = ?")
       .bind(session.user.id)
       .first<{ min_age: number; max_age: number; max_distance_km: number; show_private_photo_profiles: number }>(),
@@ -268,6 +282,8 @@ export default async function DiscoverPage() {
                 targetUserId={profile.user_id}
                 displayName={profile.display_name}
                 allowIntroductions={Boolean(profile.allow_introductions)}
+                viewerPhotoId={viewer?.photo_id || null}
+                targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null}
               />
             </div>
           </section>
