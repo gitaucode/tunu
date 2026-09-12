@@ -13,9 +13,20 @@ type Props = {
   displayName: string;
   viewerPhotoId?: string | null;
   otherPhotoId?: string | null;
+  afterPassHref?: string;
+  matchContinueHref?: string;
+  matchContinueLabel?: string;
 };
 
-export default function LikeBackButton({ userId, displayName, viewerPhotoId, otherPhotoId }: Props) {
+export default function LikeBackButton({
+  userId,
+  displayName,
+  viewerPhotoId,
+  otherPhotoId,
+  afterPassHref,
+  matchContinueHref,
+  matchContinueLabel = "Back to interests",
+}: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | null>(null);
   const [conversationId, setConversationId] = useState<string>();
@@ -24,8 +35,12 @@ export default function LikeBackButton({ userId, displayName, viewerPhotoId, oth
 
   const continueAfterMatch = useCallback(() => {
     setMatched(false);
+    if (matchContinueHref) {
+      router.push(matchContinueHref);
+      return;
+    }
     router.refresh();
-  }, [router]);
+  }, [matchContinueHref, router]);
 
   async function decide(action: "interest" | "pass") {
     if (loading) return;
@@ -49,6 +64,11 @@ export default function LikeBackButton({ userId, displayName, viewerPhotoId, oth
       setMatched(true);
       return;
     }
+
+    if (action === "pass" && afterPassHref) {
+      router.push(afterPassHref);
+      return;
+    }
     router.refresh();
   }
 
@@ -61,7 +81,7 @@ export default function LikeBackButton({ userId, displayName, viewerPhotoId, oth
           viewerPhotoId={viewerPhotoId}
           otherPhotoId={otherPhotoId}
           onContinue={continueAfterMatch}
-          continueLabel="Back to interests"
+          continueLabel={matchContinueLabel}
         />
       ) : null}
       <button className={styles.secondary} type="button" onClick={() => decide("pass")} disabled={Boolean(loading)}><X {...iconProps} />{loading === "pass" ? "Passing…" : "Pass"}</button>
