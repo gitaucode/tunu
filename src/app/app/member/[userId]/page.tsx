@@ -25,7 +25,6 @@ type ProfileRow = {
   show_distance: number;
   bio: string;
   dating_intention: string | null;
-  is_discoverable: number;
 };
 
 function getAge(dateOfBirth: string) {
@@ -86,7 +85,7 @@ export default async function MemberProfilePage({ params, searchParams }: { para
   const [profile, photos, prompts, interests, viewer, viewerInterests, viewerPhoto, viewerLike, targetLike, match] = await Promise.all([
     env.DB.prepare(`
       SELECT p.user_id, p.display_name, p.date_of_birth, p.city, p.country_code, p.latitude, p.longitude,
-             p.show_distance, p.bio, p.dating_intention, p.is_discoverable
+             p.show_distance, p.bio, p.dating_intention
       FROM profiles p
       JOIN users u ON u.id = p.user_id
       WHERE p.user_id = ?
@@ -151,7 +150,6 @@ export default async function MemberProfilePage({ params, searchParams }: { para
   const isIncoming = !isMatched && Boolean(targetLike) && !viewerLike;
   const isOutgoing = !isMatched && Boolean(viewerLike) && !targetLike;
 
-  // This view is intentionally for people already in the user's dating flow.
   if (!isMatched && !isIncoming && !isOutgoing) notFound();
 
   const myInterestIds = new Set(viewerInterests.results.map((item) => item.interest_id));
@@ -237,12 +235,15 @@ export default async function MemberProfilePage({ params, searchParams }: { para
                   displayName={profile.display_name}
                   viewerPhotoId={viewerPhoto?.id || null}
                   otherPhotoId={primaryPhotoId}
+                  afterPassHref={back.href}
+                  matchContinueHref="/app/matches"
+                  matchContinueLabel="View match"
                 />
                 <p className={styles.context}>{profile.display_name} is interested in you. Showing interest back creates a match.</p>
               </>
             ) : isOutgoing ? (
               <>
-                <WithdrawInterestButton userId={profile.user_id} displayName={profile.display_name} />
+                <WithdrawInterestButton userId={profile.user_id} displayName={profile.display_name} afterWithdrawHref={back.href} />
                 <p className={styles.context}>Your interest is still pending. You can withdraw it any time before you match.</p>
               </>
             ) : isMatched ? (
@@ -253,7 +254,7 @@ export default async function MemberProfilePage({ params, searchParams }: { para
                 </Link>
                 <p className={styles.context}>You matched. Start the conversation whenever it feels right.</p>
               </>
-            ) : <div className={styles.noAction}>This profile is not currently part of your active connections.</div>}
+            ) : null}
           </div>
         </div>
       </article>
