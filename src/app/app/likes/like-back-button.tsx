@@ -2,14 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Heart, X } from "lucide-react";
 import styles from "../social.module.css";
+
+const iconProps = { size: 16, strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 
 export default function LikeBackButton({ userId }: { userId: string }) {
   const router = useRouter();
-  const [loading, setLoading] = useState<"like" | "pass" | null>(null);
+  const [loading, setLoading] = useState<"interest" | "pass" | null>(null);
   const [error, setError] = useState("");
 
-  async function decide(action: "like" | "pass") {
+  async function decide(action: "interest" | "pass") {
     if (loading) return;
     setLoading(action);
     setError("");
@@ -22,7 +25,7 @@ export default function LikeBackButton({ userId }: { userId: string }) {
     setLoading(null);
 
     if (!response.ok) {
-      setError(data.error || "Could not update this like.");
+      setError(data.error || "Could not update this interest.");
       return;
     }
 
@@ -35,8 +38,8 @@ export default function LikeBackButton({ userId }: { userId: string }) {
 
   return (
     <div className={styles.decisionWrap}>
-      <button className={styles.secondary} type="button" onClick={() => decide("pass")} disabled={Boolean(loading)}>{loading === "pass" ? "Dismissing…" : "Not for me"}</button>
-      <button className={styles.primary} type="button" onClick={() => decide("like")} disabled={Boolean(loading)}>{loading === "like" ? "Matching…" : "Like back"}</button>
+      <button className={styles.secondary} type="button" onClick={() => decide("pass")} disabled={Boolean(loading)}><X {...iconProps} />{loading === "pass" ? "Passing…" : "Pass"}</button>
+      <button className={styles.primary} type="button" onClick={() => decide("interest")} disabled={Boolean(loading)}><Heart {...iconProps} />{loading === "interest" ? "Matching…" : "Interested"}</button>
       {error ? <p className={styles.error}>{error}</p> : null}
     </div>
   );
