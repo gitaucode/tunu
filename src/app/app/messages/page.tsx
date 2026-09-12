@@ -3,10 +3,21 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import ConversationList from "./conversation-list";
 import MessageComposer from "./message-composer";
 import styles from "./messages.module.css";
 
 type SearchParams = Promise<{ conversation?: string }>;
+
+type ConversationRow = {
+  id: string;
+  last_message_at: number | null;
+  other_user_id: string;
+  display_name: string;
+  photo_id: string | null;
+  last_message: string | null;
+  unread_count: number;
+};
 
 export default async function MessagesPage({ searchParams }: { searchParams: SearchParams }) {
   const auth = await getAuth();
@@ -14,7 +25,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const conversations = await env.DB.prepare(`
+  const rows = await env.DB.prepare(`
     SELECT
       c.id,
       c.last_message_at,
@@ -27,7 +38,15 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
         WHERE msg.conversation_id = c.id AND msg.deleted_at IS NULL
         ORDER BY msg.created_at DESC
         LIMIT 1
-      ) AS last_message
+      ) AS last_message,
+      (
+        SELECT COUNT(*)
+        FROM messages unread
+        WHERE unread.conversation_id = c.id
+          AND unread.sender_id <> ?
+          AND unread.read_at IS NULL
+          AND unread.deleted_at IS NULL
+      ) AS unread_count
     FROM conversations c
     JOIN matches m ON m.id = c.match_id
     JOIN profiles p ON p.user_id = CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END
@@ -35,35 +54,41 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
     WHERE m.unmatched_at IS NULL
       AND (m.user_a_id = ? OR m.user_b_id = ?)
     ORDER BY COALESCE(c.last_message_at, c.created_at) DESC
-  `).bind(session.user.id, session.user.id, session.user.id, session.user.id).all<{
-    id: string;
-    last_message_at: number | null;
-    other_user_id: string;
-    display_name: string;
-    photo_id: string | null;
-    last_message: string | null;
-  }>();
+  `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<ConversationRow>();
 
   const requested = (await searchParams).conversation;
-  const active = requested && conversations.results.some((item) => item.id === requested)
+  const active = requested && rows.results.some((item) => item.id === requested)
     ? requested
-    : conversations.results[0]?.id;
+    : rows.results[0]?.id;
 
   let activePerson: { display_name: string; photo_id: string | null } | null = null;
   let messages: Array<{ id: string; sender_id: string; body: string; created_at: number }> = [];
 
   if (active) {
-    const convo = conversations.results.find((item) => item.id === active);
+    const convo = rows.results.find((item) => item.id === active);
     activePerson = convo ? { display_name: convo.display_name, photo_id: convo.photo_id } : null;
-    const rows = await env.DB.prepare(`
+
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare(`
+      UPDATE messages
+      SET read_at = ?
+      WHERE conversation_id = ? AND sender_id <> ? AND read_at IS NULL AND deleted_at IS NULL
+    `).bind(now, active, session.user.id).run();
+
+    const messageRows = await env.DB.prepare(`
       SELECT id, sender_id, body, created_at
       FROM messages
       WHERE conversation_id = ? AND deleted_at IS NULL
       ORDER BY created_at ASC
       LIMIT 200
     `).bind(active).all<{ id: string; sender_id: string; body: string; created_at: number }>();
-    messages = rows.results;
+    messages = messageRows.results;
   }
+
+  const conversations = rows.results.map((item) => ({
+    ...item,
+    unread_count: item.id === active ? 0 : Number(item.unread_count || 0),
+  }));
 
   return (
     <main className={styles.page}>
@@ -72,38 +97,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
           <span className={styles.eyebrow}>MESSAGES</span>
           <h1>Conversations</h1>
         </div>
-        {conversations.results.length ? <span className={styles.count}>{conversations.results.length}</span> : null}
+        {conversations.length ? <span className={styles.count}>{conversations.length}</span> : null}
       </header>
 
-      {conversations.results.length ? (
+      {conversations.length ? (
         <section className={styles.messagingShell}>
-          <aside className={styles.conversationPane}>
-            <div className={styles.listHeader}>
-              <strong>Messages</strong>
-              <span>{conversations.results.length} conversation{conversations.results.length === 1 ? "" : "s"}</span>
-            </div>
-            <div className={styles.searchBox}>⌕ <span>Search conversations</span></div>
-            <div className={styles.conversationList}>
-              {conversations.results.map((conversation) => (
-                <Link
-                  key={conversation.id}
-                  href={`/app/messages?conversation=${conversation.id}`}
-                  className={conversation.id === active ? styles.conversationActive : styles.conversation}
-                >
-                  <div className={styles.avatar}>
-                    {conversation.photo_id ? <img src={`/api/photos/${conversation.photo_id}`} alt="" /> : conversation.display_name.charAt(0)}
-                  </div>
-                  <div className={styles.conversationCopy}>
-                    <div className={styles.conversationTop}>
-                      <strong>{conversation.display_name}</strong>
-                      {conversation.last_message_at ? <span>{new Date(conversation.last_message_at * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}</span> : null}
-                    </div>
-                    <span>{conversation.last_message || "You matched. Say hello."}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </aside>
+          <ConversationList conversations={conversations} activeId={active} />
 
           <div className={styles.thread}>
             {active && activePerson ? (
@@ -113,7 +112,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                     {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
                   </div>
                   <div><strong>{activePerson.display_name}</strong><span>Matched on Violet</span></div>
-                  <button className={styles.threadMenu} aria-label="Conversation options">•••</button>
                 </header>
 
                 <div className={styles.messages}>
