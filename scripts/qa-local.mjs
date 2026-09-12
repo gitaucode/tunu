@@ -19,7 +19,7 @@ async function signup(name){const a={name,email:`qa-${name.toLowerCase()}-${stam
 async function upload(a,visibility,onboarding=false,expected=200){const f=new FormData();f.append('photo',new Blob([fs.readFileSync('public/marketing/step-profile.webp')],{type:'image/webp'}),'qa-fixture.webp');f.append('visibility',visibility);return request(a,onboarding?'/api/onboarding/photo':'/api/profile/photos','POST',f,expected);}
 const a=await signup('AliceQA'), b=await signup('BeaQA');
 for(const u of [a,b]){
- await request(u,'/api/onboarding/profile','POST',{displayName:u.name,dateOfBirth:'1995-01-15',city:'Nairobi',countryCode:'KE',bio:'Local QA fixture profile for testing Violet journeys.',datingIntention:'dating',interests:['coffee','books','art']});
+ await request(u,'/api/onboarding/profile','POST',{displayName:u.name,dateOfBirth:'1995-01-15',city:'Nairobi',countryCode:'KE',bio:'Local QA fixture profile for testing TUNU journeys.',datingIntention:'dating',interests:['coffee','books','art']});
  await upload(u,'public',true);
  const p=await request(u,'/app/profile');u.primary=[...p.text.matchAll(/\/api\/photos\/([a-f0-9-]{36})/g)][0][1];
  console.log('PASS onboarding and profile',u.name);
