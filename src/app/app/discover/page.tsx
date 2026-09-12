@@ -11,6 +11,7 @@ import DiscoverActions from "./discover-actions";
 import DiscoverPhotoCarousel from "./discover-photo-carousel";
 import DiscoverPreferences from "./discover-preferences";
 import styles from "./discover.module.css";
+import polish from "./discover-card-polish.module.css";
 
 function getAge(dateOfBirth: string) {
   const today = new Date();
@@ -84,94 +85,31 @@ export default async function DiscoverPage() {
   const env = await getCloudflareEnv();
   const [viewer, preferences, viewerInterests, candidates] = await Promise.all([
     env.DB.prepare(`
-      SELECT
-        p.city,
-        p.latitude,
-        p.longitude,
-        (
-          SELECT pp.id
-          FROM profile_photos pp
-          WHERE pp.user_id = p.user_id
-          ORDER BY pp.is_primary DESC, pp.position ASC, pp.created_at ASC
-          LIMIT 1
-        ) AS photo_id
-      FROM profiles p
-      WHERE p.user_id = ?
-    `)
-      .bind(session.user.id)
-      .first<{ city: string | null; latitude: number | null; longitude: number | null; photo_id: string | null }>(),
+      SELECT p.city, p.latitude, p.longitude,
+        (SELECT pp.id FROM profile_photos pp WHERE pp.user_id = p.user_id ORDER BY pp.is_primary DESC, pp.position ASC, pp.created_at ASC LIMIT 1) AS photo_id
+      FROM profiles p WHERE p.user_id = ?
+    `).bind(session.user.id).first<{ city: string | null; latitude: number | null; longitude: number | null; photo_id: string | null }>(),
     env.DB.prepare("SELECT min_age, max_age, max_distance_km, show_private_photo_profiles FROM dating_preferences WHERE user_id = ?")
-      .bind(session.user.id)
-      .first<{ min_age: number; max_age: number; max_distance_km: number; show_private_photo_profiles: number }>(),
+      .bind(session.user.id).first<{ min_age: number; max_age: number; max_distance_km: number; show_private_photo_profiles: number }>(),
     env.DB.prepare("SELECT interest_id FROM profile_interests WHERE user_id = ?")
-      .bind(session.user.id)
-      .all<{ interest_id: string }>(),
+      .bind(session.user.id).all<{ interest_id: string }>(),
     env.DB.prepare(`
-      SELECT
-        p.user_id,
-        p.display_name,
-        p.date_of_birth,
-        p.city,
-        p.country_code,
-        p.latitude,
-        p.longitude,
-        p.show_distance,
-        p.bio,
-        p.dating_intention,
-        p.updated_at,
-        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions,
-        pp.id AS photo_id,
-        pp.visibility,
-        (
-          SELECT GROUP_CONCAT(i.label, '||')
-          FROM profile_interests pi
-          JOIN interests i ON i.id = pi.interest_id
-          WHERE pi.user_id = p.user_id
-        ) AS interest_labels,
-        (
-          SELECT GROUP_CONCAT(pi.interest_id, '||')
-          FROM profile_interests pi
-          WHERE pi.user_id = p.user_id
-        ) AS interest_ids,
-        (
-          SELECT pr.prompt_key
-          FROM profile_prompts pr
-          WHERE pr.user_id = p.user_id
-          ORDER BY pr.position ASC
-          LIMIT 1
-        ) AS prompt_key,
-        (
-          SELECT pr.answer
-          FROM profile_prompts pr
-          WHERE pr.user_id = p.user_id
-          ORDER BY pr.position ASC
-          LIMIT 1
-        ) AS prompt_answer
+      SELECT p.user_id,p.display_name,p.date_of_birth,p.city,p.country_code,p.latitude,p.longitude,p.show_distance,p.bio,p.dating_intention,p.updated_at,
+        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id),0) AS allow_introductions,
+        pp.id AS photo_id,pp.visibility,
+        (SELECT GROUP_CONCAT(i.label,'||') FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = p.user_id) AS interest_labels,
+        (SELECT GROUP_CONCAT(pi.interest_id,'||') FROM profile_interests pi WHERE pi.user_id = p.user_id) AS interest_ids,
+        (SELECT pr.prompt_key FROM profile_prompts pr WHERE pr.user_id = p.user_id ORDER BY pr.position ASC LIMIT 1) AS prompt_key,
+        (SELECT pr.answer FROM profile_prompts pr WHERE pr.user_id = p.user_id ORDER BY pr.position ASC LIMIT 1) AS prompt_answer
       FROM profiles p
       JOIN users u ON u.id = p.user_id
       LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-      WHERE p.user_id <> ?
-        AND p.profile_completed_at IS NOT NULL
-        AND p.is_discoverable = 1
-        AND u.status = 'active'
-        AND NOT EXISTS (
-          SELECT 1 FROM blocks b
-          WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
-             OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM likes l
-          WHERE l.sender_id = ? AND l.recipient_id = p.user_id
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM passes ps
-          WHERE ps.sender_id = ? AND ps.recipient_id = p.user_id
-        )
-      ORDER BY p.updated_at DESC
-      LIMIT 80
-    `)
-      .bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id)
-      .all<Candidate>(),
+      WHERE p.user_id <> ? AND p.profile_completed_at IS NOT NULL AND p.is_discoverable = 1 AND u.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id) OR (b.blocker_id = p.user_id AND b.blocked_id = ?))
+        AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.user_id)
+        AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = p.user_id)
+      ORDER BY p.updated_at DESC LIMIT 80
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
   ]);
 
   const minAge = preferences?.min_age ?? 21;
@@ -181,18 +119,14 @@ export default async function DiscoverPage() {
   const hasPreciseLocation = viewer?.latitude != null && viewer?.longitude != null;
   const myInterests = new Set(viewerInterests.results.map((item) => item.interest_id));
 
-  const ranked = candidates.results
-    .map((candidate) => {
-      const age = getAge(candidate.date_of_birth);
-      const distance = hasPreciseLocation && candidate.latitude != null && candidate.longitude != null
-        ? distanceKm(viewer!.latitude!, viewer!.longitude!, candidate.latitude, candidate.longitude)
-        : null;
-      const sharedInterests = candidate.interest_ids
-        ? candidate.interest_ids.split("||").filter((id) => myInterests.has(id)).length
-        : 0;
-      return { ...candidate, age, distance, sharedInterests };
-    })
-    .filter((candidate) => candidate.age >= minAge && candidate.age <= maxAge)
+  const ranked = candidates.results.map((candidate) => {
+    const age = getAge(candidate.date_of_birth);
+    const distance = hasPreciseLocation && candidate.latitude != null && candidate.longitude != null
+      ? distanceKm(viewer!.latitude!, viewer!.longitude!, candidate.latitude, candidate.longitude)
+      : null;
+    const sharedInterests = candidate.interest_ids ? candidate.interest_ids.split("||").filter((id) => myInterests.has(id)).length : 0;
+    return { ...candidate, age, distance, sharedInterests };
+  }).filter((candidate) => candidate.age >= minAge && candidate.age <= maxAge)
     .filter((candidate) => showPrivatePhotoProfiles || !candidate.visibility || candidate.visibility === "public")
     .filter((candidate) => candidate.distance == null || candidate.distance <= maxDistanceKm)
     .sort((a, b) => {
@@ -209,13 +143,8 @@ export default async function DiscoverPage() {
   const profile = ranked[0] || null;
   let profilePhotos: Array<{ id: string; visibility: "public" | "after_match" | "approval_required" }> = [];
   if (profile) {
-    const rows = await env.DB.prepare(`
-      SELECT id, visibility
-      FROM profile_photos
-      WHERE user_id = ?
-      ORDER BY is_primary DESC, position ASC, created_at ASC
-      LIMIT 6
-    `).bind(profile.user_id).all<{ id: string; visibility: "public" | "after_match" | "approval_required" }>();
+    const rows = await env.DB.prepare(`SELECT id, visibility FROM profile_photos WHERE user_id = ? ORDER BY is_primary DESC, position ASC, created_at ASC LIMIT 6`)
+      .bind(profile.user_id).all<{ id: string; visibility: "public" | "after_match" | "approval_required" }>();
     profilePhotos = rows.results;
   }
 
@@ -234,24 +163,24 @@ export default async function DiscoverPage() {
       <div className={styles.contextBar}><span>Women · {minAge}–{maxAge} · {hasPreciseLocation ? `Within ${maxDistanceKm} km` : "City-based discovery"}</span><Link href="/app/profile#privacy">Your pace. Your boundaries. <ArrowUpRightIcon size={13} /></Link></div>
 
       {!profile ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>You&apos;re all caught up for now.</h2><p>There are no unseen profiles inside your current filters. Try widening them or check back later.</p></section> : (
-        <div className={styles.layout}>
-          <section className={styles.discoverCard}>
-            <div className={styles.photo}>
+        <div className={`${styles.layout} ${polish.layout}`}>
+          <section className={`${styles.discoverCard} ${polish.card}`}>
+            <div className={`${styles.photo} ${polish.photo}`}>
               {profilePhotos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
             </div>
-            <div className={styles.details}>
-              <div className={styles.identity}>
+            <div className={`${styles.details} ${polish.details}`}>
+              <div className={`${styles.identity} ${polish.identity}`}>
                 <div>
                   <h2>{profile.display_name}, {profile.age}</h2>
-                  <p className={styles.locationLine}><MapPin size={16} strokeWidth={2.3} /> <span>{locationText}{distanceText ? ` · ${distanceText}` : ""}</span></p>
+                  <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{locationText}{distanceText ? ` · ${distanceText}` : ""}</span></p>
                 </div>
                 <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />
               </div>
-              {profile.dating_intention ? <div className={styles.prompt}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-              {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
-              {profile.interest_labels ? <div className={styles.tags}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
-              {profile.sharedInterests > 0 ? <p className={styles.sharedNote}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
-              {profile.prompt_key && profile.prompt_answer ? <div className={styles.profilePrompt}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
+              {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
+              {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
+              {profile.interest_labels ? <div className={`${styles.tags} ${polish.tags}`}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
+              {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
+              {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
               <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewer?.photo_id || null} targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null} />
             </div>
           </section>
