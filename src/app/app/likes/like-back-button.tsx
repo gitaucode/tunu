@@ -1,16 +1,31 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Heart, X } from "lucide-react";
+import MatchCelebration from "../match-celebration";
 import styles from "../social.module.css";
 
 const iconProps = { size: 16, strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 
-export default function LikeBackButton({ userId }: { userId: string }) {
+type Props = {
+  userId: string;
+  displayName: string;
+  viewerPhotoId?: string | null;
+  otherPhotoId?: string | null;
+};
+
+export default function LikeBackButton({ userId, displayName, viewerPhotoId, otherPhotoId }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | null>(null);
+  const [conversationId, setConversationId] = useState<string>();
+  const [matched, setMatched] = useState(false);
   const [error, setError] = useState("");
+
+  const continueAfterMatch = useCallback(() => {
+    setMatched(false);
+    router.refresh();
+  }, [router]);
 
   async function decide(action: "interest" | "pass") {
     if (loading) return;
@@ -21,7 +36,7 @@ export default function LikeBackButton({ userId }: { userId: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetUserId: userId, action }),
     });
-    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean; conversationId?: string };
     setLoading(null);
 
     if (!response.ok) {
@@ -30,7 +45,8 @@ export default function LikeBackButton({ userId }: { userId: string }) {
     }
 
     if (data.matched) {
-      router.push("/app/matches");
+      setConversationId(data.conversationId);
+      setMatched(true);
       return;
     }
     router.refresh();
@@ -38,6 +54,16 @@ export default function LikeBackButton({ userId }: { userId: string }) {
 
   return (
     <div className={styles.decisionWrap}>
+      {matched ? (
+        <MatchCelebration
+          displayName={displayName}
+          conversationId={conversationId}
+          viewerPhotoId={viewerPhotoId}
+          otherPhotoId={otherPhotoId}
+          onContinue={continueAfterMatch}
+          continueLabel="Back to interests"
+        />
+      ) : null}
       <button className={styles.secondary} type="button" onClick={() => decide("pass")} disabled={Boolean(loading)}><X {...iconProps} />{loading === "pass" ? "Passing…" : "Pass"}</button>
       <button className={styles.primary} type="button" onClick={() => decide("interest")} disabled={Boolean(loading)}><Heart {...iconProps} />{loading === "interest" ? "Matching…" : "Interested"}</button>
       {error ? <p className={styles.error}>{error}</p> : null}
