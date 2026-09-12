@@ -35,6 +35,8 @@ export async function POST(request: Request) {
     maxAge?: number;
     maxDistanceKm?: number;
     interests?: string[];
+    promptKey?: string | null;
+    promptAnswer?: string | null;
   };
 
   const displayName = body.displayName?.trim() || "";
@@ -47,6 +49,8 @@ export async function POST(request: Request) {
   const maxAge = Number(body.maxAge ?? 45);
   const maxDistanceKm = Number(body.maxDistanceKm ?? 50);
   const interests = [...new Set((body.interests || []).filter((id) => ALLOWED_INTERESTS.has(id)))];
+  const promptKey = body.promptKey?.trim() || "";
+  const promptAnswer = body.promptAnswer?.trim() || "";
   const hasCoords = Number.isFinite(body.latitude) && Number.isFinite(body.longitude);
   const latitude = hasCoords ? Number(body.latitude) : null;
   const longitude = hasCoords ? Number(body.longitude) : null;
@@ -65,6 +69,9 @@ export async function POST(request: Request) {
   }
   if (bio.length < 20 || bio.length > 500) {
     return NextResponse.json({ error: "Write a short bio between 20 and 500 characters." }, { status: 400 });
+  }
+  if (promptAnswer.length > 280) {
+    return NextResponse.json({ error: "Keep your prompt answer under 280 characters." }, { status: 400 });
   }
   if (minAge < 18 || maxAge < minAge || maxAge > 99) {
     return NextResponse.json({ error: "Check your preferred age range." }, { status: 400 });
@@ -104,10 +111,20 @@ export async function POST(request: Request) {
         updated_at = excluded.updated_at
     `).bind(session.user.id, minAge, maxAge, maxDistanceKm, now),
     env.DB.prepare("DELETE FROM profile_interests WHERE user_id = ?").bind(session.user.id),
+    env.DB.prepare("DELETE FROM profile_prompts WHERE user_id = ? AND prompt_key = 'ideal_first_date'").bind(session.user.id),
     ...interests.map((interestId) =>
       env.DB.prepare("INSERT INTO profile_interests (user_id, interest_id) VALUES (?, ?)").bind(session.user.id, interestId),
     ),
   ];
+
+  if (promptKey === "ideal_first_date" && promptAnswer) {
+    statements.push(
+      env.DB.prepare(`
+        INSERT INTO profile_prompts (id, user_id, prompt_key, answer, position)
+        VALUES (?, ?, 'ideal_first_date', ?, 0)
+      `).bind(crypto.randomUUID(), session.user.id, promptAnswer),
+    );
+  }
 
   await env.DB.batch(statements);
   return NextResponse.json({ ok: true });
