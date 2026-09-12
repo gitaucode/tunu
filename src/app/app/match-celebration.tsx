@@ -44,7 +44,7 @@ export default function MatchCelebration({
 
   return createPortal(
     <div className={styles.backdrop}>
-      <section className={styles.card} role="dialog" aria-modal="true" aria-labelledby="violet-match-title">
+      <section className={styles.card} role="dialog" aria-modal="true" aria-labelledby="tunu-match-title">
         <button type="button" className={styles.close} onClick={onContinue} aria-label="Close match celebration">
           <X size={18} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />
         </button>
@@ -53,7 +53,7 @@ export default function MatchCelebration({
         <div className={styles.sparkTwo}>✳</div>
         <div className={styles.photos} aria-hidden="true">
           <span className={styles.photoLeft}>
-            {viewerPhotoId ? <img src={`/api/photos/${viewerPhotoId}`} alt="" /> : <span>V</span>}
+            {viewerPhotoId ? <img src={`/api/photos/${viewerPhotoId}`} alt="" /> : <span>T</span>}
           </span>
           <span className={styles.heart}><Sparkles size={23} strokeWidth={1.8} absoluteStrokeWidth /></span>
           <span className={styles.photoRight}>
@@ -62,7 +62,7 @@ export default function MatchCelebration({
         </div>
 
         <span className={styles.kicker}>IT&apos;S MUTUAL</span>
-        <h2 id="violet-match-title">You and {displayName}<br />found a spark.</h2>
+        <h2 id="tunu-match-title">You and {displayName}<br />found a spark.</h2>
         <p>You both showed interest. The conversation is yours whenever you&apos;re ready.</p>
 
         <div className={styles.actions}>
