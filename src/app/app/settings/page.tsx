@@ -41,7 +41,7 @@ export default async function SettingsPage() {
     <main className={styles.page}>
       <header className={styles.header}>
         <span className={styles.eyebrow}>SETTINGS</span>
-        <h1>Keep Violet yours.</h1>
+        <h1>Keep TUNU yours.</h1>
         <p>Account details, privacy shortcuts and the controls that should stay out of your dating profile.</p>
       </header>
 
@@ -49,7 +49,7 @@ export default async function SettingsPage() {
         <section className={styles.card}>
           <div className={styles.cardHeading}><span>ACCOUNT</span><h2>Your account</h2></div>
           <div className={styles.rows}>
-            <div><span><strong>Profile</strong><small>{profile?.display_name || session.user.name || "Violet member"}</small></span><Link href="/app/profile">View profile</Link></div>
+            <div><span><strong>Profile</strong><small>{profile?.display_name || session.user.name || "TUNU member"}</small></span><Link href="/app/profile">View profile</Link></div>
             <div><span><strong>Email</strong><small>{session.user.email}</small></span></div>
           </div>
         </section>
@@ -58,7 +58,7 @@ export default async function SettingsPage() {
           <div className={styles.cardHeading}><span>PRIVACY</span><h2>Current visibility</h2></div>
           <div className={styles.rows}>
             <div><span><strong>Appear in Discover</strong><small>{profile?.is_discoverable ? "Your profile can be discovered" : "Your profile is hidden"}</small></span><b>{profile?.is_discoverable ? "On" : "Off"}</b></div>
-            <div><span><strong>Introductions</strong><small>{profile?.allow_introductions ? "One Violet-written intro can arrive before a match" : "Only matches can start conversations"}</small></span><b>{profile?.allow_introductions ? "Open" : "Matches only"}</b></div>
+            <div><span><strong>Introductions</strong><small>{profile?.allow_introductions ? "One TUNU-written intro can arrive before a match" : "Only matches can start conversations"}</small></span><b>{profile?.allow_introductions ? "Open" : "Matches only"}</b></div>
             <div><span><strong>Show distance</strong><small>{profile?.show_distance ? "Approximate distance can be shown" : "Distance is hidden"}</small></span><b>{profile?.show_distance ? "On" : "Off"}</b></div>
             <div><span><strong>Photo visibility</strong><small>{privacyLabel(profile?.visibility || null)}</small></span><Link href="/app/profile#privacy">Change</Link></div>
           </div>
@@ -67,13 +67,13 @@ export default async function SettingsPage() {
 
         <section className={styles.card}>
           <div className={styles.cardHeading}><span>SAFETY</span><h2>Need help?</h2></div>
-          <p className={styles.copy}>Review Violet&apos;s safety guidance, community expectations and reporting information before meeting someone offline.</p>
+          <p className={styles.copy}>Review TUNU&apos;s safety guidance, community expectations and reporting information before meeting someone offline.</p>
           <Link href="/#safety" className={styles.secondaryAction}>Open safety guidance</Link>
         </section>
 
         <section className={`${styles.card} ${styles.accountCard}`}>
           <div className={styles.cardHeading}><span>SESSION</span><h2>Signed in on this device</h2></div>
-          <p className={styles.copy}>Signing out does not hide or delete your Violet profile.</p>
+          <p className={styles.copy}>Signing out does not hide or delete your TUNU profile.</p>
           <SignOutButton />
         </section>
       </div>
