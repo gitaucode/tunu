@@ -27,6 +27,8 @@ export async function POST(request: Request) {
     dateOfBirth?: string;
     city?: string;
     countryCode?: string;
+    latitude?: number | null;
+    longitude?: number | null;
     bio?: string;
     datingIntention?: string;
     minAge?: number;
@@ -45,6 +47,9 @@ export async function POST(request: Request) {
   const maxAge = Number(body.maxAge ?? 45);
   const maxDistanceKm = Number(body.maxDistanceKm ?? 50);
   const interests = [...new Set((body.interests || []).filter((id) => ALLOWED_INTERESTS.has(id)))];
+  const hasCoords = Number.isFinite(body.latitude) && Number.isFinite(body.longitude);
+  const latitude = hasCoords ? Number(body.latitude) : null;
+  const longitude = hasCoords ? Number(body.longitude) : null;
 
   if (displayName.length < 2 || displayName.length > 40) {
     return NextResponse.json({ error: "Choose a display name between 2 and 40 characters." }, { status: 400 });
@@ -54,6 +59,9 @@ export async function POST(request: Request) {
   }
   if (!city || city.length > 80) {
     return NextResponse.json({ error: "Add your city." }, { status: 400 });
+  }
+  if (hasCoords && (latitude! < -90 || latitude! > 90 || longitude! < -180 || longitude! > 180)) {
+    return NextResponse.json({ error: "Location coordinates are invalid." }, { status: 400 });
   }
   if (bio.length < 20 || bio.length > 500) {
     return NextResponse.json({ error: "Write a short bio between 20 and 500 characters." }, { status: 400 });
@@ -73,17 +81,19 @@ export async function POST(request: Request) {
 
   const statements = [
     env.DB.prepare(`
-      INSERT INTO profiles (user_id, display_name, date_of_birth, city, country_code, bio, dating_intention, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO profiles (user_id, display_name, date_of_birth, city, country_code, latitude, longitude, bio, dating_intention, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET
         display_name = excluded.display_name,
         date_of_birth = excluded.date_of_birth,
         city = excluded.city,
         country_code = excluded.country_code,
+        latitude = excluded.latitude,
+        longitude = excluded.longitude,
         bio = excluded.bio,
         dating_intention = excluded.dating_intention,
         updated_at = excluded.updated_at
-    `).bind(session.user.id, displayName, dateOfBirth, city, countryCode, bio, datingIntention, now),
+    `).bind(session.user.id, displayName, dateOfBirth, city, countryCode, latitude, longitude, bio, datingIntention, now),
     env.DB.prepare(`
       INSERT INTO dating_preferences (user_id, min_age, max_age, max_distance_km, updated_at)
       VALUES (?, ?, ?, ?, ?)
