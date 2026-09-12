@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./discover.module.css";
@@ -42,13 +43,16 @@ export default function DiscoverPreferences({ minAge, maxAge, maxDistanceKm, sho
 
   return (
     <>
-      <button type="button" className={styles.filter} onClick={() => setOpen(true)}>Filters</button>
+      <button type="button" className={styles.filter} onClick={() => setOpen(true)} aria-label="Discovery filters">
+        <SlidersHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+        <span>Filters</span>
+      </button>
       {open ? (
         <div className={styles.filterBackdrop} onMouseDown={() => setOpen(false)}>
           <section className={styles.filterPanel} role="dialog" aria-modal="true" aria-label="Discovery filters" onMouseDown={(event) => event.stopPropagation()}>
             <div className={styles.filterHeader}>
               <div><span className={styles.eyebrow}>DISCOVERY</span><h2>Who would you like to meet?</h2></div>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close filters">×</button>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close filters"><X size={19} strokeWidth={1.8} aria-hidden="true" /></button>
             </div>
 
             <div className={styles.filterSection}>
