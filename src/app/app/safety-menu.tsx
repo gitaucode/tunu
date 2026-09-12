@@ -11,11 +11,12 @@ type Props = {
   conversationId?: string | null;
   allowUnmatch?: boolean;
   returnTo?: string;
+  variant?: "default" | "overlay";
 };
 
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 
-export default function SafetyMenu({ targetUserId, displayName, conversationId = null, allowUnmatch = false, returnTo }: Props) {
+export default function SafetyMenu({ targetUserId, displayName, conversationId = null, allowUnmatch = false, returnTo, variant = "default" }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<"block" | "unmatch" | null>(null);
@@ -67,7 +68,7 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
 
   return (
     <div className={styles.wrap}>
-      <button type="button" className={styles.trigger} onClick={() => { setOpen((value) => !value); setConfirmAction(null); setError(""); }} aria-label={`Safety options for ${displayName}`} aria-expanded={open}><Ellipsis size={19} {...iconProps} /></button>
+      <button type="button" className={`${styles.trigger} ${variant === "overlay" ? styles.overlayTrigger : ""}`} onClick={() => { setOpen((value) => !value); setConfirmAction(null); setError(""); }} aria-label={`Safety options for ${displayName}`} aria-expanded={open}><Ellipsis size={19} {...iconProps} /></button>
       {open ? (
         <div className={styles.menu}>
           {confirmAction ? (
