@@ -1,4 +1,4 @@
-# Violet Auth Status
+# TUNU Auth Status
 
 _Last updated: 2026-09-12_
 
@@ -15,29 +15,30 @@ _Last updated: 2026-09-12_
 - [x] Reset-password flow is implemented.
 - [x] Password-reset links expire after 1 hour.
 - [x] Password reset revokes other active sessions.
-- [x] Violet-branded transactional email templates are implemented.
+- [x] TUNU-branded transactional email templates are implemented.
 - [x] Auth remains usable when Resend is not configured. Email verification is only enforced when both Resend settings are present.
 
 ## Pending
 
-- [ ] Create the Violet Resend account.
+- [ ] Create the TUNU Resend account.
 - [ ] Verify the sending domain in Resend.
-- [ ] Choose the production sender address, for example `Violet <auth@yourdomain.com>`.
+- [ ] Configure `jointunu.com` for transactional email sending.
+- [ ] Choose the production sender address, for example `TUNU <auth@jointunu.com>`.
 - [ ] Add the Resend API key to Cloudflare.
-- [ ] Add the Violet sender value to Cloudflare.
+- [ ] Add the TUNU sender value to Cloudflare.
 - [ ] Add the same values to local `.dev.vars` when testing auth email locally.
 - [ ] Run the full auth email QA flow in production or preview.
 
 ## Resend configuration
 
-Violet expects these two environment values:
+TUNU expects these two environment values:
 
 ```text
 RESEND_API_KEY=re_...
-VIOLET_EMAIL_FROM=Violet <auth@yourdomain.com>
+TUNU_EMAIL_FROM=TUNU <auth@jointunu.com>
 ```
 
-The sender domain used by `VIOLET_EMAIL_FROM` must be verified in Resend first.
+The sender domain used by `TUNU_EMAIL_FROM` must be verified in Resend first.
 
 ### Production secrets
 
@@ -52,13 +53,13 @@ Paste the Resend API key when prompted.
 Then run:
 
 ```bash
-npx wrangler secret put VIOLET_EMAIL_FROM
+npx wrangler secret put TUNU_EMAIL_FROM
 ```
 
 Enter the verified sender, for example:
 
 ```text
-Violet <auth@yourdomain.com>
+TUNU <auth@jointunu.com>
 ```
 
 ### Local development
@@ -68,14 +69,14 @@ Copy `.dev.vars.example` to `.dev.vars` and fill in the real values:
 ```text
 BETTER_AUTH_SECRET=your-local-secret
 RESEND_API_KEY=re_...
-VIOLET_EMAIL_FROM=Violet <auth@yourdomain.com>
+TUNU_EMAIL_FROM=TUNU <auth@jointunu.com>
 ```
 
 Do not commit `.dev.vars` or production secrets.
 
 ## Behavior before Resend is configured
 
-Until both `RESEND_API_KEY` and `VIOLET_EMAIL_FROM` exist:
+Until both `RESEND_API_KEY` and `TUNU_EMAIL_FROM` exist:
 
 - signup and login continue to work normally;
 - email verification is not required;
