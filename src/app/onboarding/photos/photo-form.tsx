@@ -4,6 +4,30 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "../onboarding.module.css";
 
+async function createBlurredPreview(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = 360;
+  canvas.height = 480;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height);
+  const width = bitmap.width * scale;
+  const height = bitmap.height * scale;
+  const x = (canvas.width - width) / 2;
+  const y = (canvas.height - height) / 2;
+
+  ctx.filter = "blur(20px)";
+  ctx.drawImage(bitmap, x - 24, y - 24, width + 48, height + 48);
+  ctx.filter = "none";
+  ctx.fillStyle = "rgba(46,32,48,.12)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.68));
+}
+
 export default function PhotoForm() {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -14,8 +38,18 @@ export default function PhotoForm() {
     event.preventDefault();
     setError("");
     const formData = new FormData(event.currentTarget);
+    const photo = formData.get("photo");
 
     setLoading(true);
+    if (photo instanceof File) {
+      try {
+        const preview = await createBlurredPreview(photo);
+        if (preview) formData.append("privatePreview", preview, "private-preview.jpg");
+      } catch {
+        // The server has a safe non-photo fallback if preview generation fails.
+      }
+    }
+
     const response = await fetch("/api/onboarding/photo", {
       method: "POST",
       body: formData,
@@ -55,11 +89,11 @@ export default function PhotoForm() {
           </label>
           <label className={styles.privacyCard}>
             <input type="radio" name="visibility" value="after_match" />
-            <span><strong>After a match</strong><small>Hidden in Discover until you both like each other.</small></span>
+            <span><strong>After a match</strong><small>A blurred preview appears until you both like each other.</small></span>
           </label>
           <label className={styles.privacyCard}>
             <input type="radio" name="visibility" value="approval_required" />
-            <span><strong>Private</strong><small>You choose which matched women can see it.</small></span>
+            <span><strong>Private</strong><small>A blurred preview appears until you approve access.</small></span>
           </label>
         </div>
       </fieldset>
