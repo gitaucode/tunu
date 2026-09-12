@@ -16,6 +16,7 @@
   "dependencies": {
     "@opennextjs/cloudflare": "latest",
     "better-auth": "latest",
+    "lucide-react": "latest",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest",
