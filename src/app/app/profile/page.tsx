@@ -1,10 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { LockKeyhole } from "lucide-react";
+import { Camera, LockKeyhole } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
-import { ArrowUpRightIcon } from "@/components/directional-icons";
 import { AboutEditor, DatingEditor, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
 import LocationControl from "./location-control";
 import PhotoManager from "./photo-manager";
@@ -125,21 +124,42 @@ export default async function ProfilePage() {
       ? "Your photos stay blurred until you approve access."
       : null;
   const firstPrompt = prompts.results[0];
+  const completionChecks = [
+    Boolean(profile.photo_id),
+    Boolean(profile.bio?.trim()),
+    Boolean(profile.city),
+    Boolean(profile.dating_intention),
+    interests.length >= 3,
+    prompts.results.length >= 1,
+    photos.results.length >= 3,
+    hasDistanceLocation,
+  ];
+  const completion = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <span className={styles.eyebrow}>YOUR PROFILE</span>
-          <h1>Unmistakably <span>you.</span></h1>
-          <p>The little things make you, you. Give her something to say hello to.</p>
+      <section className={styles.profileHero}>
+        <div className={styles.heroPhoto}>
+          {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" /> : <span>{profile.display_name.charAt(0)}</span>}
+          <a href="#photos" className={styles.cameraBadge} aria-label="Manage profile photos"><Camera size={15} strokeWidth={1.8} /></a>
         </div>
-      </header>
+        <div className={styles.heroCopy}>
+          <span className={styles.completion}>{completion}% complete</span>
+          <h1>Unmistakably<br />you.</h1>
+          <p>Add a few more details to show off your best self.</p>
+        </div>
+      </section>
 
-      <nav className={styles.sectionNav} aria-label="Profile sections"><a href="#photos">Photos</a><a href="#about">About</a><a href="#interests">Interests</a><a href="#prompts">Prompts</a><a href="#dating">Dating</a><a href="#privacy">Privacy</a><a href="#profile-preview">Preview <ArrowUpRightIcon size={14} /></a></nav>
+      <nav className={styles.sectionNav} aria-label="Profile sections">
+        <a href="#photos">Photos</a>
+        <a href="#about">About</a>
+        <a href="#interests">Interests</a>
+        <a href="#prompts">Prompts</a>
+      </nav>
+
       <div className={styles.workspace}>
         <div className={styles.sections}>
-          <section id="photos" className={styles.sectionCard}>
+          <section id="photos" className={`${styles.sectionCard} ${styles.photosCard}`}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>PHOTOS</span><h2>Your photos</h2></div>
               <span className={styles.count}>{photos.results.length}/6</span>
@@ -183,20 +203,20 @@ export default async function ProfilePage() {
 
           <section id="dating" className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
-              <div><span className={styles.sectionKicker}>DATING</span><h2>What you&apos;re looking for</h2></div>
+              <div><span className={styles.sectionKicker}>DATING PREFERENCES</span><h2>What you&apos;re looking for</h2></div>
               <DatingEditor initialValue={profile.dating_intention || "dating"} />
             </div>
             <div className={styles.intentionCard}>
               <span>✦</span>
-              <div><strong>{formatIntention(profile.dating_intention)}</strong><p>This appears on your profile so expectations are clearer from the start.</p></div>
+              <div><strong>{formatIntention(profile.dating_intention)}</strong><p>{location || "Add your location"}</p></div>
             </div>
           </section>
 
           <section id="privacy" className={styles.sectionCard}>
-            <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div></div>
+            <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY & SAFETY</span><h2>Control your experience</h2></div></div>
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
-              <div><div><strong>Open to introductions</strong><span>Let women send one TUNU-written introduction before matching. No free-text messages are allowed.</span></div><SettingToggle field="allowIntroductions" initialValue={Boolean(profile.allow_introductions)} label="Open to introductions" /></div>
+              <div><div><strong>Open to introductions</strong><span>Let women send one TUNU-written introduction before matching.</span></div><SettingToggle field="allowIntroductions" initialValue={Boolean(profile.allow_introductions)} label="Open to introductions" /></div>
               <div><div><strong>Photo visibility</strong><span>{visibility === "public" ? "Everyone you appear to in Discover can see your photos." : privacyMessage}</span></div><PhotoPrivacyEditor initialValue={visibility} /></div>
               <div><div><strong>Distance matching</strong><span>{hasDistanceLocation ? "Your private location is available for distance filters." : "Add a private device location to use real distance filters."}</span></div><LocationControl hasLocation={hasDistanceLocation} /></div>
               <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile when distance is available.</span></div><SettingToggle field="showDistance" initialValue={Boolean(profile.show_distance)} label="Show distance" /></div>
@@ -211,9 +231,7 @@ export default async function ProfilePage() {
               {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" /> : null}
               {isPrivatePreview ? (
                 <div className={styles.privateOverlay}>
-                  <div className={styles.lockMark}>
-                    <LockKeyhole size={22} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />
-                  </div>
+                  <div className={styles.lockMark}><LockKeyhole size={22} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /></div>
                   <strong>{visibility === "after_match" ? "Photos revealed after mutual interest" : "Photos shared with approval"}</strong>
                   <p>{privacyMessage}</p>
                 </div>
