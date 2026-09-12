@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
+import { ArrowUpRightIcon } from "@/components/directional-icons";
 import { AboutEditor, DatingEditor, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
 import LocationControl from "./location-control";
 import PhotoManager from "./photo-manager";
@@ -132,7 +133,7 @@ export default async function ProfilePage() {
         </div>
       </header>
 
-      <nav className={styles.sectionNav} aria-label="Profile sections"><a href="#photos">Photos</a><a href="#about">About</a><a href="#interests">Interests</a><a href="#prompts">Prompts</a><a href="#dating">Dating</a><a href="#privacy">Privacy</a><a href="#profile-preview">Preview ↗</a></nav>
+      <nav className={styles.sectionNav} aria-label="Profile sections"><a href="#photos">Photos</a><a href="#about">About</a><a href="#interests">Interests</a><a href="#prompts">Prompts</a><a href="#dating">Dating</a><a href="#privacy">Privacy</a><a href="#profile-preview">Preview <ArrowUpRightIcon size={12} /></a></nav>
       <div className={styles.workspace}>
         <div className={styles.sections}>
           <section id="photos" className={styles.sectionCard}>
