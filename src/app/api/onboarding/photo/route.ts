@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { ALLOWED_IMAGE_TYPES, imageMimeMatchesBytes } from "@/lib/image-upload";
+import { rejectCrossSiteMutation } from "@/lib/request-security";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_PREVIEW_SIZE = 2 * 1024 * 1024;
 const MAX_PHOTOS = 6;
 const MIN_PHOTOS = 2;
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_VISIBILITY = new Set(["public", "after_match", "approval_required"]);
 
 export async function POST(request: Request) {
+  const crossSite = rejectCrossSiteMutation(request);
+  if (crossSite) return crossSite;
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -27,8 +31,12 @@ export async function POST(request: Request) {
   }
 
   for (const file of files) {
-    if (!ALLOWED_TYPES.has(file.type)) return NextResponse.json({ error: "Use JPG, PNG or WebP photos." }, { status: 400 });
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) return NextResponse.json({ error: "Use JPG, PNG or WebP photos." }, { status: 400 });
     if (file.size <= 0 || file.size > MAX_FILE_SIZE) return NextResponse.json({ error: "Each profile photo must be under 8 MB." }, { status: 400 });
+    const header = await file.slice(0, 16).arrayBuffer();
+    if (!imageMimeMatchesBytes(file.type, header)) {
+      return NextResponse.json({ error: "One of those files is not a valid JPG, PNG or WebP image." }, { status: 400 });
+    }
   }
 
   const env = await getCloudflareEnv();
@@ -47,23 +55,24 @@ export async function POST(request: Request) {
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];
       const preview = previews[index];
-      const hasValidPreview = preview instanceof File
+      const previewLooksValid = preview instanceof File
         && preview.type === "image/jpeg"
         && preview.size > 0
-        && preview.size <= MAX_PREVIEW_SIZE;
+        && preview.size <= MAX_PREVIEW_SIZE
+        && imageMimeMatchesBytes("image/jpeg", await preview.slice(0, 16).arrayBuffer());
       const photoId = crypto.randomUUID();
       const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
       const originalKey = `profiles/${session.user.id}/${photoId}.${extension}`;
-      const previewKey = hasValidPreview
+      const previewKey = previewLooksValid
         ? `profiles/${session.user.id}/${photoId}-private.jpg`
         : `profiles/${session.user.id}/${photoId}-private.svg`;
       const [bytes, previewBody] = await Promise.all([
         file.arrayBuffer(),
-        hasValidPreview ? preview.arrayBuffer() : Promise.resolve(fallbackPreview),
+        previewLooksValid ? preview.arrayBuffer() : Promise.resolve(fallbackPreview),
       ]);
       await Promise.all([
         env.PROFILE_PHOTOS.put(originalKey, bytes, { httpMetadata: { contentType: file.type } }),
-        env.PROFILE_PHOTOS.put(previewKey, previewBody, { httpMetadata: { contentType: hasValidPreview ? "image/jpeg" : "image/svg+xml" } }),
+        env.PROFILE_PHOTOS.put(previewKey, previewBody, { httpMetadata: { contentType: previewLooksValid ? "image/jpeg" : "image/svg+xml" } }),
       ]);
       uploaded.push({ id: photoId, originalKey, previewKey });
     }
