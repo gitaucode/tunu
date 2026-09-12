@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, MessageCircle, Sparkles, X } from "lucide-react";
 import {
@@ -21,6 +21,12 @@ type Props = {
   targetPhotoId?: string | null;
 };
 
+type SwipeRequest = {
+  targetUserId: string;
+  action: "interest" | "pass";
+  duration?: number;
+};
+
 export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, viewerPhotoId, targetPhotoId }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | "intro" | null>(null);
@@ -35,7 +41,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     router.refresh();
   }, [router]);
 
-  async function act(action: "interest" | "pass" | "intro", templateKey?: IntroductionTemplateKey) {
+  const act = useCallback(async (action: "interest" | "pass" | "intro", templateKey?: IntroductionTemplateKey, refreshDelay = 0) => {
     if (loading) return;
     setLoading(action);
     setError("");
@@ -49,18 +55,34 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
     if (!response.ok) {
       setError(data.error || "That action could not be completed.");
+      window.dispatchEvent(new CustomEvent("tunu:swipe-reset", { detail: { targetUserId } }));
       return;
     }
 
     if (data.matched) {
-      setConversationId(data.conversationId);
-      setMatched(true);
-      setIntroOpen(false);
+      const showMatch = () => {
+        setConversationId(data.conversationId);
+        setMatched(true);
+        setIntroOpen(false);
+      };
+      if (refreshDelay > 0) window.setTimeout(showMatch, refreshDelay);
+      else showMatch();
       return;
     }
 
-    router.refresh();
-  }
+    if (refreshDelay > 0) window.setTimeout(() => router.refresh(), refreshDelay);
+    else router.refresh();
+  }, [loading, router, targetUserId]);
+
+  useEffect(() => {
+    function handleSwipe(event: Event) {
+      const detail = (event as CustomEvent<SwipeRequest>).detail;
+      if (!detail || detail.targetUserId !== targetUserId) return;
+      void act(detail.action, undefined, Math.max(180, detail.duration || 300));
+    }
+    window.addEventListener("tunu:swipe-action", handleSwipe);
+    return () => window.removeEventListener("tunu:swipe-action", handleSwipe);
+  }, [act, targetUserId]);
 
   return (
     <div className={styles.area}>
