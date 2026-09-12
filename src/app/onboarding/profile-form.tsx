@@ -24,9 +24,33 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationStatus, setLocationStatus] = useState("");
 
   function toggleInterest(id: string) {
-    setSelectedInterests((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+    setSelectedInterests((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 8 ? [...current, id] : current);
+  }
+
+  function useDeviceLocation() {
+    if (!navigator.geolocation) {
+      setLocationStatus("Location sharing is not available in this browser.");
+      return;
+    }
+    setLocating(true);
+    setLocationStatus("");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        setLocationStatus("Location added for distance matching. Your exact coordinates are never shown on your profile.");
+        setLocating(false);
+      },
+      () => {
+        setLocationStatus("Location was not shared. You can continue using your city only.");
+        setLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
   }
 
   function validateStep(form: HTMLFormElement, stepIndex: number) {
@@ -67,6 +91,8 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
         dateOfBirth: form.get("dateOfBirth"),
         city: form.get("city"),
         countryCode: form.get("countryCode"),
+        latitude: coords?.latitude ?? null,
+        longitude: coords?.longitude ?? null,
         bio: form.get("bio"),
         datingIntention: form.get("datingIntention"),
         minAge: Number(form.get("minAge")),
@@ -124,13 +150,20 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
             </select>
           </label>
         </div>
+
+        <div className={styles.locationAssist}>
+          <div><strong>Use distance matching</strong><p>Optional. Violet stores coordinates privately so distance filters can work. Other members only see your city or approximate distance.</p></div>
+          <button type="button" onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : coords ? "Location added" : "Use my location"}</button>
+        </div>
+        {locationStatus ? <p className={coords ? styles.locationSuccess : styles.locationNote}>{locationStatus}</p> : null}
+
         <label>
           Discovery distance
           <select name="maxDistanceKm" defaultValue="50">
             <option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="250">Within 250 km</option><option value="500">Within 500 km</option>
           </select>
         </label>
-        <p className={styles.notice}>Other members see your city, not your exact location.</p>
+        <p className={styles.notice}>If you skip device location, Violet can still use your city and other preferences.</p>
       </section>
 
       <section data-step="2" hidden={step !== 2}>
@@ -161,7 +194,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
           <textarea name="bio" rows={4} minLength={20} maxLength={500} placeholder="What would you want another woman to know before saying hello?" required />
         </label>
         <fieldset className={styles.fieldset}>
-          <legend>Your interests <span>Choose at least 3</span></legend>
+          <legend>Your interests <span>Choose 3 to 8</span></legend>
           <div className={styles.chips}>
             {INTERESTS.map(([id, label]) => {
               const active = selectedInterests.includes(id);
