@@ -33,14 +33,21 @@ export default function SignUpPage() {
       password,
       callbackURL: "/onboarding",
     });
-    setLoading(false);
 
     if (result.error) {
+      setLoading(false);
       setError(result.error.message || "We could not create your account.");
       return;
     }
 
-    router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+    const session = await authClient.getSession();
+    setLoading(false);
+
+    if (session.data) {
+      router.push("/onboarding");
+    } else {
+      router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+    }
     router.refresh();
   }
 
