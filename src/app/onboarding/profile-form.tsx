@@ -134,7 +134,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
             <input name="dateOfBirth" type="date" required />
           </label>
         </div>
-        <p className={styles.notice}>Violet is for adults 18 and over. Your full date of birth is never shown on your profile.</p>
+        <p className={styles.notice}>TUNU is for adults 18 and over. Your full date of birth is never shown on your profile.</p>
       </section>
 
       <section data-step="1" hidden={step !== 1}>
@@ -152,7 +152,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
         </div>
 
         <div className={styles.locationAssist}>
-          <div><strong>Use distance matching</strong><p>Optional. Violet stores coordinates privately so distance filters can work. Other members only see your city or approximate distance.</p></div>
+          <div><strong>Use distance matching</strong><p>Optional. TUNU stores coordinates privately so distance filters can work. Other members only see your city or approximate distance.</p></div>
           <button type="button" onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : coords ? "Location added" : "Use my location"}</button>
         </div>
         {locationStatus ? <p className={coords ? styles.locationSuccess : styles.locationNote}>{locationStatus}</p> : null}
@@ -163,7 +163,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
             <option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="250">Within 250 km</option><option value="500">Within 500 km</option>
           </select>
         </label>
-        <p className={styles.notice}>If you skip device location, Violet can still use your city and other preferences.</p>
+        <p className={styles.notice}>If you skip device location, TUNU can still use your city and other preferences.</p>
       </section>
 
       <section data-step="2" hidden={step !== 2}>
