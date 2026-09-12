@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import styles from "./messages.module.css";
 
@@ -15,13 +16,16 @@ type Conversation = {
 
 export default function ConversationList({ conversations, activeId }: { conversations: Conversation[]; activeId?: string }) {
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const unreadTotal = conversations.reduce((sum, item) => sum + item.unread_count, 0);
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return conversations;
-    return conversations.filter((item) =>
-      item.display_name.toLowerCase().includes(term) || (item.last_message || "").toLowerCase().includes(term),
-    );
-  }, [conversations, query]);
+    return conversations.filter((item) => {
+      if (filter === "unread" && item.unread_count < 1) return false;
+      if (!term) return true;
+      return item.display_name.toLowerCase().includes(term) || (item.last_message || "").toLowerCase().includes(term);
+    });
+  }, [conversations, query, filter]);
 
   return (
     <aside className={styles.conversationPane}>
@@ -30,9 +34,13 @@ export default function ConversationList({ conversations, activeId }: { conversa
         <span>{conversations.length} conversation{conversations.length === 1 ? "" : "s"}</span>
       </div>
       <label className={styles.searchBox}>
-        <span aria-hidden="true">⌕</span>
+        <Search size={17} strokeWidth={1.8} aria-hidden="true" />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search conversations" aria-label="Search conversations" />
       </label>
+      <div className={styles.messageFilters} aria-label="Message filters">
+        <button type="button" className={filter === "all" ? styles.messageFilterActive : styles.messageFilter} onClick={() => setFilter("all")}>All</button>
+        <button type="button" className={filter === "unread" ? styles.messageFilterActive : styles.messageFilter} onClick={() => setFilter("unread")}>Unread{unreadTotal ? <b>{unreadTotal > 9 ? "9+" : unreadTotal}</b> : null}</button>
+      </div>
       <div className={styles.conversationList}>
         {filtered.length ? filtered.map((conversation) => (
           <Link
@@ -56,7 +64,7 @@ export default function ConversationList({ conversations, activeId }: { conversa
               </div>
             </div>
           </Link>
-        )) : <p className={styles.noSearchResults}>No conversations match “{query}”.</p>}
+        )) : <p className={styles.noSearchResults}>{query ? `No conversations match “${query}”.` : "No unread conversations."}</p>}
       </div>
     </aside>
   );
