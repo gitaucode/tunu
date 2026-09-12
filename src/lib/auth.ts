@@ -5,9 +5,6 @@ import { sendTunuEmail } from "@/lib/email";
 
 type RuntimeContext = {
   env: CloudflareEnv;
-  ctx?: {
-    waitUntil?: (promise: Promise<unknown>) => void;
-  };
 };
 
 export async function getAuth() {
@@ -16,14 +13,6 @@ export async function getAuth() {
   const resendApiKey = env.RESEND_API_KEY?.trim();
   const tunuEmailFrom = env.TUNU_EMAIL_FROM?.trim();
   const emailDeliveryEnabled = Boolean(resendApiKey && tunuEmailFrom);
-
-  function deliverEmail(promise: Promise<void>) {
-    const task = promise.catch((error) => {
-      console.error("TUNU auth email failed", error);
-    });
-    if (runtime.ctx?.waitUntil) runtime.ctx.waitUntil(task);
-    else void task;
-  }
 
   return betterAuth({
     appName: "TUNU",
@@ -35,7 +24,7 @@ export async function getAuth() {
       autoSignInAfterVerification: true,
       expiresIn: 60 * 60,
       sendVerificationEmail: async ({ user, url }) => {
-        deliverEmail(sendTunuEmail({
+        await sendTunuEmail({
           apiKey: resendApiKey!,
           from: tunuEmailFrom!,
           to: user.email,
@@ -45,7 +34,7 @@ export async function getAuth() {
           body: "Confirm this email address to finish creating your TUNU account. This verification link expires in one hour.",
           actionLabel: "Verify email",
           actionUrl: url,
-        }));
+        });
       },
     } : undefined,
     emailAndPassword: {
@@ -58,7 +47,7 @@ export async function getAuth() {
       revokeSessionsOnPasswordReset: true,
       ...(emailDeliveryEnabled ? {
         sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-          deliverEmail(sendTunuEmail({
+          await sendTunuEmail({
             apiKey: resendApiKey!,
             from: tunuEmailFrom!,
             to: user.email,
@@ -68,7 +57,7 @@ export async function getAuth() {
             body: "We received a request to reset your TUNU password. Use the secure link below within one hour. Resetting your password signs out your other sessions.",
             actionLabel: "Choose a new password",
             actionUrl: url,
-          }));
+          });
         },
       } : {}),
     },
