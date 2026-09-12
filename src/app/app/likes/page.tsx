@@ -172,7 +172,7 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
                   <div className={styles.personIdentity}>
                     <div>
                       <Link href={profileHref} className={styles.personNameLink}><h2>{person.display_name}, {getAge(person.date_of_birth)}</h2></Link>
-                      <p className={styles.location}>{person.city || "Violet member"}</p>
+                      <p className={styles.location}>{person.city || "TUNU member"}</p>
                     </div>
                     <SafetyMenu targetUserId={person.user_id} displayName={person.display_name} />
                   </div>
