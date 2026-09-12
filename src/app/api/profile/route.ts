@@ -19,12 +19,16 @@ export async function PATCH(request: Request) {
     datingIntention?: string;
     interests?: string[];
     photoVisibility?: string;
+    isDiscoverable?: boolean;
+    showDistance?: boolean;
   };
 
   const bio = String(body.bio || "").trim();
   const datingIntention = String(body.datingIntention || "").trim();
   const photoVisibility = String(body.photoVisibility || "public");
   const interests = [...new Set((body.interests || []).filter((id) => ALLOWED_INTERESTS.has(id)))];
+  const isDiscoverable = body.isDiscoverable !== false;
+  const showDistance = body.showDistance !== false;
 
   if (bio.length < 20 || bio.length > 500) {
     return NextResponse.json({ error: "Write a bio between 20 and 500 characters." }, { status: 400 });
@@ -44,9 +48,9 @@ export async function PATCH(request: Request) {
   const statements = [
     env.DB.prepare(`
       UPDATE profiles
-      SET bio = ?, dating_intention = ?, updated_at = ?
+      SET bio = ?, dating_intention = ?, is_discoverable = ?, show_distance = ?, updated_at = ?
       WHERE user_id = ?
-    `).bind(bio, datingIntention, now, session.user.id),
+    `).bind(bio, datingIntention, isDiscoverable ? 1 : 0, showDistance ? 1 : 0, now, session.user.id),
     env.DB.prepare("DELETE FROM profile_interests WHERE user_id = ?").bind(session.user.id),
     ...interests.map((interestId) =>
       env.DB.prepare("INSERT INTO profile_interests (user_id, interest_id) VALUES (?, ?)")
