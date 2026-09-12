@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import DiscoverActions from "./discover-actions";
 import DiscoverPreferences from "./discover-preferences";
 import styles from "./discover.module.css";
@@ -62,6 +63,8 @@ type Candidate = {
   visibility: "public" | "after_match" | "approval_required" | null;
   interest_labels: string | null;
   interest_ids: string | null;
+  prompt_key: string | null;
+  prompt_answer: string | null;
 };
 
 export default async function DiscoverPage() {
@@ -105,7 +108,21 @@ export default async function DiscoverPage() {
           SELECT GROUP_CONCAT(pi.interest_id, '||')
           FROM profile_interests pi
           WHERE pi.user_id = p.user_id
-        ) AS interest_ids
+        ) AS interest_ids,
+        (
+          SELECT pr.prompt_key
+          FROM profile_prompts pr
+          WHERE pr.user_id = p.user_id
+          ORDER BY pr.position ASC
+          LIMIT 1
+        ) AS prompt_key,
+        (
+          SELECT pr.answer
+          FROM profile_prompts pr
+          WHERE pr.user_id = p.user_id
+          ORDER BY pr.position ASC
+          LIMIT 1
+        ) AS prompt_answer
       FROM profiles p
       JOIN users u ON u.id = p.user_id
       LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
@@ -221,6 +238,12 @@ export default async function DiscoverPage() {
               {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
               {profile.interest_labels ? <div className={styles.tags}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
               {profile.sharedInterests > 0 ? <p className={styles.sharedNote}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
+              {profile.prompt_key && profile.prompt_answer ? (
+                <div className={styles.profilePrompt}>
+                  <small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small>
+                  <p>{profile.prompt_answer}</p>
+                </div>
+              ) : null}
               {profile.dating_intention ? <div className={styles.prompt}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
               <DiscoverActions targetUserId={profile.user_id} />
             </div>
