@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
-import { AboutEditor, DatingEditor, InterestsEditor, SettingToggle } from "./profile-controls";
+import { AboutEditor, DatingEditor, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
 import LocationControl from "./location-control";
 import PhotoManager from "./photo-manager";
 import PromptsEditor from "./prompts-editor";
@@ -26,12 +26,6 @@ function formatIntention(value: string | null) {
     friendship: "Friendship first",
   };
   return value ? labels[value] || value.replaceAll("_", " ") : "Not specified";
-}
-
-function privacyLabel(value: string) {
-  if (value === "after_match") return "After a match";
-  if (value === "approval_required") return "Private until approved";
-  return "Public";
 }
 
 function countryName(code: string | null) {
@@ -122,9 +116,9 @@ export default async function ProfilePage() {
   const hasDistanceLocation = profile.latitude != null && profile.longitude != null;
   const isPrivatePreview = visibility !== "public";
   const privacyMessage = visibility === "after_match"
-    ? "Your main photo stays blurred until you both like each other."
+    ? "Your photos stay blurred until you both like each other."
     : visibility === "approval_required"
-      ? "Your main photo stays blurred until you approve access."
+      ? "Your photos stay blurred until you approve access."
       : null;
   const firstPrompt = prompts.results[0];
 
@@ -198,9 +192,9 @@ export default async function ProfilePage() {
             <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div></div>
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
+              <div><div><strong>Photo visibility</strong><span>{visibility === "public" ? "Everyone you appear to in Discover can see your photos." : privacyMessage}</span></div><PhotoPrivacyEditor initialValue={visibility} /></div>
               <div><div><strong>Distance matching</strong><span>{hasDistanceLocation ? "Your private location is available for distance filters." : "Add a private device location to use real distance filters."}</span></div><LocationControl hasLocation={hasDistanceLocation} /></div>
               <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile when distance is available.</span></div><SettingToggle field="showDistance" initialValue={Boolean(profile.show_distance)} label="Show distance" /></div>
-              <div><div><strong>Main photo</strong><span>{privacyMessage || "Visible normally in Discover."}</span></div><b className={styles.neutral}>{privacyLabel(visibility)}</b></div>
             </div>
           </section>
         </div>
@@ -213,7 +207,7 @@ export default async function ProfilePage() {
               {isPrivatePreview ? (
                 <div className={styles.privateOverlay}>
                   <div className={styles.lockMark}>⌁</div>
-                  <strong>{visibility === "after_match" ? "Photo revealed after a match" : "Photo shared with approval"}</strong>
+                  <strong>{visibility === "after_match" ? "Photos revealed after a match" : "Photos shared with approval"}</strong>
                   <p>{privacyMessage}</p>
                 </div>
               ) : null}
