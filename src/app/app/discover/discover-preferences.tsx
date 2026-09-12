@@ -69,7 +69,7 @@ export default function DiscoverPreferences({ minAge, maxAge, maxDistanceKm, sho
                 <option value={250}>250 km</option>
                 <option value={500}>500 km</option>
               </select>
-              {!hasPreciseLocation ? <p className={styles.filterHint}>Distance is applied once you choose to share an approximate device location. Until then Violet still uses your age and privacy preferences.</p> : null}
+              {!hasPreciseLocation ? <p className={styles.filterHint}>Distance is applied once you choose to share an approximate device location. Until then TUNU still uses your age and privacy preferences.</p> : null}
             </div>
 
             <label className={styles.filterToggle}>
