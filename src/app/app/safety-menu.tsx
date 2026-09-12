@@ -1,0 +1,125 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import styles from "./safety-menu.module.css";
+
+type Props = {
+  targetUserId: string;
+  displayName: string;
+  conversationId?: string | null;
+  allowUnmatch?: boolean;
+  returnTo?: string;
+};
+
+export default function SafetyMenu({ targetUserId, displayName, conversationId = null, allowUnmatch = false, returnTo }: Props) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<"block" | "unmatch" | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [category, setCategory] = useState("safety_concern");
+  const [details, setDetails] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [reported, setReported] = useState(false);
+
+  async function action(actionName: "block" | "unmatch") {
+    if (loading) return;
+    setLoading(true);
+    setError("");
+    const response = await fetch("/api/safety", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetUserId, action: actionName, conversationId }),
+    });
+    const data = await response.json().catch(() => ({}));
+    setLoading(false);
+    if (!response.ok) {
+      setError(data.error || "That action could not be completed.");
+      return;
+    }
+    setOpen(false);
+    setConfirmAction(null);
+    if (returnTo) router.push(returnTo);
+    else router.refresh();
+  }
+
+  async function report() {
+    if (loading) return;
+    setLoading(true);
+    setError("");
+    const response = await fetch("/api/safety", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetUserId, action: "report", category, details, conversationId }),
+    });
+    const data = await response.json().catch(() => ({}));
+    setLoading(false);
+    if (!response.ok) {
+      setError(data.error || "Your report could not be sent.");
+      return;
+    }
+    setReported(true);
+  }
+
+  return (
+    <div className={styles.wrap}>
+      <button type="button" className={styles.trigger} onClick={() => { setOpen((value) => !value); setConfirmAction(null); setError(""); }} aria-label={`Safety options for ${displayName}`} aria-expanded={open}>•••</button>
+      {open ? (
+        <div className={styles.menu}>
+          {confirmAction ? (
+            <div className={styles.confirm}>
+              <strong>{confirmAction === "block" ? `Block ${displayName}?` : `Unmatch with ${displayName}?`}</strong>
+              <p>{confirmAction === "block" ? "You will stop seeing each other on Violet. Any active match ends immediately." : "Your match and conversation access will end. This cannot be undone from here."}</p>
+              {error ? <span className={styles.error}>{error}</span> : null}
+              <div>
+                <button type="button" className={styles.cancel} onClick={() => setConfirmAction(null)}>Cancel</button>
+                <button type="button" className={styles.danger} onClick={() => action(confirmAction)} disabled={loading}>{loading ? "Working…" : confirmAction === "block" ? "Block" : "Unmatch"}</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {allowUnmatch ? <button type="button" onClick={() => setConfirmAction("unmatch")}><span>Unmatch</span><small>End this match</small></button> : null}
+              <button type="button" onClick={() => { setReportOpen(true); setOpen(false); setReported(false); setError(""); }}><span>Report</span><small>Tell Violet about a concern</small></button>
+              <button type="button" className={styles.blockItem} onClick={() => setConfirmAction("block")}><span>Block</span><small>Stop seeing each other</small></button>
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {reportOpen ? (
+        <div className={styles.backdrop} onMouseDown={() => setReportOpen(false)}>
+          <section className={styles.dialog} role="dialog" aria-modal="true" aria-label={`Report ${displayName}`} onMouseDown={(event) => event.stopPropagation()}>
+            {reported ? (
+              <div className={styles.reported}>
+                <span>✓</span>
+                <h2>Report sent.</h2>
+                <p>Thank you. The report is now available for Violet&apos;s safety review.</p>
+                <button type="button" onClick={() => setReportOpen(false)}>Close</button>
+              </div>
+            ) : (
+              <>
+                <header><div><span>SAFETY</span><h2>Report {displayName}</h2></div><button type="button" onClick={() => setReportOpen(false)} aria-label="Close">×</button></header>
+                <label>What&apos;s the concern?
+                  <select value={category} onChange={(event) => setCategory(event.target.value)}>
+                    <option value="safety_concern">Safety concern</option>
+                    <option value="harassment">Harassment</option>
+                    <option value="fake_profile">Fake or misleading profile</option>
+                    <option value="spam">Spam or solicitation</option>
+                    <option value="inappropriate_content">Inappropriate content</option>
+                    <option value="other">Something else</option>
+                  </select>
+                </label>
+                <label>Anything else we should know? <small>Optional</small>
+                  <textarea value={details} onChange={(event) => setDetails(event.target.value)} maxLength={1000} rows={4} placeholder="Add useful context without sharing information you don't need to." />
+                </label>
+                {error ? <p className={styles.error}>{error}</p> : null}
+                <footer><button type="button" className={styles.cancel} onClick={() => setReportOpen(false)}>Cancel</button><button type="button" className={styles.submit} onClick={report} disabled={loading}>{loading ? "Sending…" : "Send report"}</button></footer>
+              </>
+            )}
+          </section>
+        </div>
+      ) : null}
+    </div>
+  );
+}
