@@ -53,6 +53,7 @@ export async function getAuth() {
       minPasswordLength: 8,
       maxPasswordLength: 128,
       requireEmailVerification: emailDeliveryEnabled,
+      autoSignIn: !emailDeliveryEnabled,
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
       ...(emailDeliveryEnabled ? {
