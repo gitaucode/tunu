@@ -130,7 +130,7 @@ export default async function MatchesPage() {
         <section className={styles.empty}>
           <span>✳</span>
           <h2>No matches yet.</h2>
-          <p>When you and another woman like each other, the match will appear here.</p>
+          <p>When you and another woman show interest in each other, the match will appear here.</p>
           <Link href="/app/discover" className={styles.emptyAction}>Go to Discover</Link>
         </section>
       )}
