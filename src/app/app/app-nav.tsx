@@ -82,7 +82,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
         {nav.map((item) => {
           const active = pathname.startsWith(item.href);
           return (
-            <Link prefetch={false} aria-current={active ? "page" : undefined} key={item.href} href={item.href} className={active ? styles.navLinkActive : styles.navLink}>
+            <Link aria-current={active ? "page" : undefined} key={item.href} href={item.href} className={active ? styles.navLinkActive : styles.navLink}>
               <span className={styles.navIcon}><Icon name={item.icon} /></span>
               <span className={styles.navText}>{item.label}</span>
               {item.badge ? <span className={styles.navBadge}>{item.badge > 99 ? "99+" : item.badge}</span> : null}
