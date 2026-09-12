@@ -1,23 +1,20 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import SafetyMenu from "../safety-menu";
 import PhotoAccessButton from "./photo-access-button";
-import styles from "../social.module.css";
+import styles from "./matches.module.css";
 
-function getAge(dateOfBirth: string) {
-  const today = new Date();
-  const birth = new Date(`${dateOfBirth}T00:00:00`);
-  let age = today.getFullYear() - birth.getFullYear();
-  const month = today.getMonth() - birth.getMonth();
-  if (month < 0 || (month === 0 && today.getDate() < birth.getDate())) age -= 1;
-  return age;
-}
-
-function matchDate(timestamp: number) {
-  return new Date(timestamp * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+function relativeTime(timestamp: number | null) {
+  if (!timestamp) return "New";
+  const seconds = Math.max(0, Math.floor(Date.now() / 1000) - timestamp);
+  if (seconds < 3600) return `${Math.max(1, Math.floor(seconds / 60))}m`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d`;
+  return new Date(timestamp * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 export default async function MatchesPage() {
@@ -36,18 +33,23 @@ export default async function MatchesPage() {
         c.id AS conversation_id,
         p.user_id,
         p.display_name,
-        p.date_of_birth,
-        p.city,
-        p.bio,
         pp.id AS photo_id,
         m.created_at,
         CASE WHEN pa.viewer_user_id IS NOT NULL THEN 1 ELSE 0 END AS has_photo_access,
         (
-          SELECT GROUP_CONCAT(i.label, '||')
-          FROM profile_interests pi
-          JOIN interests i ON i.id = pi.interest_id
-          WHERE pi.user_id = p.user_id
-        ) AS interest_labels
+          SELECT msg.body
+          FROM messages msg
+          WHERE msg.conversation_id = c.id AND msg.deleted_at IS NULL
+          ORDER BY msg.created_at DESC
+          LIMIT 1
+        ) AS last_message,
+        (
+          SELECT msg.created_at
+          FROM messages msg
+          WHERE msg.conversation_id = c.id AND msg.deleted_at IS NULL
+          ORDER BY msg.created_at DESC
+          LIMIT 1
+        ) AS last_message_at
       FROM matches m
       JOIN profiles p ON p.user_id = CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END
       JOIN users u ON u.id = p.user_id
@@ -62,77 +64,74 @@ export default async function MatchesPage() {
           WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
              OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
         )
-      ORDER BY m.created_at DESC
+      ORDER BY COALESCE(c.last_message_at, m.created_at) DESC
     `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<{
       match_id: string;
       conversation_id: string | null;
       user_id: string;
       display_name: string;
-      date_of_birth: string;
-      city: string | null;
-      bio: string;
       photo_id: string | null;
       created_at: number;
       has_photo_access: number;
-      interest_labels: string | null;
+      last_message: string | null;
+      last_message_at: number | null;
     }>(),
   ]);
 
   const hasApprovalPhotos = Number(privatePhotoCount?.count || 0) > 0;
+  const stories = matches.results.slice(0, 8);
 
   return (
     <main className={styles.page}>
-      <header className={styles.headerRow}>
-        <div>
-          <span className={styles.eyebrow}>MATCHES</span>
-          <h1>You both said yes.</h1>
-          <p>Start a conversation when it feels right.</p>
+      <header className={styles.header}>
+        <div className={styles.titleLine}>
+          <h1>Matches</h1>
+          {matches.results.length ? <span>{matches.results.length}</span> : null}
         </div>
-        {matches.results.length ? <span className={styles.pageCount}>{matches.results.length} match{matches.results.length === 1 ? "" : "es"}</span> : null}
+        <p>It&apos;s a match! Start a conversation.</p>
       </header>
 
       {matches.results.length ? (
-        <section className={styles.peopleGrid}>
-          {matches.results.map((match) => {
-            const interests = match.interest_labels ? match.interest_labels.split("||").slice(0, 3) : [];
-            const profileHref = `/app/member/${encodeURIComponent(match.user_id)}?from=matches`;
-            return (
-              <article className={styles.personCard} key={match.match_id}>
-                <Link className={styles.personPhoto} href={profileHref} aria-label={`View ${match.display_name}'s profile`}>
-                  {match.photo_id ? <img src={`/api/photos/${match.photo_id}`} alt={`${match.display_name}'s profile`} /> : <span>{match.display_name.charAt(0)}</span>}
-                  <span className={styles.matchBadge}>Matched {matchDate(match.created_at)}</span>
-                </Link>
-                <div className={styles.personBody}>
-                  <div className={styles.personIdentity}>
-                    <div>
-                      <Link href={profileHref} className={styles.personNameLink}><h2>{match.display_name}, {getAge(match.date_of_birth)}</h2></Link>
-                      <p className={styles.location}>{match.city || "TUNU member"}</p>
-                    </div>
-                    <SafetyMenu
-                      targetUserId={match.user_id}
-                      displayName={match.display_name}
-                      conversationId={match.conversation_id}
-                      allowUnmatch
-                      returnTo="/app/matches"
-                    />
+        <>
+          <section className={styles.storyStrip} aria-label="Recent matches">
+            <Link href="/app/discover" className={styles.newMatch} aria-label="Find someone new"><span>+</span><small>Discover</small></Link>
+            {stories.map((match) => (
+              <Link key={match.match_id} href={`/app/member/${encodeURIComponent(match.user_id)}?from=matches`} className={styles.story}>
+                <span className={styles.storyPhoto}>{match.photo_id ? <img src={`/api/photos/${match.photo_id}`} alt="" /> : match.display_name.charAt(0)}</span>
+                <small>{match.display_name}</small>
+              </Link>
+            ))}
+          </section>
+
+          <section className={styles.list} aria-label="Your matches">
+            {matches.results.map((match) => {
+              const destination = match.conversation_id ? `/app/messages?conversation=${match.conversation_id}` : `/app/member/${encodeURIComponent(match.user_id)}?from=matches`;
+              return (
+                <article className={styles.row} key={match.match_id}>
+                  <Link className={styles.rowMain} href={destination}>
+                    <span className={styles.avatar}>{match.photo_id ? <img src={`/api/photos/${match.photo_id}`} alt="" /> : match.display_name.charAt(0)}</span>
+                    <span className={styles.copy}>
+                      <span className={styles.name}>{match.display_name}</span>
+                      <span className={styles.preview}>{match.last_message || "You matched. Say hello."}</span>
+                    </span>
+                    <span className={styles.meta}>{relativeTime(match.last_message_at || match.created_at)}</span>
+                    <ChevronRight className={styles.chevron} size={16} strokeWidth={1.7} aria-hidden="true" />
+                  </Link>
+                  <div className={styles.rowTools}>
+                    <SafetyMenu targetUserId={match.user_id} displayName={match.display_name} conversationId={match.conversation_id} allowUnmatch returnTo="/app/matches" />
+                    {hasApprovalPhotos ? <PhotoAccessButton userId={match.user_id} initialAllowed={Boolean(match.has_photo_access)} /> : null}
                   </div>
-                  {match.bio ? <p className={styles.excerpt}>{match.bio}</p> : null}
-                  {interests.length ? <div className={styles.socialTags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div> : null}
-                  {hasApprovalPhotos ? <PhotoAccessButton userId={match.user_id} initialAllowed={Boolean(match.has_photo_access)} /> : null}
-                  <div className={styles.cardActions}>
-                    <Link className={styles.primary} href={match.conversation_id ? `/app/messages?conversation=${match.conversation_id}` : "/app/messages"}>Message</Link>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </section>
+                </article>
+              );
+            })}
+          </section>
+        </>
       ) : (
         <section className={styles.empty}>
           <span>✳</span>
           <h2>No matches yet.</h2>
           <p>When you and another woman show interest in each other, the match will appear here.</p>
-          <Link href="/app/discover" className={styles.emptyAction}>Go to Discover</Link>
+          <Link href="/app/discover">Go to Discover</Link>
         </section>
       )}
     </main>
