@@ -89,10 +89,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
   return (
     <main className={styles.page}>
       <header className={styles.pageHeader}>
-        <div>
-          <span className={styles.eyebrow}>MESSAGES</span>
-          <h1>Good things start <span>with hello.</span></h1>
-        </div>
+        <h1>Messages</h1>
         {conversations.length ? <span className={styles.count}>{conversations.length}</span> : null}
       </header>
 
@@ -143,7 +140,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
         <section className={styles.emptyState}>
           <div className={styles.emptyIcon}>✳</div>
           <div>
-            <span className={styles.eyebrow}>NO CONVERSATIONS YET</span>
             <h2>When you match, this is where the good part starts.</h2>
             <p>Your conversations will stay here so you can pick up where you left off.</p>
             <div className={styles.emptyActions}>
