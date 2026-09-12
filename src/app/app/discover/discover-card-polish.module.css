@@ -1,5 +1,9 @@
+ .pageClip{overflow-x:clip}.stackViewport{position:relative}.stack{position:relative}.frontCard{position:relative;z-index:2}.backCard{position:absolute;z-index:1;inset:0;pointer-events:none;transform:translateY(7px) scale(.985);transform-origin:center bottom;filter:saturate(.96);opacity:.98}
 @media(max-width:760px){
   .layout{max-width:470px;margin:0 auto}
+  .stackViewport{overflow:visible}
+  .stack{isolation:isolate}
+  .backCard{transform:translateY(8px) scale(.985)}
   .card{position:relative;display:block}
   .photo{height:calc(100dvh - 200px);min-height:610px;max-height:820px;aspect-ratio:auto;border-radius:30px;box-shadow:0 18px 42px rgba(45,28,48,.18)}
   .photo::after{height:62%;background:linear-gradient(to top,rgba(27,16,31,.98) 0%,rgba(29,17,33,.86) 26%,rgba(31,18,34,.60) 48%,rgba(31,18,34,.18) 70%,transparent 100%)}
