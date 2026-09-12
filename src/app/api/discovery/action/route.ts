@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
+import { rejectCrossSiteMutation } from "@/lib/request-security";
 
 const INTRO_KEYS = new Set<string>(INTRODUCTION_TEMPLATE_KEYS);
 
 type DiscoveryAction = "interest" | "like" | "pass" | "intro";
 
 export async function POST(request: Request) {
+  const crossSite = rejectCrossSiteMutation(request);
+  if (crossSite) return crossSite;
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
