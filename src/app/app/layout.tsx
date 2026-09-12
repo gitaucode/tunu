@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import AppNav from "./app-nav";
+import MobileNav from "./mobile-nav";
 import styles from "./shell.module.css";
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -47,6 +48,9 @@ export default async function AppLayout({ children }: Readonly<{ children: React
 
   if (!profile?.profile_completed_at) redirect("/onboarding");
 
+  const incomingLikes = Number(likesCount?.count || 0);
+  const unreadMessages = Number(unreadCount?.count || 0);
+
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
@@ -54,11 +58,12 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         <AppNav
           displayName={profile.display_name || session.user.name || "Violet member"}
           photoId={profile.photo_id}
-          incomingLikes={Number(likesCount?.count || 0)}
-          unreadMessages={Number(unreadCount?.count || 0)}
+          incomingLikes={incomingLikes}
+          unreadMessages={unreadMessages}
         />
       </aside>
       <div className={styles.main}>{children}</div>
+      <MobileNav incomingLikes={incomingLikes} unreadMessages={unreadMessages} />
     </div>
   );
 }
