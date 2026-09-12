@@ -85,7 +85,7 @@ export default function PhotoForm() {
         <div className={styles.privacyOptions}>
           <label className={styles.privacyCard}>
             <input type="radio" name="visibility" value="public" defaultChecked />
-            <span><strong>Public</strong><small>Visible normally on your Violet profile.</small></span>
+            <span><strong>Public</strong><small>Visible normally on your TUNU profile.</small></span>
           </label>
           <label className={styles.privacyCard}>
             <input type="radio" name="visibility" value="after_match" />
