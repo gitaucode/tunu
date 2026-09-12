@@ -40,13 +40,15 @@ export default function SignUpPage() {
       return;
     }
 
-    const session = await authClient.getSession();
     setLoading(false);
 
-    if (session.data) {
+    // Better Auth omits the signup session token when email verification is
+    // required. Use the signup result itself rather than getSession(), which
+    // can reflect an older browser session from another account.
+    if (result.data?.token) {
       router.push("/onboarding");
     } else {
-      router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+      router.push(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
     }
     router.refresh();
   }
