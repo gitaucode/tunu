@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { Heart, MapPin } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import { ArrowUpRightIcon } from "@/components/directional-icons";
-import SafetyMenu from "../safety-menu";
-import DiscoverActions from "./discover-actions";
-import DiscoverPhotoCarousel from "./discover-photo-carousel";
 import DiscoverPreferences from "./discover-preferences";
 import SwipeableCard from "./swipeable-card";
+import ProfileCard from "./profile-card";
 import styles from "./discover.module.css";
 import polish from "./discover-card-polish.module.css";
 
@@ -21,20 +17,6 @@ function getAge(dateOfBirth: string) {
   const month = today.getMonth() - birth.getMonth();
   if (month < 0 || (month === 0 && today.getDate() < birth.getDate())) age -= 1;
   return age;
-}
-
-function formatIntention(value: string | null) {
-  if (!value) return null;
-  const labels: Record<string, string> = {
-    long_term: "Long-term relationship",
-    long_open_short: "Long-term, open to short",
-    dating: "Dating and seeing where it goes",
-    short_open_long: "Short-term, open to long",
-    casual: "Something casual",
-    friendship: "Friendship first",
-    figuring_out: "Still figuring it out",
-  };
-  return labels[value] || value.replaceAll("_", " ");
 }
 
 function countryName(code: string | null) {
@@ -77,6 +59,8 @@ type Candidate = {
   prompt_key: string | null;
   prompt_answer: string | null;
 };
+
+type Photo = { id: string; visibility: "public" | "after_match" | "approval_required" };
 
 export default async function DiscoverPage() {
   const auth = await getAuth();
@@ -141,21 +125,29 @@ export default async function DiscoverPage() {
       return b.updated_at - a.updated_at;
     });
 
-  const profile = ranked[0] || null;
-  let profilePhotos: Array<{ id: string; visibility: "public" | "after_match" | "approval_required" }> = [];
-  if (profile) {
+  const visibleProfiles = ranked.slice(0, 2);
+  const photoRows = await Promise.all(visibleProfiles.map(async (profile) => {
     const rows = await env.DB.prepare(`SELECT id, visibility FROM profile_photos WHERE user_id = ? ORDER BY is_primary DESC, position ASC, created_at ASC LIMIT 6`)
-      .bind(profile.user_id).all<{ id: string; visibility: "public" | "after_match" | "approval_required" }>();
-    profilePhotos = rows.results;
-  }
+      .bind(profile.user_id).all<Photo>();
+    return rows.results;
+  }));
 
-  const locationText = profile ? [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ") : "";
-  const distanceText = profile?.show_distance && profile.distance != null
-    ? profile.distance < 1 ? "Less than 1 km away" : `${Math.round(profile.distance)} km away`
-    : null;
+  const cards = visibleProfiles.map((profile, index) => {
+    const locationText = [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ");
+    const distanceText = profile.show_distance && profile.distance != null
+      ? profile.distance < 1 ? "Less than 1 km away" : `${Math.round(profile.distance)} km away`
+      : null;
+    return {
+      profile: { ...profile, locationText, distanceText },
+      photos: photoRows[index] || [],
+    };
+  });
+
+  const current = cards[0] || null;
+  const next = cards[1] || null;
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${polish.pageClip}`}>
       <header className={styles.header}>
         <div><span className={styles.eyebrow}>A LITTLE CURIOSITY GOES A LONG WAY</span><h1>Find your <span>kind of spark.</span></h1><p className={styles.intro}>Someone new. Something possible. Take your time.</p></div>
         <DiscoverPreferences minAge={minAge} maxAge={maxAge} maxDistanceKm={maxDistanceKm} showPrivatePhotoProfiles={showPrivatePhotoProfiles} hasPreciseLocation={hasPreciseLocation} />
@@ -163,30 +155,16 @@ export default async function DiscoverPage() {
 
       <div className={styles.contextBar}><span>Women · {minAge}–{maxAge} · {hasPreciseLocation ? `Within ${maxDistanceKm} km` : "City-based discovery"}</span><Link href="/app/profile#privacy">Your pace. Your boundaries. <ArrowUpRightIcon size={13} /></Link></div>
 
-      {!profile ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>You&apos;re all caught up for now.</h2><p>There are no unseen profiles inside your current filters. Try widening them or check back later.</p></section> : (
-        <div className={`${styles.layout} ${polish.layout}`}>
-          <SwipeableCard targetUserId={profile.user_id}>
-            <section className={`${styles.discoverCard} ${polish.card}`}>
-              <div className={`${styles.photo} ${polish.photo}`}>
-                {profilePhotos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
-              </div>
-              <div className={`${styles.details} ${polish.details}`}>
-                <div className={`${styles.identity} ${polish.identity}`}>
-                  <div>
-                    <h2>{profile.display_name}, {profile.age}</h2>
-                    <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{locationText}{distanceText ? ` · ${distanceText}` : ""}</span></p>
-                  </div>
-                  <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />
-                </div>
-                {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-                {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
-                {profile.interest_labels ? <div className={`${styles.tags} ${polish.tags}`}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
-                {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
-                {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
-                <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewer?.photo_id || null} targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null} />
-              </div>
-            </section>
-          </SwipeableCard>
+      {!current ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>You&apos;re all caught up for now.</h2><p>There are no unseen profiles inside your current filters. Try widening them or check back later.</p></section> : (
+        <div className={`${styles.layout} ${polish.layout} ${polish.stackViewport}`}>
+          <div className={polish.stack}>
+            {next ? <div className={polish.backCard} aria-hidden="true"><ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewer?.photo_id || null} /></div> : null}
+            <div className={polish.frontCard}>
+              <SwipeableCard targetUserId={current.profile.user_id}>
+                <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewer?.photo_id || null} />
+              </SwipeableCard>
+            </div>
+          </div>
         </div>
       )}
     </main>
