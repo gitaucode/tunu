@@ -24,7 +24,7 @@ export default function VerifyEmailPage() {
     setError("");
     const result = await authClient.sendVerificationEmail({
       email,
-      callbackURL: "/onboarding",
+      callbackURL: "/verify-email/success",
     });
     setLoading(false);
 
