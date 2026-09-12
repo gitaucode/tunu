@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This member is only accepting messages after a match." }, { status: 403 });
     }
     if (!INTRO_KEYS.has(templateKey)) {
-      return NextResponse.json({ error: "Choose one of Violet’s introduction messages." }, { status: 400 });
+      return NextResponse.json({ error: "Choose one of TUNU’s introduction messages." }, { status: 400 });
     }
 
     await env.DB.prepare(`
