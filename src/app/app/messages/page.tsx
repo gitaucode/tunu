@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import SafetyMenu from "../safety-menu";
 import ConversationList from "./conversation-list";
 import MessageComposer from "./message-composer";
 import styles from "./messages.module.css";
@@ -61,12 +62,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
     ? requested
     : rows.results[0]?.id;
 
-  let activePerson: { display_name: string; photo_id: string | null } | null = null;
+  let activePerson: { user_id: string; display_name: string; photo_id: string | null } | null = null;
   let messages: Array<{ id: string; sender_id: string; body: string; created_at: number }> = [];
 
   if (active) {
     const convo = rows.results.find((item) => item.id === active);
-    activePerson = convo ? { display_name: convo.display_name, photo_id: convo.photo_id } : null;
+    activePerson = convo ? { user_id: convo.other_user_id, display_name: convo.display_name, photo_id: convo.photo_id } : null;
 
     const now = Math.floor(Date.now() / 1000);
     await env.DB.prepare(`
@@ -112,6 +113,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                     {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
                   </div>
                   <div><strong>{activePerson.display_name}</strong><span>Matched on Violet</span></div>
+                  <SafetyMenu
+                    targetUserId={activePerson.user_id}
+                    displayName={activePerson.display_name}
+                    conversationId={active}
+                    allowUnmatch
+                    returnTo="/app/messages"
+                  />
                 </header>
 
                 <div className={styles.messages}>
