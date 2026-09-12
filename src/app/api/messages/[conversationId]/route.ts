@@ -19,14 +19,17 @@ export async function POST(
 
   const env = await getCloudflareEnv();
   const conversation = await env.DB.prepare(`
-    SELECT c.id
+    SELECT
+      c.id,
+      CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END AS recipient_id
     FROM conversations c
     JOIN matches m ON m.id = c.match_id
     WHERE c.id = ?
       AND m.unmatched_at IS NULL
       AND (m.user_a_id = ? OR m.user_b_id = ?)
     LIMIT 1
-  `).bind(conversationId, session.user.id, session.user.id).first();
+  `).bind(session.user.id, conversationId, session.user.id, session.user.id)
+    .first<{ id: string; recipient_id: string }>();
 
   if (!conversation) {
     return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
@@ -34,6 +37,7 @@ export async function POST(
 
   const now = Math.floor(Date.now() / 1000);
   const messageId = crypto.randomUUID();
+  const notificationId = crypto.randomUUID();
   await env.DB.batch([
     env.DB.prepare(`
       INSERT INTO messages (id, conversation_id, sender_id, body, created_at)
@@ -41,6 +45,10 @@ export async function POST(
     `).bind(messageId, conversationId, session.user.id, text, now),
     env.DB.prepare("UPDATE conversations SET last_message_at = ? WHERE id = ?")
       .bind(now, conversationId),
+    env.DB.prepare(`
+      INSERT INTO notifications (id, user_id, type, payload_json, created_at)
+      VALUES (?, ?, 'message', ?, ?)
+    `).bind(notificationId, conversation.recipient_id, JSON.stringify({ conversationId, senderId: session.user.id, messageId }), now),
   ]);
 
   return NextResponse.json({ ok: true, messageId });
