@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Camera, Plus, Trash2 } from "lucide-react";
 import styles from "./profile.module.css";
 import gallery from "./photo-gallery.module.css";
 
@@ -29,6 +30,8 @@ async function createBlurredPreview(file: File) {
   bitmap.close();
   return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.68));
 }
+
+const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 
 export default function PhotoManager({ photos }: { photos: Photo[] }) {
   const router = useRouter();
@@ -152,10 +155,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
                 aria-label={`Change profile photo ${index + 1}`}
                 title="Change photo"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M8.5 7 10 5h4l1.5 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2.5Z" />
-                  <circle cx="12" cy="13" r="3.25" />
-                </svg>
+                <Camera size={17} {...iconProps} />
               </button>
 
               {managing && !photo.is_primary ? (
@@ -164,7 +164,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
 
               {managing && photos.length > 1 ? (
                 <button type="button" className={gallery.remove} onClick={() => remove(photo.id)} disabled={busyId === photo.id} aria-label={`Remove profile photo ${index + 1}`} title="Remove photo">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M8 10v7M12 10v7M16 10v7M6 7l1 13h10l1-13" /></svg>
+                  <Trash2 size={16} {...iconProps} />
                 </button>
               ) : null}
             </div>
@@ -178,7 +178,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
             disabled={Boolean(busyId)}
             aria-label={`Add profile photo ${index + 1}`}
           >
-            <span className={gallery.plus}>+</span>
+            <span className={gallery.plus}><Plus size={18} {...iconProps} /></span>
             <strong>{busyId === "upload" ? "Uploading…" : "Add photo"}</strong>
           </button>
         ))}
