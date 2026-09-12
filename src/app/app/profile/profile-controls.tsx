@@ -172,7 +172,7 @@ export function PhotoPrivacyEditor({ initialValue }: { initialValue: "public" | 
   );
 }
 
-export function SettingToggle({ field, initialValue, label }: { field: "isDiscoverable" | "showDistance"; initialValue: boolean; label: string }) {
+export function SettingToggle({ field, initialValue, label }: { field: "isDiscoverable" | "showDistance" | "allowIntroductions"; initialValue: boolean; label: string }) {
   const router = useRouter();
   const [value, setValue] = useState(initialValue);
   const [saving, setSaving] = useState(false);
