@@ -12,6 +12,8 @@ const ALLOWED_VISIBILITY = new Set(["public", "after_match", "approval_required"
 type ProfilePatch = {
   displayName?: string;
   city?: string;
+  latitude?: number;
+  longitude?: number;
   bio?: string;
   datingIntention?: string;
   interests?: string[];
@@ -55,6 +57,16 @@ export async function PATCH(request: Request) {
       statements.push(env.DB.prepare("UPDATE profiles SET city = ?, updated_at = ? WHERE user_id = ?")
         .bind(city, now, session.user.id));
     }
+  }
+
+  if (body.latitude !== undefined || body.longitude !== undefined) {
+    const latitude = Number(body.latitude);
+    const longitude = Number(body.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      return NextResponse.json({ error: "Location coordinates are invalid." }, { status: 400 });
+    }
+    statements.push(env.DB.prepare("UPDATE profiles SET latitude = ?, longitude = ?, updated_at = ? WHERE user_id = ?")
+      .bind(latitude, longitude, now, session.user.id));
   }
 
   if (body.bio !== undefined) {
