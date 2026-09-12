@@ -111,7 +111,7 @@ export default async function ProfilePage() {
     }>(),
   ]);
 
-  if (!profile) return <main className={styles.page}><section className={styles.empty}>Your Violet profile has not been created yet.</section></main>;
+  if (!profile) return <main className={styles.page}><section className={styles.empty}>Your TUNU profile has not been created yet.</section></main>;
 
   const interests = profile.interest_labels ? profile.interest_labels.split("||") : [];
   const interestIds = profile.interest_ids ? profile.interest_ids.split("||") : [];
@@ -196,7 +196,7 @@ export default async function ProfilePage() {
             <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div></div>
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
-              <div><div><strong>Open to introductions</strong><span>Let women send one Violet-written introduction before matching. No free-text messages are allowed.</span></div><SettingToggle field="allowIntroductions" initialValue={Boolean(profile.allow_introductions)} label="Open to introductions" /></div>
+              <div><div><strong>Open to introductions</strong><span>Let women send one TUNU-written introduction before matching. No free-text messages are allowed.</span></div><SettingToggle field="allowIntroductions" initialValue={Boolean(profile.allow_introductions)} label="Open to introductions" /></div>
               <div><div><strong>Photo visibility</strong><span>{visibility === "public" ? "Everyone you appear to in Discover can see your photos." : privacyMessage}</span></div><PhotoPrivacyEditor initialValue={visibility} /></div>
               <div><div><strong>Distance matching</strong><span>{hasDistanceLocation ? "Your private location is available for distance filters." : "Add a private device location to use real distance filters."}</span></div><LocationControl hasLocation={hasDistanceLocation} /></div>
               <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile when distance is available.</span></div><SettingToggle field="showDistance" initialValue={Boolean(profile.show_distance)} label="Show distance" /></div>
