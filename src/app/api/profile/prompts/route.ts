@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { PROFILE_PROMPTS } from "@/lib/profile-prompts";
+import { rejectCrossSiteMutation } from "@/lib/request-security";
 
-const ALLOWED_PROMPTS = new Set([
-  "perfect_sunday",
-  "green_flag",
-  "quickest_way",
-  "together_if",
-  "simple_pleasure",
-]);
+const ALLOWED_PROMPTS = new Set<string>(PROFILE_PROMPTS.map(([key]) => key));
 
 export async function PUT(request: Request) {
+  const crossSite = rejectCrossSiteMutation(request);
+  if (crossSite) return crossSite;
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
