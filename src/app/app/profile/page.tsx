@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import ProfileEditor from "./profile-editor";
+import { AboutEditor, DatingEditor, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
 import styles from "./profile.module.css";
 
 function getAge(dateOfBirth: string) {
@@ -67,8 +67,7 @@ export default async function ProfilePage() {
         WHERE pi.user_id = p.user_id
       ) AS interest_labels
     FROM profiles p
-    LEFT JOIN profile_photos pp
-      ON pp.user_id = p.user_id AND pp.is_primary = 1
+    LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
     WHERE p.user_id = ?
     LIMIT 1
   `)
@@ -88,9 +87,7 @@ export default async function ProfilePage() {
       interest_labels: string | null;
     }>();
 
-  if (!profile) {
-    return <main className={styles.page}><section className={styles.empty}>Your Violet profile has not been created yet.</section></main>;
-  }
+  if (!profile) return <main className={styles.page}><section className={styles.empty}>Your Violet profile has not been created yet.</section></main>;
 
   const interests = profile.interest_labels ? profile.interest_labels.split("||") : [];
   const interestIds = profile.interest_ids ? profile.interest_ids.split("||") : [];
@@ -109,16 +106,8 @@ export default async function ProfilePage() {
         <div>
           <span className={styles.eyebrow}>YOUR PROFILE</span>
           <h1>Your profile</h1>
-          <p>Keep the details that help someone understand who you are in one place.</p>
+          <p>Edit each part independently. Changes stay close to the information they affect.</p>
         </div>
-        <ProfileEditor
-          initialBio={profile.bio}
-          initialIntention={profile.dating_intention || "dating"}
-          initialInterestIds={interestIds}
-          initialVisibility={visibility}
-          initialDiscoverable={Boolean(profile.is_discoverable)}
-          initialShowDistance={Boolean(profile.show_distance)}
-        />
       </header>
 
       <div className={styles.workspace}>
@@ -126,7 +115,7 @@ export default async function ProfilePage() {
           <section className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>PHOTOS</span><h2>Your main photo</h2></div>
-              <span className={styles.statusPill}>{privacyLabel(visibility)}</span>
+              <PhotoPrivacyEditor initialValue={visibility} />
             </div>
             <div className={styles.photoRow}>
               <div className={styles.photoThumb}>
@@ -143,6 +132,7 @@ export default async function ProfilePage() {
           <section className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>ABOUT YOU</span><h2>The essentials</h2></div>
+              <AboutEditor displayName={profile.display_name} city={profile.city || ""} bio={profile.bio} />
             </div>
             <div className={styles.detailGrid}>
               <div><small>DISPLAY NAME</small><strong>{profile.display_name}</strong></div>
@@ -157,7 +147,7 @@ export default async function ProfilePage() {
           <section className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>INTERESTS</span><h2>Things you&apos;re into</h2></div>
-              <span className={styles.count}>{interests.length} selected</span>
+              <div className={styles.headingActions}><span className={styles.count}>{interests.length} selected</span><InterestsEditor initialIds={interestIds} /></div>
             </div>
             <div className={styles.tags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div>
           </section>
@@ -165,6 +155,7 @@ export default async function ProfilePage() {
           <section className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>DATING</span><h2>What you&apos;re looking for</h2></div>
+              <DatingEditor initialValue={profile.dating_intention || "dating"} />
             </div>
             <div className={styles.intentionCard}>
               <span>✦</span>
@@ -177,8 +168,8 @@ export default async function ProfilePage() {
               <div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div>
             </div>
             <div className={styles.settingRows}>
-              <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><b className={profile.is_discoverable ? styles.on : styles.off}>{profile.is_discoverable ? "On" : "Off"}</b></div>
-              <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile.</span></div><b className={profile.show_distance ? styles.on : styles.off}>{profile.show_distance ? "On" : "Off"}</b></div>
+              <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
+              <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile.</span></div><SettingToggle field="showDistance" initialValue={Boolean(profile.show_distance)} label="Show distance" /></div>
               <div><div><strong>Main photo</strong><span>{privacyMessage || "Visible normally in Discover."}</span></div><b className={styles.neutral}>{privacyLabel(visibility)}</b></div>
             </div>
           </section>
