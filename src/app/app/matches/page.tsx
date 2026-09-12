@@ -26,10 +26,10 @@ export default async function MatchesPage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [ownPhoto, matches] = await Promise.all([
-    env.DB.prepare("SELECT visibility FROM profile_photos WHERE user_id = ? AND is_primary = 1 LIMIT 1")
+  const [privatePhotoCount, matches] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS count FROM profile_photos WHERE user_id = ? AND visibility = 'approval_required'")
       .bind(session.user.id)
-      .first<{ visibility: "public" | "after_match" | "approval_required" }>(),
+      .first<{ count: number }>(),
     env.DB.prepare(`
       SELECT
         m.id AS match_id,
@@ -78,7 +78,7 @@ export default async function MatchesPage() {
     }>(),
   ]);
 
-  const approvalMode = ownPhoto?.visibility === "approval_required";
+  const hasApprovalPhotos = Number(privatePhotoCount?.count || 0) > 0;
 
   return (
     <main className={styles.page}>
@@ -117,7 +117,7 @@ export default async function MatchesPage() {
                   </div>
                   {match.bio ? <p className={styles.excerpt}>{match.bio}</p> : null}
                   {interests.length ? <div className={styles.socialTags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div> : null}
-                  {approvalMode ? <PhotoAccessButton userId={match.user_id} initialAllowed={Boolean(match.has_photo_access)} /> : null}
+                  {hasApprovalPhotos ? <PhotoAccessButton userId={match.user_id} initialAllowed={Boolean(match.has_photo_access)} /> : null}
                   <div className={styles.cardActions}>
                     <Link className={styles.primary} href={match.conversation_id ? `/app/messages?conversation=${match.conversation_id}` : "/app/messages"}>Message</Link>
                   </div>
