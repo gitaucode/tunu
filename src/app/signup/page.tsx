@@ -31,7 +31,7 @@ export default function SignUpPage() {
       name,
       email,
       password,
-      callbackURL: "/onboarding",
+      callbackURL: "/verify-email/success",
     });
 
     if (result.error) {
@@ -44,7 +44,7 @@ export default function SignUpPage() {
 
     const signedUpUser = result.data?.user as { emailVerified?: boolean } | undefined;
     if (signedUpUser?.emailVerified) {
-      router.push("/onboarding");
+      router.push("/verify-email/success");
     } else {
       router.push(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
     }
