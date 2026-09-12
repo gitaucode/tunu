@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
-import { AboutEditor, DatingEditor, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
+import { AboutEditor, DatingEditor, InterestsEditor, SettingToggle } from "./profile-controls";
+import PhotoManager from "./photo-manager";
 import PromptsEditor from "./prompts-editor";
 import styles from "./profile.module.css";
 
@@ -44,7 +45,7 @@ export default async function ProfilePage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [profile, prompts] = await Promise.all([
+  const [profile, prompts, photos] = await Promise.all([
     env.DB.prepare(`
       SELECT
         p.display_name,
@@ -94,6 +95,17 @@ export default async function ProfilePage() {
       ORDER BY position ASC
       LIMIT 3
     `).bind(session.user.id).all<{ prompt_key: string; answer: string }>(),
+    env.DB.prepare(`
+      SELECT id, visibility, is_primary, position
+      FROM profile_photos
+      WHERE user_id = ?
+      ORDER BY position ASC, created_at ASC
+    `).bind(session.user.id).all<{
+      id: string;
+      visibility: "public" | "after_match" | "approval_required";
+      is_primary: number;
+      position: number;
+    }>(),
   ]);
 
   if (!profile) return <main className={styles.page}><section className={styles.empty}>Your Violet profile has not been created yet.</section></main>;
@@ -104,9 +116,9 @@ export default async function ProfilePage() {
   const location = [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ");
   const isPrivatePreview = visibility !== "public";
   const privacyMessage = visibility === "after_match"
-    ? "Your photo stays blurred until you both like each other."
+    ? "Your main photo stays blurred until you both like each other."
     : visibility === "approval_required"
-      ? "Your photo stays blurred until you approve access."
+      ? "Your main photo stays blurred until you approve access."
       : null;
   const firstPrompt = prompts.results[0];
 
@@ -124,19 +136,10 @@ export default async function ProfilePage() {
         <div className={styles.sections}>
           <section className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
-              <div><span className={styles.sectionKicker}>PHOTOS</span><h2>Your main photo</h2></div>
-              <PhotoPrivacyEditor initialValue={visibility} />
+              <div><span className={styles.sectionKicker}>PHOTOS</span><h2>Your photos</h2></div>
+              <span className={styles.count}>{photos.results.length}/6</span>
             </div>
-            <div className={styles.photoRow}>
-              <div className={styles.photoThumb}>
-                {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt={`${profile.display_name}'s profile`} /> : <span>{profile.display_name.charAt(0)}</span>}
-              </div>
-              <div className={styles.photoCopy}>
-                <strong>Main profile photo</strong>
-                <p>This is the first photo women see when your profile appears in Discover.</p>
-                {privacyMessage ? <span>{privacyMessage}</span> : <span>Visible normally in Discover.</span>}
-              </div>
-            </div>
+            <PhotoManager photos={photos.results} />
           </section>
 
           <section className={styles.sectionCard}>
