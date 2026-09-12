@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { LockKeyhole } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
@@ -133,7 +134,7 @@ export default async function ProfilePage() {
         </div>
       </header>
 
-      <nav className={styles.sectionNav} aria-label="Profile sections"><a href="#photos">Photos</a><a href="#about">About</a><a href="#interests">Interests</a><a href="#prompts">Prompts</a><a href="#dating">Dating</a><a href="#privacy">Privacy</a><a href="#profile-preview">Preview <ArrowUpRightIcon size={12} /></a></nav>
+      <nav className={styles.sectionNav} aria-label="Profile sections"><a href="#photos">Photos</a><a href="#about">About</a><a href="#interests">Interests</a><a href="#prompts">Prompts</a><a href="#dating">Dating</a><a href="#privacy">Privacy</a><a href="#profile-preview">Preview <ArrowUpRightIcon size={14} /></a></nav>
       <div className={styles.workspace}>
         <div className={styles.sections}>
           <section id="photos" className={styles.sectionCard}>
@@ -208,10 +209,7 @@ export default async function ProfilePage() {
               {isPrivatePreview ? (
                 <div className={styles.privateOverlay}>
                   <div className={styles.lockMark}>
-                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="5" y="10" width="14" height="10" rx="3" />
-                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                    </svg>
+                    <LockKeyhole size={22} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />
                   </div>
                   <strong>{visibility === "after_match" ? "Photos revealed after a match" : "Photos shared with approval"}</strong>
                   <p>{privacyMessage}</p>
