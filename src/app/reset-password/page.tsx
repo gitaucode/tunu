@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import PasswordInput from "@/components/password-input";
 import { ArrowLeftIcon } from "@/components/directional-icons";
+import { checkPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import styles from "../auth.module.css";
 
 export default function ResetPasswordPage() {
@@ -12,6 +14,9 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const passwordCheck = useMemo(() => checkPassword(password), [password]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -25,12 +30,8 @@ export default function ResetPasswordPage() {
     event.preventDefault();
     if (!token || loading) return;
 
-    const form = new FormData(event.currentTarget);
-    const password = String(form.get("password") || "");
-    const confirmPassword = String(form.get("confirmPassword") || "");
-
-    if (password.length < 8) {
-      setError("Use at least 8 characters.");
+    if (!passwordCheck.valid) {
+      setError(passwordCheck.message || "Choose a stronger password.");
       return;
     }
     if (password !== confirmPassword) {
@@ -44,7 +45,8 @@ export default function ResetPasswordPage() {
     setLoading(false);
 
     if (result.error) {
-      setError(result.error.message || "This reset link is no longer valid. Request a new one.");
+      const status = Number(result.error.status || 0);
+      setError(status === 429 ? "Too many attempts. Wait a moment and try again." : result.error.message || "This reset link is no longer valid. Request a new one.");
       return;
     }
 
@@ -67,7 +69,7 @@ export default function ResetPasswordPage() {
               ? "Your TUNU password has been updated. For your security, your other sessions have been signed out."
               : invalidToken
                 ? "Password reset links are single-use and expire after one hour. Request a fresh link to continue."
-                : "Make it something only you know. Your new password must be at least 8 characters."}
+                : `Use at least ${PASSWORD_MIN_LENGTH} characters and a password you do not use elsewhere.`}
           </p>
 
           {complete ? (
@@ -78,11 +80,38 @@ export default function ResetPasswordPage() {
             <form onSubmit={handleSubmit} className={styles.form}>
               <label>
                 New password
-                <input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+                <PasswordInput
+                  name="password"
+                  autoComplete="new-password"
+                  minLength={PASSWORD_MIN_LENGTH}
+                  maxLength={PASSWORD_MAX_LENGTH}
+                  value={password}
+                  onChange={setPassword}
+                  wrapperClassName={styles.passwordWrap}
+                  buttonClassName={styles.visibilityButton}
+                />
               </label>
+              <div className={styles.passwordHint} aria-live="polite">
+                <span>Strong password requirements</span>
+                <div className={styles.passwordChecks}>
+                  <span className={passwordCheck.checks.length ? styles.passwordCheckDone : styles.passwordCheck}>{PASSWORD_MIN_LENGTH}+ characters</span>
+                  <span className={passwordCheck.checks.variety ? styles.passwordCheckDone : styles.passwordCheck}>3 character types</span>
+                  <span className={passwordCheck.checks.common ? styles.passwordCheckDone : styles.passwordCheck}>Not a common password</span>
+                  <span className={passwordCheck.checks.repeated ? styles.passwordCheckDone : styles.passwordCheck}>No long repeats</span>
+                </div>
+              </div>
               <label>
                 Confirm new password
-                <input name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+                <PasswordInput
+                  name="confirmPassword"
+                  autoComplete="new-password"
+                  minLength={PASSWORD_MIN_LENGTH}
+                  maxLength={PASSWORD_MAX_LENGTH}
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  wrapperClassName={styles.passwordWrap}
+                  buttonClassName={styles.visibilityButton}
+                />
               </label>
               {error ? <p className={styles.error}>{error}</p> : null}
               <button type="submit" disabled={loading}>{loading ? "Updating…" : "Update password"}</button>
