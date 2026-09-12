@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CircleCheck, Ellipsis, X } from "lucide-react";
 import styles from "./safety-menu.module.css";
 
 type Props = {
@@ -11,6 +12,8 @@ type Props = {
   allowUnmatch?: boolean;
   returnTo?: string;
 };
+
+const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 
 export default function SafetyMenu({ targetUserId, displayName, conversationId = null, allowUnmatch = false, returnTo }: Props) {
   const router = useRouter();
@@ -64,7 +67,7 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
 
   return (
     <div className={styles.wrap}>
-      <button type="button" className={styles.trigger} onClick={() => { setOpen((value) => !value); setConfirmAction(null); setError(""); }} aria-label={`Safety options for ${displayName}`} aria-expanded={open}>•••</button>
+      <button type="button" className={styles.trigger} onClick={() => { setOpen((value) => !value); setConfirmAction(null); setError(""); }} aria-label={`Safety options for ${displayName}`} aria-expanded={open}><Ellipsis size={19} {...iconProps} /></button>
       {open ? (
         <div className={styles.menu}>
           {confirmAction ? (
@@ -92,14 +95,14 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
           <section className={styles.dialog} role="dialog" aria-modal="true" aria-label={`Report ${displayName}`} onMouseDown={(event) => event.stopPropagation()}>
             {reported ? (
               <div className={styles.reported}>
-                <span>✓</span>
+                <CircleCheck size={28} {...iconProps} />
                 <h2>Report sent.</h2>
                 <p>Thank you. The report is now available for Violet&apos;s safety review.</p>
                 <button type="button" onClick={() => setReportOpen(false)}>Close</button>
               </div>
             ) : (
               <>
-                <header><div><span>SAFETY</span><h2>Report {displayName}</h2></div><button type="button" onClick={() => setReportOpen(false)} aria-label="Close">×</button></header>
+                <header><div><span>SAFETY</span><h2>Report {displayName}</h2></div><button type="button" onClick={() => setReportOpen(false)} aria-label="Close"><X size={19} {...iconProps} /></button></header>
                 <label>What&apos;s the concern?
                   <select value={category} onChange={(event) => setCategory(event.target.value)}>
                     <option value="safety_concern">Safety concern</option>
