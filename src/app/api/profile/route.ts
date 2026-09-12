@@ -20,6 +20,7 @@ type ProfilePatch = {
   photoVisibility?: string;
   isDiscoverable?: boolean;
   showDistance?: boolean;
+  allowIntroductions?: boolean;
 };
 
 export async function PATCH(request: Request) {
@@ -116,6 +117,16 @@ export async function PATCH(request: Request) {
   if (body.showDistance !== undefined) {
     statements.push(env.DB.prepare("UPDATE profiles SET show_distance = ?, updated_at = ? WHERE user_id = ?")
       .bind(body.showDistance ? 1 : 0, now, session.user.id));
+  }
+
+  if (body.allowIntroductions !== undefined) {
+    statements.push(env.DB.prepare(`
+      INSERT INTO user_settings (user_id, allow_introductions, updated_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET
+        allow_introductions = excluded.allow_introductions,
+        updated_at = excluded.updated_at
+    `).bind(session.user.id, body.allowIntroductions ? 1 : 0, now));
   }
 
   if (!statements.length) {
