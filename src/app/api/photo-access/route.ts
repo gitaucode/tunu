@@ -24,14 +24,14 @@ export async function PATCH(request: Request) {
 
   if (!match) return NextResponse.json({ error: "Photo access can only be shared with an active match." }, { status: 403 });
 
-  const photo = await env.DB.prepare(`
-    SELECT visibility FROM profile_photos
-    WHERE user_id = ? AND is_primary = 1
+  const privatePhoto = await env.DB.prepare(`
+    SELECT id FROM profile_photos
+    WHERE user_id = ? AND visibility = 'approval_required'
     LIMIT 1
-  `).bind(session.user.id).first<{ visibility: string }>();
+  `).bind(session.user.id).first();
 
-  if (!photo || photo.visibility !== "approval_required") {
-    return NextResponse.json({ error: "Your main photo is not set to private approval mode." }, { status: 400 });
+  if (!privatePhoto) {
+    return NextResponse.json({ error: "You do not have any photos waiting for approval access." }, { status: 400 });
   }
 
   const now = Math.floor(Date.now() / 1000);
