@@ -101,7 +101,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
         interests: selectedInterests,
       }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setLoading(false);
 
     if (!response.ok) {

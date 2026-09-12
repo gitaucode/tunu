@@ -1,5 +1,7 @@
+import { DurableObject } from "cloudflare:workers";
+
 export class ChatRoom extends DurableObject {
-  constructor(ctx: DurableObjectState, env: unknown) {
+  constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
   }
 
@@ -22,3 +24,4 @@ export class ChatRoom extends DurableObject {
     }
   }
 }
+

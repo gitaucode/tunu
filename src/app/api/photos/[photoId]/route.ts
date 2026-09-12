@@ -31,6 +31,12 @@ export async function GET(
 
   const viewerId = session.user.id;
   const isOwner = viewerId === photo.user_id;
+  if (!isOwner) {
+    const blocked = await env.DB.prepare(
+      "SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1",
+    ).bind(viewerId, photo.user_id, photo.user_id, viewerId).first();
+    if (blocked) return new Response("Not found", { status: 404, headers: { "Cache-Control": "private, no-store" } });
+  }
   let canSeeOriginal = isOwner || photo.visibility === "public";
 
   if (!canSeeOriginal && photo.visibility === "after_match") {

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import AppRefresh from "./app-refresh";
 import AppNav from "./app-nav";
 import MobileNav from "./mobile-nav";
 import styles from "./shell.module.css";
@@ -53,7 +54,9 @@ export default async function AppLayout({ children }: Readonly<{ children: React
 
   return (
     <div className={styles.shell}>
-      <aside className={styles.sidebar}>
+      <AppRefresh />
+      <a className={styles.skipLink} href="#app-content">Skip to content</a>
+      <header className={styles.topbar}>
         <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
         <AppNav
           displayName={profile.display_name || session.user.name || "Violet member"}
@@ -61,8 +64,8 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           incomingLikes={incomingLikes}
           unreadMessages={unreadMessages}
         />
-      </aside>
-      <div className={styles.main}>{children}</div>
+      </header>
+      <div className={styles.main} id="app-content">{children}</div>
       <MobileNav incomingLikes={incomingLikes} unreadMessages={unreadMessages} />
     </div>
   );

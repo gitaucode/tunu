@@ -32,7 +32,7 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetUserId, action: actionName, conversationId }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setLoading(false);
     if (!response.ok) {
       setError(data.error || "That action could not be completed.");
@@ -53,7 +53,7 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetUserId, action: "report", category, details, conversationId }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setLoading(false);
     if (!response.ok) {
       setError(data.error || "Your report could not be sent.");

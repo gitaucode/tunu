@@ -38,7 +38,7 @@ export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prom
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompts }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setSaving(false);
     if (!response.ok) {
       setError(data.error || "We could not save your prompts.");

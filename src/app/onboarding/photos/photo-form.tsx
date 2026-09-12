@@ -54,7 +54,7 @@ export default function PhotoForm() {
       method: "POST",
       body: formData,
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setLoading(false);
 
     if (!response.ok) {

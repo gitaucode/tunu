@@ -53,3 +53,19 @@ export async function POST(
 
   return NextResponse.json({ ok: true, messageId });
 }
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ conversationId: string }> }) {
+ const auth = await getAuth();
+ const session = await auth.api.getSession({headers:request.headers});
+ if(!session) return NextResponse.json({error:"Unauthorized"},{status:401});
+ const {conversationId}=await params;
+ const env=await getCloudflareEnv();
+ const conversation=await env.DB.prepare("SELECT c.id FROM conversations c JOIN matches m ON m.id=c.match_id WHERE c.id=? AND m.unmatched_at IS NULL AND (m.user_a_id=? OR m.user_b_id=?)").bind(conversationId,session.user.id,session.user.id).first();
+ if(!conversation)return NextResponse.json({error:"Conversation not found."},{status:404});
+ const now=Math.floor(Date.now()/1000);
+ await env.DB.batch([
+ env.DB.prepare("UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL AND deleted_at IS NULL").bind(now,conversationId,session.user.id),
+ env.DB.prepare("UPDATE notifications SET read_at=? WHERE user_id=? AND type='message' AND read_at IS NULL AND json_extract(payload_json,'$.conversationId')=?").bind(now,session.user.id,conversationId)
+ ]);
+ return NextResponse.json({ok:true});
+}

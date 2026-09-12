@@ -8,6 +8,7 @@ export default function DiscoverActions({ targetUserId }: { targetUserId: string
   const router = useRouter();
   const [loading, setLoading] = useState<"like" | "pass" | null>(null);
   const [matched, setMatched] = useState(false);
+  const [conversationId, setConversationId] = useState<string>();
   const [error, setError] = useState("");
 
   async function act(action: "like" | "pass") {
@@ -19,7 +20,7 @@ export default function DiscoverActions({ targetUserId }: { targetUserId: string
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetUserId, action }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean; conversationId?: string };
     setLoading(null);
 
     if (!response.ok) {
@@ -28,6 +29,7 @@ export default function DiscoverActions({ targetUserId }: { targetUserId: string
     }
 
     if (data.matched) {
+      setConversationId(data.conversationId);
       setMatched(true);
       return;
     }
@@ -40,7 +42,7 @@ export default function DiscoverActions({ targetUserId }: { targetUserId: string
       <div className={styles.matchNotice}>
         <span>✳</span>
         <div><strong>It&apos;s a match.</strong><p>You can start a conversation now.</p></div>
-        <button onClick={() => router.push("/app/messages")}>Message</button>
+        <button onClick={() => router.push(conversationId ? `/app/messages?conversation=${conversationId}` : "/app/messages")}>Message</button>
       </div>
     );
   }
@@ -48,8 +50,8 @@ export default function DiscoverActions({ targetUserId }: { targetUserId: string
   return (
     <>
       <div className={styles.actions}>
-        <button aria-label="Pass" className={styles.pass} onClick={() => act("pass")} disabled={Boolean(loading)}>{loading === "pass" ? "…" : "×"}</button>
-        <button aria-label="Like" className={styles.like} onClick={() => act("like")} disabled={Boolean(loading)}>{loading === "like" ? "…" : "♥"}</button>
+        <button aria-label="Pass" className={styles.pass} onClick={() => act("pass")} disabled={Boolean(loading)}><span aria-hidden="true">×</span> {loading === "pass" ? "Passing…" : "Pass"}</button>
+        <button aria-label="Like" className={styles.like} onClick={() => act("like")} disabled={Boolean(loading)}><span aria-hidden="true">♡</span> {loading === "like" ? "Liking…" : "Like her"}</button>
       </div>
       {error ? <p className={styles.actionError}>{error}</p> : null}
     </>

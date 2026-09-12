@@ -5,6 +5,7 @@ import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import SafetyMenu from "../safety-menu";
 import ConversationList from "./conversation-list";
+import MessageReadState from "./message-read-state";
 import MessageComposer from "./message-composer";
 import styles from "./messages.module.css";
 
@@ -60,7 +61,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
   const requested = (await searchParams).conversation;
   const active = requested && rows.results.some((item) => item.id === requested)
     ? requested
-    : rows.results[0]?.id;
+    : undefined;
 
   let activePerson: { user_id: string; display_name: string; photo_id: string | null } | null = null;
   let messages: Array<{ id: string; sender_id: string; body: string; created_at: number }> = [];
@@ -69,13 +70,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
     const convo = rows.results.find((item) => item.id === active);
     activePerson = convo ? { user_id: convo.other_user_id, display_name: convo.display_name, photo_id: convo.photo_id } : null;
 
-    const now = Math.floor(Date.now() / 1000);
-    await env.DB.prepare(`
-      UPDATE messages
-      SET read_at = ?
-      WHERE conversation_id = ? AND sender_id <> ? AND read_at IS NULL AND deleted_at IS NULL
-    `).bind(now, active, session.user.id).run();
-
     const messageRows = await env.DB.prepare(`
       SELECT id, sender_id, body, created_at
       FROM messages
@@ -83,12 +77,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
       ORDER BY created_at ASC
       LIMIT 200
     `).bind(active).all<{ id: string; sender_id: string; body: string; created_at: number }>();
-    messages = messageRows.results;
+    messages = messageRows.results.reverse();
   }
 
   const conversations = rows.results.map((item) => ({
     ...item,
-    unread_count: item.id === active ? 0 : Number(item.unread_count || 0),
+    unread_count: Number(item.unread_count || 0),
   }));
 
   return (
@@ -96,19 +90,21 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
       <header className={styles.pageHeader}>
         <div>
           <span className={styles.eyebrow}>MESSAGES</span>
-          <h1>Conversations</h1>
+          <h1>Good things start <span>with hello.</span></h1>
         </div>
         {conversations.length ? <span className={styles.count}>{conversations.length}</span> : null}
       </header>
 
       {conversations.length ? (
-        <section className={styles.messagingShell}>
+        <section className={`${styles.messagingShell} ${active ? styles.hasActive : ""}`}>
           <ConversationList conversations={conversations} activeId={active} />
 
           <div className={styles.thread}>
             {active && activePerson ? (
               <>
+                <MessageReadState conversationId={active} lastMessageId={messages.at(-1)?.id} />
                 <header className={styles.threadHeader}>
+                  <Link href="/app/messages" className={styles.backToList} aria-label="Back to conversations">←</Link>
                   <div className={styles.avatarSmall}>
                     {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
                   </div>
@@ -139,7 +135,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
 
                 <MessageComposer conversationId={active} />
               </>
-            ) : null}
+            ) : <div className={styles.threadWelcome}><span aria-hidden="true">✳</span><h2>A little hello.<br />A lot of possibility.</h2><p>Choose a conversation to pick up where you left off.</p></div>}
           </div>
         </section>
       ) : (

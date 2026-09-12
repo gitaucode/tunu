@@ -18,7 +18,7 @@ export default function PhotoAccessButton({ userId, initialAllowed }: { userId: 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ viewerUserId: userId, allow: next }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setSaving(false);
     if (!response.ok) {
       setError(data.error || "Could not update photo access.");

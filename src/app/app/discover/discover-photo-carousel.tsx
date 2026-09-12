@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import styles from "./discover.module.css";
 
 type Photo = { id: string; visibility: "public" | "after_match" | "approval_required" };
 
 export default function DiscoverPhotoCarousel({ photos, displayName }: { photos: Photo[]; displayName: string }) {
+  const touchStart = useRef<{x:number;y:number} | null>(null);
   const [index, setIndex] = useState(0);
   const active = photos[index];
   if (!active) return null;
@@ -15,7 +16,7 @@ export default function DiscoverPhotoCarousel({ photos, displayName }: { photos:
   }
 
   return (
-    <div className={styles.photoCarousel}>
+    <div className={styles.photoCarousel} onTouchStart={e => { touchStart.current = {x:e.touches[0].clientX,y:e.touches[0].clientY}; }} onTouchEnd={e => { const start=touchStart.current; if(start){const dx=e.changedTouches[0].clientX-start.x; const dy=e.changedTouches[0].clientY-start.y; if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);} touchStart.current=null; }}>
       <img src={`/api/photos/${active.id}`} alt={`${displayName}'s profile photo ${index + 1}`} />
       <div className={styles.photoTop}>
         <span>{index + 1} / {photos.length}</span>

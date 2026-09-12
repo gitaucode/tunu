@@ -18,7 +18,7 @@ export default function LikeBackButton({ userId }: { userId: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetUserId: userId, action }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setLoading(null);
 
     if (!response.ok) {

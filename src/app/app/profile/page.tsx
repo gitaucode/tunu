@@ -133,14 +133,15 @@ export default async function ProfilePage() {
       <header className={styles.header}>
         <div>
           <span className={styles.eyebrow}>YOUR PROFILE</span>
-          <h1>Your profile</h1>
-          <p>Edit each part independently. Changes stay close to the information they affect.</p>
+          <h1>Unmistakably <span>you.</span></h1>
+          <p>The little things make you, you. Give her something to say hello to.</p>
         </div>
       </header>
 
+      <nav className={styles.sectionNav} aria-label="Profile sections"><a href="#photos">Photos</a><a href="#about">About</a><a href="#interests">Interests</a><a href="#prompts">Prompts</a><a href="#dating">Dating</a><a href="#privacy">Privacy</a><a href="#profile-preview">Preview ↗</a></nav>
       <div className={styles.workspace}>
         <div className={styles.sections}>
-          <section className={styles.sectionCard}>
+          <section id="photos" className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>PHOTOS</span><h2>Your photos</h2></div>
               <span className={styles.count}>{photos.results.length}/6</span>
@@ -148,7 +149,7 @@ export default async function ProfilePage() {
             <PhotoManager photos={photos.results} />
           </section>
 
-          <section className={styles.sectionCard}>
+          <section id="about" className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>ABOUT YOU</span><h2>The essentials</h2></div>
               <AboutEditor displayName={profile.display_name} city={profile.city || ""} bio={profile.bio} />
@@ -160,7 +161,7 @@ export default async function ProfilePage() {
             <div className={styles.bioBlock}><small>BIO</small><p>{profile.bio}</p></div>
           </section>
 
-          <section className={styles.sectionCard}>
+          <section id="interests" className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>INTERESTS</span><h2>Things you&apos;re into</h2></div>
               <div className={styles.headingActions}><span className={styles.count}>{interests.length} selected</span><InterestsEditor initialIds={interestIds} /></div>
@@ -168,7 +169,7 @@ export default async function ProfilePage() {
             <div className={styles.tags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div>
           </section>
 
-          <section className={styles.sectionCard}>
+          <section id="prompts" className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>PROMPTS</span><h2>A little more personality</h2></div>
               <PromptsEditor initialPrompts={prompts.results} />
@@ -182,7 +183,7 @@ export default async function ProfilePage() {
             ) : <p className={styles.promptEmpty}>Add one or two short prompts to give someone an easier way to start a conversation.</p>}
           </section>
 
-          <section className={styles.sectionCard}>
+          <section id="dating" className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>DATING</span><h2>What you&apos;re looking for</h2></div>
               <DatingEditor initialValue={profile.dating_intention || "dating"} />
@@ -193,7 +194,7 @@ export default async function ProfilePage() {
             </div>
           </section>
 
-          <section className={styles.sectionCard}>
+          <section id="privacy" className={styles.sectionCard}>
             <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div></div>
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
@@ -205,7 +206,7 @@ export default async function ProfilePage() {
         </div>
 
         <aside id="profile-preview" className={styles.previewColumn}>
-          <div className={styles.previewLabel}><span>LIVE PREVIEW</span><p>What another woman sees</p></div>
+          <div className={styles.previewLabel}><span>YOUR FIRST IMPRESSION</span><p>Before matching</p></div>
           <article className={styles.previewCard}>
             <div className={`${styles.previewPhoto} ${isPrivatePreview ? styles.previewPhotoPrivate : ""}`}>
               {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" /> : null}

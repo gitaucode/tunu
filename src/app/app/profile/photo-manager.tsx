@@ -61,7 +61,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
         // Server falls back to a safe non-photo private preview.
       }
       const response = await fetch("/api/profile/photos", { method: "POST", body: form });
-      const data = await response.json().catch(() => ({}));
+      const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
       if (!response.ok) throw new Error(data.error || "Could not add this photo.");
       setAdding(false);
       router.refresh();
@@ -81,7 +81,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setBusyId(null);
     if (!response.ok) {
       setError(data.error || "Could not update this photo.");
@@ -95,7 +95,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
     setBusyId(id);
     setError("");
     const response = await fetch(`/api/profile/photos/${id}`, { method: "DELETE" });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setBusyId(null);
     if (!response.ok) {
       setError(data.error || "Could not remove this photo.");

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import styles from "./profile.module.css";
+import styles from "./location-control.module.css";
 
 export default function LocationControl({ hasLocation }: { hasLocation: boolean }) {
   const router = useRouter();
@@ -25,7 +25,7 @@ export default function LocationControl({ hasLocation }: { hasLocation: boolean 
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
         });
-        const data = await response.json().catch(() => ({}));
+        const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
         setLoading(false);
         if (!response.ok) {
           setStatus(data.error || "Could not update your distance location.");
@@ -43,7 +43,7 @@ export default function LocationControl({ hasLocation }: { hasLocation: boolean 
   }
 
   return (
-    <div className={styles.locationControl}>
+    <div className={styles.control}>
       <button type="button" onClick={updateLocation} disabled={loading}>{loading ? "Locating…" : hasLocation ? "Update" : "Add location"}</button>
       {status ? <span>{status}</span> : null}
     </div>

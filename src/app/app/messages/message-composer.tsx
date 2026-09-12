@@ -22,7 +22,7 @@ export default function MessageComposer({ conversationId }: { conversationId: st
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body: text }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setSending(false);
 
     if (!response.ok) {

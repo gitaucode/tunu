@@ -36,6 +36,8 @@ export default function ConversationList({ conversations, activeId }: { conversa
       <div className={styles.conversationList}>
         {filtered.length ? filtered.map((conversation) => (
           <Link
+            prefetch={false}
+            aria-current={conversation.id === activeId ? "page" : undefined}
             key={conversation.id}
             href={`/app/messages?conversation=${conversation.id}`}
             className={conversation.id === activeId ? styles.conversationActive : styles.conversation}

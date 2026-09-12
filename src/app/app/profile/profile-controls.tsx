@@ -17,7 +17,7 @@ async function patchProfile(payload: Record<string, unknown>) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  const data = await response.json().catch(() => ({}));
+  const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
   if (!response.ok) throw new Error(data.error || "We could not save your changes.");
 }
 

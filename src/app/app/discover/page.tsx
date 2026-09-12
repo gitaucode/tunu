@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
@@ -208,8 +209,9 @@ export default async function DiscoverPage() {
     <main className={styles.page}>
       <header className={styles.header}>
         <div>
-          <span className={styles.eyebrow}>DISCOVER</span>
-          <h1>Women you might want to know.</h1>
+          <span className={styles.eyebrow}>A LITTLE CURIOSITY GOES A LONG WAY</span>
+          <h1>Find your <span>kind of spark.</span></h1>
+          <p className={styles.intro}>Someone new. Something possible. Take your time.</p>
         </div>
         <DiscoverPreferences
           minAge={minAge}
@@ -219,6 +221,8 @@ export default async function DiscoverPage() {
           hasPreciseLocation={hasPreciseLocation}
         />
       </header>
+
+      <div className={styles.contextBar}><span>Women · {minAge}–{maxAge} · {hasPreciseLocation ? `Within ${maxDistanceKm} km` : "City-based discovery"}</span><Link href="/app/profile#privacy">Your pace. Your boundaries. ↗</Link></div>
 
       {!profile ? (
         <section className={styles.emptyState}>
@@ -231,7 +235,7 @@ export default async function DiscoverPage() {
           <section className={styles.discoverCard}>
             <div className={styles.photo}>
               {profilePhotos.length ? (
-                <DiscoverPhotoCarousel photos={profilePhotos} displayName={profile.display_name} />
+                <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} />
               ) : (
                 <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>
               )}
@@ -256,30 +260,11 @@ export default async function DiscoverPage() {
                 </div>
               ) : null}
               {profile.dating_intention ? <div className={styles.prompt}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-              <DiscoverActions targetUserId={profile.user_id} />
+              <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} />
             </div>
           </section>
 
-          <aside className={styles.rail}>
-            <section className={styles.railCard}>
-              <div className={styles.railHeading}>
-                <div><span className={styles.railIcon}>⌁</span><strong>Your preferences</strong></div>
-              </div>
-              <p>Women · {minAge}–{maxAge}{hasPreciseLocation ? ` · within ${maxDistanceKm} km` : ""}</p>
-              <div className={styles.preferenceChips}><span>{minAge}–{maxAge}</span>{hasPreciseLocation ? <span>Within {maxDistanceKm} km</span> : <span>City-based</span>}</div>
-            </section>
 
-            <section className={styles.railCard}>
-              <div className={styles.railHeading}><div><span className={styles.railIcon}>◌</span><strong>Private photos</strong></div></div>
-              <p>Some women keep photos blurred until a match or until they choose to share them. Violet never exposes the original before access is allowed.</p>
-            </section>
-
-            <section className={`${styles.railCard} ${styles.softCard}`}>
-              <span className={styles.eyebrow}>A KINDER INTERNET</span>
-              <strong>Take your time.</strong>
-              <p>Notice the details, trust your boundaries, and like someone when you genuinely want to know more.</p>
-            </section>
-          </aside>
         </div>
       )}
     </main>

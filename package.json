@@ -5,12 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "lint": "next lint",
+    "lint": "tsc --noEmit",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply violet-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply violet-db --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply violet-db --remote",
+    "prebuild": "npm run cf-typegen"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "latest",

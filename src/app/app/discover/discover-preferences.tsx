@@ -30,7 +30,7 @@ export default function DiscoverPreferences({ minAge, maxAge, maxDistanceKm, sho
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ minAge: min, maxAge: max, maxDistanceKm: distance, showPrivatePhotoProfiles: showPrivate }),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
     setSaving(false);
     if (!response.ok) {
       setError(data.error || "We could not save your filters.");
