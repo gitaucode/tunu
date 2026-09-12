@@ -1,11 +1,18 @@
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CloudflareEnv } from "@/lib/cloudflare";
 import { sendTunuEmail } from "@/lib/email";
+import { checkPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 
 type RuntimeContext = {
   env: CloudflareEnv;
+  ctx?: {
+    waitUntil?: (promise: Promise<unknown>) => void;
+  };
 };
+
+const PASSWORD_PATHS = new Set(["/sign-up/email", "/reset-password", "/change-password", "/set-password"]);
 
 export async function getAuth() {
   const runtime = await getCloudflareContext({ async: true }) as unknown as RuntimeContext;
@@ -13,18 +20,60 @@ export async function getAuth() {
   const resendApiKey = env.RESEND_API_KEY?.trim();
   const tunuEmailFrom = env.TUNU_EMAIL_FROM?.trim();
   const emailDeliveryEnabled = Boolean(resendApiKey && tunuEmailFrom);
+  const isProduction = process.env.NODE_ENV === "production";
+
+  function runInBackground(promise: Promise<void>) {
+    const task = promise.catch((error) => {
+      console.error("TUNU auth email failed", error);
+    });
+    if (runtime.ctx?.waitUntil) runtime.ctx.waitUntil(task);
+    else void task;
+  }
 
   return betterAuth({
     appName: "TUNU",
     database: env.DB,
     secret: env.BETTER_AUTH_SECRET,
+    trustedOrigins: [
+      "https://jointunu.com",
+      "https://www.jointunu.com",
+      "https://*.stephen-gitau.workers.dev",
+      ...(isProduction ? [] : ["http://localhost:3000", "http://127.0.0.1:3000"]),
+    ],
+    rateLimit: {
+      enabled: isProduction,
+      window: 60,
+      max: 100,
+      customRules: {
+        "/sign-in/email": { window: 60, max: 8 },
+        "/sign-up/email": { window: 300, max: 5 },
+        "/request-password-reset": { window: 300, max: 5 },
+        "/send-verification-email": { window: 300, max: 5 },
+        "/reset-password": { window: 300, max: 8 },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (!PASSWORD_PATHS.has(ctx.path)) return;
+        const candidate = ctx.path === "/sign-up/email"
+          ? ctx.body?.password
+          : ctx.body?.newPassword;
+        if (typeof candidate !== "string") return;
+        const result = checkPassword(candidate);
+        if (!result.valid) {
+          throw new APIError("BAD_REQUEST", {
+            message: result.message || "Choose a stronger password.",
+          });
+        }
+      }),
+    },
     emailVerification: emailDeliveryEnabled ? {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       expiresIn: 60 * 60,
       sendVerificationEmail: async ({ user, url }) => {
-        await sendTunuEmail({
+        runInBackground(sendTunuEmail({
           apiKey: resendApiKey!,
           from: tunuEmailFrom!,
           to: user.email,
@@ -34,20 +83,20 @@ export async function getAuth() {
           body: "Confirm this email address to finish creating your TUNU account. This verification link expires in one hour.",
           actionLabel: "Verify email",
           actionUrl: url,
-        });
+        }));
       },
     } : undefined,
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 8,
-      maxPasswordLength: 128,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
       requireEmailVerification: emailDeliveryEnabled,
       autoSignIn: !emailDeliveryEnabled,
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
       ...(emailDeliveryEnabled ? {
         sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-          await sendTunuEmail({
+          runInBackground(sendTunuEmail({
             apiKey: resendApiKey!,
             from: tunuEmailFrom!,
             to: user.email,
@@ -57,14 +106,18 @@ export async function getAuth() {
             body: "We received a request to reset your TUNU password. Use the secure link below within one hour. Resetting your password signs out your other sessions.",
             actionLabel: "Choose a new password",
             actionUrl: url,
-          });
+          }));
         },
       } : {}),
     },
     advanced: {
+      useSecureCookies: isProduction,
       database: {
         generateId: "uuid",
       },
+      backgroundTasks: runtime.ctx?.waitUntil ? {
+        handler: (promise) => runtime.ctx?.waitUntil?.(promise),
+      } : undefined,
     },
     databaseHooks: {
       user: {
