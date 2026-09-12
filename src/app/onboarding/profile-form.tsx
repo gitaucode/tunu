@@ -41,6 +41,15 @@ function birthdayToIso(value: string) {
   return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
 }
 
+function getInterestLabel(id: string) {
+  for (const group of INTEREST_GROUPS) {
+    for (const item of group[1]) {
+      if (item[0] === id) return item[1];
+    }
+  }
+  return id;
+}
+
 export default function ProfileForm({ initialName }: { initialName: string }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -190,7 +199,7 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
 
         {step === 5 && <section className={styles.stepScreen}><h1>What are you looking for?</h1><p className={styles.lead}>All good if it changes. Pick what feels closest right now.</p><div className={styles.choiceGrid}>{INTENTIONS.map(([id,label]) => <button key={id} type="button" className={datingIntention === id ? styles.choiceActive : styles.choiceCard} onClick={() => setDatingIntention(id)}>{label}</button>)}</div></section>}
 
-        {step === 6 && <section className={styles.stepScreen}><h1>What are you into?</h1><p className={styles.lead}>Add 3 to 10 interests to help you find people who share what you love.</p>{selectedInterests.length ? <div className={styles.selectedStrip}>{selectedInterests.map((id) => { const label = INTEREST_GROUPS.flatMap(([,items]) => items).find(([itemId]) => itemId === id)?.[1] || id; return <button type="button" key={id} onClick={() => toggleInterest(id)}>{label} ×</button>; })}</div> : null}<div className={styles.interestSections}>{INTEREST_GROUPS.map(([group,items]) => <div key={group}><h2>{group}</h2><div className={styles.chips}>{items.map(([id,label]) => <button type="button" key={id} className={selectedInterests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggleInterest(id)}>{label}</button>)}</div></div>)}</div></section>}
+        {step === 6 && <section className={styles.stepScreen}><h1>What are you into?</h1><p className={styles.lead}>Add 3 to 10 interests to help you find people who share what you love.</p>{selectedInterests.length ? <div className={styles.selectedStrip}>{selectedInterests.map((id) => <button type="button" key={id} onClick={() => toggleInterest(id)}>{getInterestLabel(id)} ×</button>)}</div> : null}<div className={styles.interestSections}>{INTEREST_GROUPS.map(([group,items]) => <div key={group}><h2>{group}</h2><div className={styles.chips}>{items.map(([id,label]) => <button type="button" key={id} className={selectedInterests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggleInterest(id)}>{label}</button>)}</div></div>)}</div></section>}
 
         {step === 7 && <section className={styles.stepScreen}><h1>Share more about yourself</h1><p className={styles.lead}>Give someone something real to start a conversation with.</p><label className={styles.storyCard}><span>About me</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} placeholder="Introduce yourself in a few lines…" /></label><label className={styles.storyCard}><span>My ideal first date…</span><textarea value={promptAnswer} onChange={(e) => setPromptAnswer(e.target.value)} maxLength={280} placeholder="Optional" /></label><div className={styles.tipCard}>A short, specific intro usually gives someone a much easier reason to say hello.</div></section>}
 
