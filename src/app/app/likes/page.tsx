@@ -107,7 +107,7 @@ export default async function LikesPage() {
                     <div className={likesStyles.introNote}>
                       <span>INTRODUCTION</span>
                       <p>“{introText}”</p>
-                      <strong>Violet-written · no free text</strong>
+                      <strong>Sent before matching</strong>
                     </div>
                   ) : null}
                   {person.bio ? <p className={styles.excerpt}>{person.bio}</p> : null}
