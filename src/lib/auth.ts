@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CloudflareEnv } from "@/lib/cloudflare";
-import { sendVioletEmail } from "@/lib/email";
+import { sendTunuEmail } from "@/lib/email";
 
 type RuntimeContext = {
   env: CloudflareEnv;
@@ -14,19 +14,19 @@ export async function getAuth() {
   const runtime = await getCloudflareContext({ async: true }) as unknown as RuntimeContext;
   const env = runtime.env;
   const resendApiKey = env.RESEND_API_KEY?.trim();
-  const violetEmailFrom = env.VIOLET_EMAIL_FROM?.trim();
-  const emailDeliveryEnabled = Boolean(resendApiKey && violetEmailFrom);
+  const tunuEmailFrom = env.TUNU_EMAIL_FROM?.trim();
+  const emailDeliveryEnabled = Boolean(resendApiKey && tunuEmailFrom);
 
   function deliverEmail(promise: Promise<void>) {
     const task = promise.catch((error) => {
-      console.error("Violet auth email failed", error);
+      console.error("TUNU auth email failed", error);
     });
     if (runtime.ctx?.waitUntil) runtime.ctx.waitUntil(task);
     else void task;
   }
 
   return betterAuth({
-    appName: "Violet",
+    appName: "TUNU",
     database: env.DB,
     secret: env.BETTER_AUTH_SECRET,
     emailVerification: emailDeliveryEnabled ? {
@@ -35,14 +35,14 @@ export async function getAuth() {
       autoSignInAfterVerification: true,
       expiresIn: 60 * 60,
       sendVerificationEmail: async ({ user, url }) => {
-        deliverEmail(sendVioletEmail({
+        deliverEmail(sendTunuEmail({
           apiKey: resendApiKey!,
-          from: violetEmailFrom!,
+          from: tunuEmailFrom!,
           to: user.email,
-          subject: "Verify your Violet email",
-          preheader: "Confirm your email to finish setting up Violet.",
+          subject: "Verify your TUNU email",
+          preheader: "Confirm your email to finish setting up TUNU.",
           title: "One quick check, then you’re in.",
-          body: "Confirm this email address to finish creating your Violet account. This verification link expires in one hour.",
+          body: "Confirm this email address to finish creating your TUNU account. This verification link expires in one hour.",
           actionLabel: "Verify email",
           actionUrl: url,
         }));
@@ -57,14 +57,14 @@ export async function getAuth() {
       revokeSessionsOnPasswordReset: true,
       ...(emailDeliveryEnabled ? {
         sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-          deliverEmail(sendVioletEmail({
+          deliverEmail(sendTunuEmail({
             apiKey: resendApiKey!,
-            from: violetEmailFrom!,
+            from: tunuEmailFrom!,
             to: user.email,
-            subject: "Reset your Violet password",
-            preheader: "Use this secure link to choose a new Violet password.",
+            subject: "Reset your TUNU password",
+            preheader: "Use this secure link to choose a new TUNU password.",
             title: "Reset your password.",
-            body: "We received a request to reset your Violet password. Use the secure link below within one hour. Resetting your password signs out your other sessions.",
+            body: "We received a request to reset your TUNU password. Use the secure link below within one hour. Resetting your password signs out your other sessions.",
             actionLabel: "Choose a new password",
             actionUrl: url,
           }));
