@@ -55,6 +55,7 @@ export default async function ProfilePage() {
         p.dating_intention,
         p.is_discoverable,
         p.show_distance,
+        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions,
         pp.id AS photo_id,
         pp.visibility,
         (
@@ -84,6 +85,7 @@ export default async function ProfilePage() {
       dating_intention: string | null;
       is_discoverable: number;
       show_distance: number;
+      allow_introductions: number;
       photo_id: string | null;
       visibility: "public" | "after_match" | "approval_required" | null;
       interest_ids: string | null;
@@ -118,7 +120,7 @@ export default async function ProfilePage() {
   const hasDistanceLocation = profile.latitude != null && profile.longitude != null;
   const isPrivatePreview = visibility !== "public";
   const privacyMessage = visibility === "after_match"
-    ? "Your photos stay blurred until you both like each other."
+    ? "Your photos stay blurred until you both show interest."
     : visibility === "approval_required"
       ? "Your photos stay blurred until you approve access."
       : null;
@@ -194,6 +196,7 @@ export default async function ProfilePage() {
             <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY</span><h2>Visibility & privacy</h2></div></div>
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
+              <div><div><strong>Open to introductions</strong><span>Let women send one Violet-written introduction before matching. No free-text messages are allowed.</span></div><SettingToggle field="allowIntroductions" initialValue={Boolean(profile.allow_introductions)} label="Open to introductions" /></div>
               <div><div><strong>Photo visibility</strong><span>{visibility === "public" ? "Everyone you appear to in Discover can see your photos." : privacyMessage}</span></div><PhotoPrivacyEditor initialValue={visibility} /></div>
               <div><div><strong>Distance matching</strong><span>{hasDistanceLocation ? "Your private location is available for distance filters." : "Add a private device location to use real distance filters."}</span></div><LocationControl hasLocation={hasDistanceLocation} /></div>
               <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile when distance is available.</span></div><SettingToggle field="showDistance" initialValue={Boolean(profile.show_distance)} label="Show distance" /></div>
@@ -211,7 +214,7 @@ export default async function ProfilePage() {
                   <div className={styles.lockMark}>
                     <LockKeyhole size={22} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />
                   </div>
-                  <strong>{visibility === "after_match" ? "Photos revealed after a match" : "Photos shared with approval"}</strong>
+                  <strong>{visibility === "after_match" ? "Photos revealed after mutual interest" : "Photos shared with approval"}</strong>
                   <p>{privacyMessage}</p>
                 </div>
               ) : null}
