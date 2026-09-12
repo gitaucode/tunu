@@ -38,3 +38,19 @@ export function ArrowDownIcon({ className, size = 14 }: DirectionalIconProps) {
     </svg>
   );
 }
+
+export function ChevronLeftIcon({ className, size = 16 }: DirectionalIconProps) {
+  return (
+    <svg {...iconProps(size, className)}>
+      <path d="m10 3.75-4.25 4.25L10 12.25" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon({ className, size = 16 }: DirectionalIconProps) {
+  return (
+    <svg {...iconProps(size, className)}>
+      <path d="m6 3.75 4.25 4.25L6 12.25" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
