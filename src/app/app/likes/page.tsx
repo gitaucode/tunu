@@ -161,16 +161,17 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
           {people.map((person) => {
             const interests = person.interest_labels ? person.interest_labels.split("||").slice(0, 3) : [];
             const introText = person.introduction_template_key ? INTRODUCTION_TEMPLATES[person.introduction_template_key] : null;
+            const profileHref = `/app/member/${encodeURIComponent(person.user_id)}?from=${activeTab === "incoming" ? "interests-incoming" : "interests-outgoing"}`;
             return (
               <article className={`${styles.personCard} ${likesStyles.interestCard}`} key={person.user_id}>
-                <div className={`${styles.personPhoto} ${likesStyles.interestPhoto}`}>
+                <Link className={`${styles.personPhoto} ${likesStyles.interestPhoto}`} href={profileHref} aria-label={`View ${person.display_name}'s profile`}>
                   {person.photo_id ? <img src={`/api/photos/${person.photo_id}`} alt={`${person.display_name}'s profile`} /> : <span>{person.display_name.charAt(0)}</span>}
                   {person.visibility && person.visibility !== "public" ? <span className={styles.privateBadge}>Private photo</span> : null}
-                </div>
+                </Link>
                 <div className={`${styles.personBody} ${likesStyles.interestBody}`}>
                   <div className={styles.personIdentity}>
                     <div>
-                      <h2>{person.display_name}, {getAge(person.date_of_birth)}</h2>
+                      <Link href={profileHref} className={styles.personNameLink}><h2>{person.display_name}, {getAge(person.date_of_birth)}</h2></Link>
                       <p className={styles.location}>{person.city || "Violet member"}</p>
                     </div>
                     <SafetyMenu targetUserId={person.user_id} displayName={person.display_name} />
