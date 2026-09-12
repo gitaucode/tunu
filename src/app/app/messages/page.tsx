@@ -75,7 +75,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
       SELECT id, sender_id, body, created_at
       FROM messages
       WHERE conversation_id = ? AND deleted_at IS NULL
-      ORDER BY created_at ASC
+      ORDER BY created_at DESC
       LIMIT 200
     `).bind(active).all<{ id: string; sender_id: string; body: string; created_at: number }>();
     messages = messageRows.results.reverse();
