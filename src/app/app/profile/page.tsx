@@ -206,7 +206,12 @@ export default async function ProfilePage() {
               {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" /> : null}
               {isPrivatePreview ? (
                 <div className={styles.privateOverlay}>
-                  <div className={styles.lockMark}>⌁</div>
+                  <div className={styles.lockMark}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="5" y="10" width="14" height="10" rx="3" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                    </svg>
+                  </div>
                   <strong>{visibility === "after_match" ? "Photos revealed after a match" : "Photos shared with approval"}</strong>
                   <p>{privacyMessage}</p>
                 </div>
