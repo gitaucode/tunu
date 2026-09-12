@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import ChangePassword from "./change-password";
 import SignOutButton from "./sign-out-button";
 import styles from "./settings.module.css";
 
@@ -52,6 +53,12 @@ export default async function SettingsPage() {
             <div><span><strong>Profile</strong><small>{profile?.display_name || session.user.name || "TUNU member"}</small></span><Link href="/app/profile">View profile</Link></div>
             <div><span><strong>Email</strong><small>{session.user.email}</small></span></div>
           </div>
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.cardHeading}><span>SECURITY</span><h2>Change password</h2></div>
+          <p className={styles.copy}>Changing your password signs out your other active sessions. Use a password you do not use anywhere else.</p>
+          <ChangePassword />
         </section>
 
         <section className={styles.card}>
