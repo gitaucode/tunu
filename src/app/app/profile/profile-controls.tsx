@@ -1,0 +1,166 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import styles from "./profile.module.css";
+
+const ALL_INTERESTS = [
+  ["coffee", "Coffee"], ["books", "Books"], ["travel", "Travel"], ["photography", "Photography"],
+  ["music", "Music"], ["movies", "Movies"], ["art", "Art"], ["food", "Food"],
+  ["fitness", "Fitness"], ["hiking", "Hiking"], ["beach", "Beach days"], ["gaming", "Gaming"],
+  ["pets", "Pets"], ["nightlife", "Nightlife"], ["quiet_nights", "Quiet nights"],
+] as const;
+
+async function patchProfile(payload: Record<string, unknown>) {
+  const response = await fetch("/api/profile", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "We could not save your changes.");
+}
+
+export function AboutEditor({ displayName, city, bio }: { displayName: string; city: string; bio: string }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(displayName);
+  const [location, setLocation] = useState(city);
+  const [about, setAbout] = useState(bio);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save() {
+    setSaving(true); setError("");
+    try {
+      await patchProfile({ displayName: name, city: location, bio: about });
+      setEditing(false);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save changes.");
+    } finally { setSaving(false); }
+  }
+
+  if (!editing) return <button className={styles.sectionEdit} type="button" onClick={() => setEditing(true)}>Edit</button>;
+
+  return (
+    <div className={styles.inlineEditor}>
+      <label><span>Display name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></label>
+      <label><span>City</span><input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={80} /></label>
+      <label className={styles.fullField}><span>Bio</span><textarea rows={4} value={about} onChange={(e) => setAbout(e.target.value)} maxLength={500} /></label>
+      {error ? <p className={styles.inlineError}>{error}</p> : null}
+      <div className={styles.inlineActions}>
+        <button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button>
+        <button type="button" className={styles.inlineSave} onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
+      </div>
+    </div>
+  );
+}
+
+export function InterestsEditor({ initialIds }: { initialIds: string[] }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [selected, setSelected] = useState(initialIds);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  function toggle(id: string) {
+    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 8 ? [...current, id] : current);
+  }
+
+  async function save() {
+    setSaving(true); setError("");
+    try {
+      await patchProfile({ interests: selected });
+      setEditing(false);
+      router.refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not save interests."); }
+    finally { setSaving(false); }
+  }
+
+  if (!editing) return <button className={styles.sectionEdit} type="button" onClick={() => setEditing(true)}>Edit</button>;
+
+  return (
+    <div className={styles.inlinePanel}>
+      <div className={styles.inlineChips}>
+        {ALL_INTERESTS.map(([id, label]) => (
+          <button key={id} type="button" className={selected.includes(id) ? styles.inlineChipActive : styles.inlineChip} onClick={() => toggle(id)}>{label}</button>
+        ))}
+      </div>
+      <div className={styles.inlineFooter}><span>{selected.length}/8 selected</span><div>{error ? <em>{error}</em> : null}<button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button><button type="button" className={styles.inlineSave} onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button></div></div>
+    </div>
+  );
+}
+
+export function DatingEditor({ initialValue }: { initialValue: string }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(initialValue);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save() {
+    setSaving(true); setError("");
+    try { await patchProfile({ datingIntention: value }); setEditing(false); router.refresh(); }
+    catch (err) { setError(err instanceof Error ? err.message : "Could not save." ); }
+    finally { setSaving(false); }
+  }
+
+  if (!editing) return <button className={styles.sectionEdit} type="button" onClick={() => setEditing(true)}>Edit</button>;
+
+  return (
+    <div className={styles.inlineSelectEditor}>
+      <select value={value} onChange={(e) => setValue(e.target.value)}>
+        <option value="long_term">Long-term relationship</option>
+        <option value="dating">Dating and seeing where it goes</option>
+        <option value="casual">Something casual</option>
+        <option value="friendship">Friendship first</option>
+      </select>
+      {error ? <span className={styles.inlineError}>{error}</span> : null}
+      <button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button>
+      <button type="button" className={styles.inlineSave} onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
+    </div>
+  );
+}
+
+export function PhotoPrivacyEditor({ initialValue }: { initialValue: "public" | "after_match" | "approval_required" }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initialValue);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function choose(next: typeof value) {
+    if (next === value || saving) return;
+    const previous = value;
+    setValue(next); setSaving(true); setError("");
+    try { await patchProfile({ photoVisibility: next }); router.refresh(); }
+    catch (err) { setValue(previous); setError(err instanceof Error ? err.message : "Could not update privacy."); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <div className={styles.privacyInline}>
+      <button type="button" className={value === "public" ? styles.privacyInlineActive : ""} onClick={() => choose("public")}>Public</button>
+      <button type="button" className={value === "after_match" ? styles.privacyInlineActive : ""} onClick={() => choose("after_match")}>After match</button>
+      <button type="button" className={value === "approval_required" ? styles.privacyInlineActive : ""} onClick={() => choose("approval_required")}>Private</button>
+      {saving ? <span>Saving…</span> : error ? <span className={styles.inlineError}>{error}</span> : null}
+    </div>
+  );
+}
+
+export function SettingToggle({ field, initialValue, label }: { field: "isDiscoverable" | "showDistance"; initialValue: boolean; label: string }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initialValue);
+  const [saving, setSaving] = useState(false);
+
+  async function toggle() {
+    if (saving) return;
+    const next = !value;
+    setValue(next); setSaving(true);
+    try { await patchProfile({ [field]: next }); router.refresh(); }
+    catch { setValue(!next); }
+    finally { setSaving(false); }
+  }
+
+  return <button type="button" className={`${styles.switch} ${value ? styles.switchOn : ""}`} onClick={toggle} aria-pressed={value} aria-label={label} disabled={saving}><span /></button>;
+}
