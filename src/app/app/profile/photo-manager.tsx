@@ -3,6 +3,7 @@
 import { ChangeEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./profile.module.css";
+import gallery from "./photo-gallery.module.css";
 
 type Visibility = "public" | "after_match" | "approval_required";
 type Photo = { id: string; visibility: Visibility; is_primary: number; position: number };
@@ -136,15 +137,15 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
 
   return (
     <div className={styles.photoManager}>
-      <div className={styles.photoGrid}>
+      <div className={gallery.grid}>
         {slots.map((photo, index) => photo ? (
-          <article className={styles.photoTile} key={photo.id}>
-            <div className={styles.photoTileImage}>
+          <article className={gallery.tile} key={photo.id}>
+            <div className={gallery.image}>
               <img src={`/api/photos/${photo.id}`} alt={`Profile photo ${index + 1}`} />
-              {photo.is_primary ? <span className={styles.primaryBadge}>Main</span> : null}
+              {photo.is_primary ? <span className={gallery.mainBadge}>Main</span> : null}
               <button
                 type="button"
-                className={styles.changePhotoIcon}
+                className={gallery.change}
                 onClick={() => chooseReplacement(photo.id)}
                 disabled={Boolean(busyId)}
                 aria-label={`Change profile photo ${index + 1}`}
@@ -157,7 +158,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
               </button>
             </div>
 
-            <div className={styles.photoCompactBar}>
+            <div className={gallery.bar}>
               <select
                 value={photo.visibility}
                 aria-label={`Privacy for photo ${index + 1}`}
@@ -169,14 +170,14 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
                 <option value="approval_required">Private</option>
               </select>
 
-              <details className={styles.photoMenu}>
+              <details className={gallery.menu}>
                 <summary aria-label={`Actions for photo ${index + 1}`}>•••</summary>
                 <div>
                   {!photo.is_primary ? (
                     <button type="button" onClick={() => patch(photo.id, { makePrimary: true })} disabled={busyId === photo.id}>Make main</button>
                   ) : null}
                   <button type="button" onClick={() => chooseReplacement(photo.id)} disabled={Boolean(busyId)}>Change photo</button>
-                  <button type="button" className={styles.photoMenuDanger} onClick={() => remove(photo.id)} disabled={photos.length <= 1 || busyId === photo.id}>Remove photo</button>
+                  <button type="button" className={gallery.danger} onClick={() => remove(photo.id)} disabled={photos.length <= 1 || busyId === photo.id}>Remove photo</button>
                 </div>
               </details>
             </div>
@@ -184,23 +185,23 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
         ) : (
           <button
             type="button"
-            className={styles.emptyPhotoSlot}
+            className={gallery.empty}
             key={`empty-${index}`}
             onClick={() => inputRef.current?.click()}
             disabled={Boolean(busyId)}
             aria-label={`Add profile photo ${index + 1}`}
           >
-            <span className={styles.emptyPhotoPlus}>+</span>
+            <span className={gallery.plus}>+</span>
             <strong>{busyId === "upload" ? "Uploading…" : "Add photo"}</strong>
             <small>Photo {index + 1}</small>
           </button>
         ))}
       </div>
 
-      <input ref={inputRef} className={styles.hiddenInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
-      <input ref={replaceInputRef} className={styles.hiddenInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={replace} />
-      {error ? <p className={styles.photoError}>{error}</p> : null}
-      <p className={styles.photoHelp}>Your first photo is your main Discover photo. Add up to six photos and set privacy individually.</p>
+      <input ref={inputRef} className={gallery.hidden} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
+      <input ref={replaceInputRef} className={gallery.hidden} type="file" accept="image/jpeg,image/png,image/webp" onChange={replace} />
+      {error ? <p className={gallery.error}>{error}</p> : null}
+      <p className={gallery.help}>Your first photo is your main Discover photo. Add up to six photos and set privacy individually.</p>
     </div>
   );
 }
