@@ -11,7 +11,7 @@ export default function MobileNav({ incomingLikes, unreadMessages }: { incomingL
   const pathname = usePathname();
   const items: Item[] = [
     { label: "Discover", href: "/app/discover", icon: "discover" },
-    { label: "Likes", href: "/app/likes", icon: "likes", badge: incomingLikes },
+    { label: "Interest", href: "/app/likes", icon: "likes", badge: incomingLikes },
     { label: "Matches", href: "/app/matches", icon: "matches" },
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
     { label: "Profile", href: "/app/profile", icon: "profile" },
