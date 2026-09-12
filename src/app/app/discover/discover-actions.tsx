@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, MessageCircle, X } from "lucide-react";
+import { Heart, MessageCircle, Sparkles, X } from "lucide-react";
 import {
   INTRODUCTION_TEMPLATES,
   INTRODUCTION_TEMPLATE_KEYS,
@@ -109,21 +109,20 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
       <div className={styles.actions}>
         <button aria-label="Pass" className={styles.pass} onClick={() => act("pass")} disabled={Boolean(loading)}>
-          <X size={19} {...iconProps} />
-          {loading === "pass" ? "Passing…" : "Pass"}
+          <X size={24} {...iconProps} />
+          <span>{loading === "pass" ? "Passing…" : "Pass"}</span>
         </button>
+        {allowIntroductions ? (
+          <button type="button" className={styles.introTrigger} onClick={() => setIntroOpen(true)} disabled={Boolean(loading)} aria-label={`Send ${displayName} an introduction`}>
+            <Sparkles size={24} {...iconProps} />
+            <span>Intro</span>
+          </button>
+        ) : null}
         <button aria-label={`Interested in ${displayName}`} className={styles.interested} onClick={() => act("interest")} disabled={Boolean(loading)}>
-          <Heart size={20} {...iconProps} />
-          {loading === "interest" ? "Sending…" : "Interested"}
+          <Heart size={24} {...iconProps} />
+          <span>{loading === "interest" ? "Sending…" : "Interested"}</span>
         </button>
       </div>
-
-      {allowIntroductions && !introOpen ? (
-        <button type="button" className={styles.introTrigger} onClick={() => setIntroOpen(true)} disabled={Boolean(loading)}>
-          <MessageCircle size={16} {...iconProps} />
-          Send an intro
-        </button>
-      ) : null}
 
       {error ? <p className={styles.error}>{error}</p> : null}
     </div>
