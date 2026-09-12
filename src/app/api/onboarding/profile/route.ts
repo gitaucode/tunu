@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { rejectCrossSiteMutation } from "@/lib/request-security";
 
 const ALLOWED_INTERESTS = new Set([
   "coffee", "books", "travel", "photography", "music", "movies", "art", "food",
   "fitness", "hiking", "beach", "gaming", "pets", "nightlife", "quiet_nights",
+]);
+const ALLOWED_INTENTIONS = new Set([
+  "long_term", "long_open_short", "dating", "short_open_long", "casual", "friendship", "figuring_out",
 ]);
 
 function isAdult(dateOfBirth: string) {
@@ -18,11 +22,14 @@ function isAdult(dateOfBirth: string) {
 }
 
 export async function POST(request: Request) {
+  const crossSite = rejectCrossSiteMutation(request);
+  if (crossSite) return crossSite;
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await request.json() as {
+  const body = await request.json().catch(() => ({})) as {
     displayName?: string;
     dateOfBirth?: string;
     city?: string;
@@ -64,23 +71,29 @@ export async function POST(request: Request) {
   if (!city || city.length > 80) {
     return NextResponse.json({ error: "Add your city." }, { status: 400 });
   }
+  if (!/^[A-Z]{2}$/.test(countryCode)) {
+    return NextResponse.json({ error: "Choose a valid country." }, { status: 400 });
+  }
   if (hasCoords && (latitude! < -90 || latitude! > 90 || longitude! < -180 || longitude! > 180)) {
     return NextResponse.json({ error: "Location coordinates are invalid." }, { status: 400 });
   }
   if (bio.length < 20 || bio.length > 500) {
     return NextResponse.json({ error: "Write a short bio between 20 and 500 characters." }, { status: 400 });
   }
+  if (!ALLOWED_INTENTIONS.has(datingIntention)) {
+    return NextResponse.json({ error: "Choose a valid dating intention." }, { status: 400 });
+  }
   if (promptAnswer.length > 280) {
     return NextResponse.json({ error: "Keep your prompt answer under 280 characters." }, { status: 400 });
   }
-  if (minAge < 18 || maxAge < minAge || maxAge > 99) {
+  if (!Number.isInteger(minAge) || !Number.isInteger(maxAge) || minAge < 18 || maxAge < minAge || maxAge > 99) {
     return NextResponse.json({ error: "Check your preferred age range." }, { status: 400 });
   }
-  if (maxDistanceKm < 1 || maxDistanceKm > 500) {
+  if (!Number.isFinite(maxDistanceKm) || maxDistanceKm < 1 || maxDistanceKm > 500) {
     return NextResponse.json({ error: "Distance must be between 1 and 500 km." }, { status: 400 });
   }
-  if (interests.length < 3) {
-    return NextResponse.json({ error: "Choose at least three interests." }, { status: 400 });
+  if (interests.length < 3 || interests.length > 10) {
+    return NextResponse.json({ error: "Choose between 3 and 10 interests." }, { status: 400 });
   }
 
   const env = await getCloudflareEnv();
