@@ -63,6 +63,7 @@ type Candidate = {
   bio: string;
   dating_intention: string | null;
   updated_at: number;
+  allow_introductions: number;
   photo_id: string | null;
   visibility: "public" | "after_match" | "approval_required" | null;
   interest_labels: string | null;
@@ -100,6 +101,7 @@ export default async function DiscoverPage() {
         p.bio,
         p.dating_intention,
         p.updated_at,
+        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions,
         pp.id AS photo_id,
         pp.visibility,
         (
@@ -261,7 +263,12 @@ export default async function DiscoverPage() {
                 </div>
               ) : null}
               {profile.dating_intention ? <div className={styles.prompt}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-              <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} />
+              <DiscoverActions
+                key={profile.user_id}
+                targetUserId={profile.user_id}
+                displayName={profile.display_name}
+                allowIntroductions={Boolean(profile.allow_introductions)}
+              />
             </div>
           </section>
         </div>
