@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import SafetyMenu from "../safety-menu";
 import PhotoAccessButton from "./photo-access-button";
 import styles from "../social.module.css";
 
@@ -49,13 +50,20 @@ export default async function MatchesPage() {
         ) AS interest_labels
       FROM matches m
       JOIN profiles p ON p.user_id = CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END
+      JOIN users u ON u.id = p.user_id
       LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
       LEFT JOIN conversations c ON c.match_id = m.id
       LEFT JOIN photo_access pa ON pa.owner_user_id = ? AND pa.viewer_user_id = p.user_id AND pa.revoked_at IS NULL
       WHERE m.unmatched_at IS NULL
+        AND u.status = 'active'
         AND (m.user_a_id = ? OR m.user_b_id = ?)
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+             OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+        )
       ORDER BY m.created_at DESC
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id).all<{
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<{
       match_id: string;
       conversation_id: string | null;
       user_id: string;
@@ -94,9 +102,18 @@ export default async function MatchesPage() {
                   <span className={styles.matchBadge}>Matched {matchDate(match.created_at)}</span>
                 </div>
                 <div className={styles.personBody}>
-                  <div>
-                    <h2>{match.display_name}, {getAge(match.date_of_birth)}</h2>
-                    <p className={styles.location}>{match.city || "Violet member"}</p>
+                  <div className={styles.personIdentity}>
+                    <div>
+                      <h2>{match.display_name}, {getAge(match.date_of_birth)}</h2>
+                      <p className={styles.location}>{match.city || "Violet member"}</p>
+                    </div>
+                    <SafetyMenu
+                      targetUserId={match.user_id}
+                      displayName={match.display_name}
+                      conversationId={match.conversation_id}
+                      allowUnmatch
+                      returnTo="/app/matches"
+                    />
                   </div>
                   {match.bio ? <p className={styles.excerpt}>{match.bio}</p> : null}
                   {interests.length ? <div className={styles.socialTags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div> : null}
