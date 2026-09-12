@@ -104,7 +104,7 @@ export async function PATCH(request: Request) {
     if (!ALLOWED_VISIBILITY.has(photoVisibility)) {
       return NextResponse.json({ error: "Choose a valid photo privacy setting." }, { status: 400 });
     }
-    statements.push(env.DB.prepare("UPDATE profile_photos SET visibility = ? WHERE user_id = ? AND is_primary = 1")
+    statements.push(env.DB.prepare("UPDATE profile_photos SET visibility = ? WHERE user_id = ?")
       .bind(photoVisibility, session.user.id));
   }
 
