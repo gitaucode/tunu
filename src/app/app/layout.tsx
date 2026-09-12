@@ -8,6 +8,8 @@ import AppNav from "./app-nav";
 import MobileNav from "./mobile-nav";
 import styles from "./shell.module.css";
 
+const RESTRICTED_STATUSES = new Set(["suspended", "banned", "deleted"]);
+
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
@@ -33,12 +35,13 @@ export default async function AppLayout({ children }: Readonly<{ children: React
 
   const [profile, likesCount, unreadCount] = await Promise.all([
     env.DB.prepare(`
-      SELECT p.display_name, p.profile_completed_at, pp.id AS photo_id
+      SELECT p.display_name, p.profile_completed_at, pp.id AS photo_id, u.status
       FROM profiles p
+      JOIN users u ON u.id = p.user_id
       LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
       WHERE p.user_id = ?
       LIMIT 1
-    `).bind(session.user.id).first<{ display_name: string; profile_completed_at: number | null; photo_id: string | null }>(),
+    `).bind(session.user.id).first<{ display_name: string; profile_completed_at: number | null; photo_id: string | null; status: string }>(),
     env.DB.prepare(`
       SELECT COUNT(*) AS count
       FROM likes l
@@ -64,6 +67,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
   ]);
 
+  if (profile?.status && RESTRICTED_STATUSES.has(profile.status)) redirect("/account-restricted");
   if (!profile?.profile_completed_at) redirect("/onboarding");
 
   const incomingLikes = Number(likesCount?.count || 0);
