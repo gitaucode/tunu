@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+          <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
           <Link href="/login" className={styles.back}><ArrowLeftIcon size={13} /> Back to login</Link>
         </header>
 
@@ -46,8 +46,8 @@ export default function ForgotPasswordPage() {
           <h1>{sent ? "Check your inbox." : "Find your way back in."}</h1>
           <p className={styles.intro}>
             {sent
-              ? "If that email belongs to a Violet account, we sent a secure password reset link. It expires in one hour."
-              : "Enter the email you use for Violet and we’ll send you a secure link to choose a new password."}
+              ? "If that email belongs to a TUNU account, we sent a secure password reset link. It expires in one hour."
+              : "Enter the email you use for TUNU and we’ll send you a secure link to choose a new password."}
           </p>
 
           {sent ? (
