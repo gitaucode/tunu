@@ -5,6 +5,7 @@ import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
+import DiscoverPhotoCarousel from "./discover-photo-carousel";
 import DiscoverPreferences from "./discover-preferences";
 import styles from "./discover.module.css";
 
@@ -184,6 +185,18 @@ export default async function DiscoverPage() {
     });
 
   const profile = ranked[0] || null;
+  let profilePhotos: Array<{ id: string; visibility: "public" | "after_match" | "approval_required" }> = [];
+  if (profile) {
+    const rows = await env.DB.prepare(`
+      SELECT id, visibility
+      FROM profile_photos
+      WHERE user_id = ?
+      ORDER BY is_primary DESC, position ASC, created_at ASC
+      LIMIT 6
+    `).bind(profile.user_id).all<{ id: string; visibility: "public" | "after_match" | "approval_required" }>();
+    profilePhotos = rows.results;
+  }
+
   const locationText = profile
     ? [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ")
     : "";
@@ -217,15 +230,11 @@ export default async function DiscoverPage() {
         <div className={styles.layout}>
           <section className={styles.discoverCard}>
             <div className={styles.photo}>
-              {profile.photo_id ? (
-                <img src={`/api/photos/${profile.photo_id}`} alt={`${profile.display_name}'s profile`} />
+              {profilePhotos.length ? (
+                <DiscoverPhotoCarousel photos={profilePhotos} displayName={profile.display_name} />
               ) : (
                 <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>
               )}
-              <div className={styles.photoTop}>
-                <span>1 / 1</span>
-                {profile.visibility && profile.visibility !== "public" ? <span>Private photo</span> : null}
-              </div>
             </div>
 
             <div className={styles.details}>
