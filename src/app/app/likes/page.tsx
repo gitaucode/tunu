@@ -162,12 +162,12 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
             const interests = person.interest_labels ? person.interest_labels.split("||").slice(0, 3) : [];
             const introText = person.introduction_template_key ? INTRODUCTION_TEMPLATES[person.introduction_template_key] : null;
             return (
-              <article className={styles.personCard} key={person.user_id}>
-                <div className={styles.personPhoto}>
+              <article className={`${styles.personCard} ${likesStyles.interestCard}`} key={person.user_id}>
+                <div className={`${styles.personPhoto} ${likesStyles.interestPhoto}`}>
                   {person.photo_id ? <img src={`/api/photos/${person.photo_id}`} alt={`${person.display_name}'s profile`} /> : <span>{person.display_name.charAt(0)}</span>}
                   {person.visibility && person.visibility !== "public" ? <span className={styles.privateBadge}>Private photo</span> : null}
                 </div>
-                <div className={styles.personBody}>
+                <div className={`${styles.personBody} ${likesStyles.interestBody}`}>
                   <div className={styles.personIdentity}>
                     <div>
                       <h2>{person.display_name}, {getAge(person.date_of_birth)}</h2>
@@ -186,10 +186,10 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
                     </div>
                   ) : null}
 
-                  {person.bio ? <p className={styles.excerpt}>{person.bio}</p> : null}
-                  {interests.length ? <div className={styles.socialTags}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div> : null}
+                  {person.bio ? <p className={`${styles.excerpt} ${likesStyles.interestExcerpt}`}>{person.bio}</p> : null}
+                  {interests.length ? <div className={`${styles.socialTags} ${likesStyles.interestTags}`}>{interests.map((interest) => <span key={interest}>{interest}</span>)}</div> : null}
 
-                  <div className={styles.cardActions}>
+                  <div className={`${styles.cardActions} ${likesStyles.interestActions}`}>
                     {activeTab === "incoming"
                       ? <LikeBackButton userId={person.user_id} displayName={person.display_name} viewerPhotoId={viewerPhoto?.id || null} otherPhotoId={person.photo_id} />
                       : <WithdrawInterestButton userId={person.user_id} displayName={person.display_name} />}
