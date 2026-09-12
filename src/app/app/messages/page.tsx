@@ -68,70 +68,88 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
   return (
     <main className={styles.page}>
       <header className={styles.pageHeader}>
-        <span className={styles.eyebrow}>MESSAGES</span>
-        <h1>Conversations</h1>
+        <div>
+          <span className={styles.eyebrow}>MESSAGES</span>
+          <h1>Conversations</h1>
+        </div>
+        {conversations.results.length ? <span className={styles.count}>{conversations.results.length}</span> : null}
       </header>
 
-      <section className={styles.messagingShell}>
-        <aside className={styles.conversationList}>
-          {conversations.results.length ? conversations.results.map((conversation) => (
-            <Link
-              key={conversation.id}
-              href={`/app/messages?conversation=${conversation.id}`}
-              className={conversation.id === active ? styles.conversationActive : styles.conversation}
-            >
-              <div className={styles.avatar}>
-                {conversation.photo_id ? <img src={`/api/photos/${conversation.photo_id}`} alt="" /> : conversation.display_name.charAt(0)}
-              </div>
-              <div className={styles.conversationCopy}>
-                <strong>{conversation.display_name}</strong>
-                <span>{conversation.last_message || "You matched. Say hello."}</span>
-              </div>
-            </Link>
-          )) : (
-            <div className={styles.emptyList}>
-              <strong>No conversations yet</strong>
-              <p>When you match with someone, you can message her here.</p>
+      {conversations.results.length ? (
+        <section className={styles.messagingShell}>
+          <aside className={styles.conversationPane}>
+            <div className={styles.listHeader}>
+              <strong>Messages</strong>
+              <span>{conversations.results.length} conversation{conversations.results.length === 1 ? "" : "s"}</span>
             </div>
-          )}
-        </aside>
+            <div className={styles.searchBox}>⌕ <span>Search conversations</span></div>
+            <div className={styles.conversationList}>
+              {conversations.results.map((conversation) => (
+                <Link
+                  key={conversation.id}
+                  href={`/app/messages?conversation=${conversation.id}`}
+                  className={conversation.id === active ? styles.conversationActive : styles.conversation}
+                >
+                  <div className={styles.avatar}>
+                    {conversation.photo_id ? <img src={`/api/photos/${conversation.photo_id}`} alt="" /> : conversation.display_name.charAt(0)}
+                  </div>
+                  <div className={styles.conversationCopy}>
+                    <div className={styles.conversationTop}>
+                      <strong>{conversation.display_name}</strong>
+                      {conversation.last_message_at ? <span>{new Date(conversation.last_message_at * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}</span> : null}
+                    </div>
+                    <span>{conversation.last_message || "You matched. Say hello."}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </aside>
 
-        <div className={styles.thread}>
-          {active && activePerson ? (
-            <>
-              <header className={styles.threadHeader}>
-                <div className={styles.avatarSmall}>
-                  {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
+          <div className={styles.thread}>
+            {active && activePerson ? (
+              <>
+                <header className={styles.threadHeader}>
+                  <div className={styles.avatarSmall}>
+                    {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
+                  </div>
+                  <div><strong>{activePerson.display_name}</strong><span>Matched on Violet</span></div>
+                  <button className={styles.threadMenu} aria-label="Conversation options">•••</button>
+                </header>
+
+                <div className={styles.messages}>
+                  {messages.length ? messages.map((message) => (
+                    <div key={message.id} className={message.sender_id === session.user.id ? styles.messageMine : styles.messageTheirs}>
+                      <p>{message.body}</p>
+                      <span>{new Date(message.created_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    </div>
+                  )) : (
+                    <div className={styles.threadEmpty}>
+                      <span>✳</span>
+                      <h2>You matched.</h2>
+                      <p>Start with something you noticed on her profile.</p>
+                    </div>
+                  )}
                 </div>
-                <div><strong>{activePerson.display_name}</strong><span>Matched on Violet</span></div>
-              </header>
 
-              <div className={styles.messages}>
-                {messages.length ? messages.map((message) => (
-                  <div key={message.id} className={message.sender_id === session.user.id ? styles.messageMine : styles.messageTheirs}>
-                    <p>{message.body}</p>
-                    <span>{new Date(message.created_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                  </div>
-                )) : (
-                  <div className={styles.threadEmpty}>
-                    <span>✳</span>
-                    <h2>You matched.</h2>
-                    <p>Start with something you noticed on her profile.</p>
-                  </div>
-                )}
-              </div>
-
-              <MessageComposer conversationId={active} />
-            </>
-          ) : (
-            <div className={styles.noThread}>
-              <span>✳</span>
-              <h2>Your messages will live here.</h2>
-              <p>Mutual matches automatically get a conversation.</p>
+                <MessageComposer conversationId={active} />
+              </>
+            ) : null}
+          </div>
+        </section>
+      ) : (
+        <section className={styles.emptyState}>
+          <div className={styles.emptyIcon}>✳</div>
+          <div>
+            <span className={styles.eyebrow}>NO CONVERSATIONS YET</span>
+            <h2>When you match, this is where the good part starts.</h2>
+            <p>Your conversations will stay here so you can pick up where you left off.</p>
+            <div className={styles.emptyActions}>
+              <Link href="/app/discover" className={styles.primaryAction}>Discover women</Link>
+              <Link href="/app/matches" className={styles.secondaryAction}>View matches</Link>
             </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
     </main>
   );
 }
