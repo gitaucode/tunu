@@ -57,9 +57,9 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <AppRefresh />
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
-        <Link href="/" className={styles.logo}>violet<span>✳</span></Link>
+        <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
         <AppNav
-          displayName={profile.display_name || session.user.name || "Violet member"}
+          displayName={profile.display_name || session.user.name || "TUNU member"}
           photoId={profile.photo_id}
           incomingLikes={incomingLikes}
           unreadMessages={unreadMessages}
