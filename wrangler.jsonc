@@ -14,14 +14,14 @@
       "database_name": "violet-db",
       "database_id": "90b41c2e-9b19-43e7-8d8a-046be5ddc89d",
       "migrations_dir": "migrations",
-      "remote": false
+      "remote": true
     }
   ],
   "r2_buckets": [
     {
       "binding": "PROFILE_PHOTOS",
       "bucket_name": "violet-profile-photos",
-      "remote": false
+      "remote": true
     }
   ]
 }
