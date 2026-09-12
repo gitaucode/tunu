@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import PasswordInput from "@/components/password-input";
 import { ArrowLeftIcon } from "@/components/directional-icons";
 import styles from "../auth.module.css";
 
@@ -30,7 +31,7 @@ export default function LoginPage() {
         router.push(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
         return;
       }
-      setError(message || "Email or password is incorrect.");
+      setError(status === 429 ? "Too many login attempts. Wait a moment and try again." : message || "Email or password is incorrect.");
       return;
     }
 
@@ -58,7 +59,12 @@ export default function LoginPage() {
             </label>
             <label>
               <span className={styles.labelRow}>Password <Link href="/forgot-password">Forgot password?</Link></span>
-              <input name="password" type="password" autoComplete="current-password" required />
+              <PasswordInput
+                name="password"
+                autoComplete="current-password"
+                wrapperClassName={styles.passwordWrap}
+                buttonClassName={styles.visibilityButton}
+              />
             </label>
             {error ? <p className={styles.error}>{error}</p> : null}
             <button type="submit" disabled={loading}>{loading ? "Logging in…" : "Log in"}</button>
