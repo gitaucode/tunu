@@ -30,6 +30,12 @@ function privacyLabel(value: string) {
   return "Public";
 }
 
+function countryName(code: string | null) {
+  if (!code) return null;
+  const names: Record<string, string> = { KE: "Kenya" };
+  return names[code] || code;
+}
+
 export default async function ProfilePage() {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
@@ -89,6 +95,13 @@ export default async function ProfilePage() {
   const interests = profile.interest_labels ? profile.interest_labels.split("||") : [];
   const interestIds = profile.interest_ids ? profile.interest_ids.split("||") : [];
   const visibility = profile.visibility || "public";
+  const location = [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ");
+  const isPrivatePreview = visibility !== "public";
+  const privacyMessage = visibility === "after_match"
+    ? "Your photo stays blurred until you both like each other."
+    : visibility === "approval_required"
+      ? "Your photo stays blurred until you approve access."
+      : null;
 
   return (
     <main className={styles.page}>
@@ -103,6 +116,8 @@ export default async function ProfilePage() {
           initialIntention={profile.dating_intention || "dating"}
           initialInterestIds={interestIds}
           initialVisibility={visibility}
+          initialDiscoverable={Boolean(profile.is_discoverable)}
+          initialShowDistance={Boolean(profile.show_distance)}
         />
       </header>
 
@@ -120,7 +135,7 @@ export default async function ProfilePage() {
               <div className={styles.photoCopy}>
                 <strong>Main profile photo</strong>
                 <p>This is the first photo women see when your profile appears in Discover.</p>
-                <span>Privacy: {privacyLabel(visibility)}</span>
+                {privacyMessage ? <span>{privacyMessage}</span> : <span>Visible normally in Discover.</span>}
               </div>
             </div>
           </section>
@@ -131,7 +146,7 @@ export default async function ProfilePage() {
             </div>
             <div className={styles.detailGrid}>
               <div><small>DISPLAY NAME</small><strong>{profile.display_name}</strong></div>
-              <div><small>LOCATION</small><strong>{[profile.city, profile.country_code].filter(Boolean).join(" · ")}</strong></div>
+              <div><small>LOCATION</small><strong>{location}</strong></div>
             </div>
             <div className={styles.bioBlock}>
               <small>BIO</small>
@@ -164,21 +179,27 @@ export default async function ProfilePage() {
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><b className={profile.is_discoverable ? styles.on : styles.off}>{profile.is_discoverable ? "On" : "Off"}</b></div>
               <div><div><strong>Show distance</strong><span>Show an approximate distance on your profile.</span></div><b className={profile.show_distance ? styles.on : styles.off}>{profile.show_distance ? "On" : "Off"}</b></div>
-              <div><div><strong>Main photo</strong><span>Control when your primary photo becomes visible.</span></div><b className={styles.neutral}>{privacyLabel(visibility)}</b></div>
+              <div><div><strong>Main photo</strong><span>{privacyMessage || "Visible normally in Discover."}</span></div><b className={styles.neutral}>{privacyLabel(visibility)}</b></div>
             </div>
           </section>
         </div>
 
         <aside id="profile-preview" className={styles.previewColumn}>
-          <div className={styles.previewLabel}><span>LIVE PREVIEW</span><p>What other women see</p></div>
+          <div className={styles.previewLabel}><span>LIVE PREVIEW</span><p>What another woman sees</p></div>
           <article className={styles.previewCard}>
-            <div className={styles.previewPhoto}>
+            <div className={`${styles.previewPhoto} ${isPrivatePreview ? styles.previewPhotoPrivate : ""}`}>
               {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" /> : null}
-              <span>{privacyLabel(visibility)}</span>
+              {isPrivatePreview ? (
+                <div className={styles.privateOverlay}>
+                  <div className={styles.lockMark}>⌁</div>
+                  <strong>{visibility === "after_match" ? "Photo revealed after a match" : "Photo shared with approval"}</strong>
+                  <p>{privacyMessage}</p>
+                </div>
+              ) : null}
             </div>
             <div className={styles.previewBody}>
               <h2>{profile.display_name}, {getAge(profile.date_of_birth)}</h2>
-              <p className={styles.previewLocation}>{[profile.city, profile.country_code].filter(Boolean).join(" · ")}</p>
+              <p className={styles.previewLocation}>{location}</p>
               <p className={styles.previewBio}>{profile.bio}</p>
               <div className={styles.previewTags}>{interests.slice(0, 5).map((interest) => <span key={interest}>{interest}</span>)}</div>
               <div className={styles.previewIntent}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div>
