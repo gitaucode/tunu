@@ -14,6 +14,14 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
+  const emailVerificationRequired = Boolean(
+    env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim(),
+  );
+
+  if (emailVerificationRequired && !session.user.emailVerified) {
+    redirect(`/verify-email?email=${encodeURIComponent(session.user.email)}&sent=1`);
+  }
+
   const [profile, likesCount, unreadCount] = await Promise.all([
     env.DB.prepare(`
       SELECT p.display_name, p.profile_completed_at, pp.id AS photo_id
