@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { ALLOWED_IMAGE_TYPES, imageMimeMatchesBytes } from "@/lib/image-upload";
+import { rejectCrossSiteMutation } from "@/lib/request-security";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_PREVIEW_SIZE = 2 * 1024 * 1024;
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_VISIBILITY = new Set(["public", "after_match", "approval_required"]);
 
 async function ownedPhoto(env: Awaited<ReturnType<typeof getCloudflareEnv>>, userId: string, photoId: string) {
@@ -30,6 +31,9 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ photoId: string }> },
 ) {
+  const crossSite = rejectCrossSiteMutation(request);
+  if (crossSite) return crossSite;
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -44,19 +48,24 @@ export async function PUT(
   const privatePreview = form.get("privatePreview");
 
   if (!(file instanceof File)) return NextResponse.json({ error: "Choose a profile photo." }, { status: 400 });
-  if (!ALLOWED_TYPES.has(file.type)) return NextResponse.json({ error: "Use a JPG, PNG or WebP photo." }, { status: 400 });
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) return NextResponse.json({ error: "Use a JPG, PNG or WebP photo." }, { status: 400 });
   if (file.size <= 0 || file.size > MAX_FILE_SIZE) return NextResponse.json({ error: "Profile photos must be under 8 MB." }, { status: 400 });
 
-  const hasValidPreview = privatePreview instanceof File
+  const bytes = await file.arrayBuffer();
+  if (!imageMimeMatchesBytes(file.type, bytes)) {
+    return NextResponse.json({ error: "That file does not appear to be a valid JPG, PNG or WebP image." }, { status: 400 });
+  }
+
+  const previewCandidate = privatePreview instanceof File
     && privatePreview.type === "image/jpeg"
     && privatePreview.size > 0
-    && privatePreview.size <= MAX_PREVIEW_SIZE;
+    && privatePreview.size <= MAX_PREVIEW_SIZE
+    ? await privatePreview.arrayBuffer()
+    : null;
+  const hasValidPreview = Boolean(previewCandidate && imageMimeMatchesBytes("image/jpeg", previewCandidate));
 
   const previewKey = photo.blurred_r2_key || `profiles/${session.user.id}/${photoId}-private.${hasValidPreview ? "jpg" : "svg"}`;
-  const [bytes, previewBody] = await Promise.all([
-    file.arrayBuffer(),
-    hasValidPreview ? privatePreview.arrayBuffer() : Promise.resolve(fallbackPreview),
-  ]);
+  const previewBody = hasValidPreview ? previewCandidate! : fallbackPreview;
 
   await Promise.all([
     env.PROFILE_PHOTOS.put(photo.r2_key, bytes, { httpMetadata: { contentType: file.type } }),
@@ -77,6 +86,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ photoId: string }> },
 ) {
+  const crossSite = rejectCrossSiteMutation(request);
+  if (crossSite) return crossSite;
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -111,6 +123,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ photoId: string }> },
 ) {
+  const crossSite = rejectCrossSiteMutation(request);
+  if (crossSite) return crossSite;
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
