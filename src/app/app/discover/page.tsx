@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { Heart, MapPin } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
@@ -233,7 +234,28 @@ export default async function DiscoverPage() {
       <div className={styles.contextBar}><span>Women · {minAge}–{maxAge} · {hasPreciseLocation ? `Within ${maxDistanceKm} km` : "City-based discovery"}</span><Link href="/app/profile#privacy">Your pace. Your boundaries. <ArrowUpRightIcon size={13} /></Link></div>
 
       {!profile ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>You&apos;re all caught up for now.</h2><p>There are no unseen profiles inside your current filters. Try widening them or check back later.</p></section> : (
-        <div className={styles.layout}><section className={styles.discoverCard}><div className={styles.photo}>{profilePhotos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}</div><div className={styles.details}><div className={styles.identity}><div><h2>{profile.display_name}, {profile.age}</h2><p>{locationText}{distanceText ? ` · ${distanceText}` : ""}</p></div><SafetyMenu targetUserId={profile.user_id} displayName={profile.display_name} /></div>{profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}{profile.interest_labels ? <div className={styles.tags}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}{profile.sharedInterests > 0 ? <p className={styles.sharedNote}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}{profile.prompt_key && profile.prompt_answer ? <div className={styles.profilePrompt}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}{profile.dating_intention ? <div className={styles.prompt}><small>LOOKING FOR</small><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}<DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewer?.photo_id || null} targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null} /></div></section></div>
+        <div className={styles.layout}>
+          <section className={styles.discoverCard}>
+            <div className={styles.photo}>
+              {profilePhotos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={profilePhotos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
+            </div>
+            <div className={styles.details}>
+              <div className={styles.identity}>
+                <div>
+                  <h2>{profile.display_name}, {profile.age}</h2>
+                  <p className={styles.locationLine}><MapPin size={16} strokeWidth={2.3} /> <span>{locationText}{distanceText ? ` · ${distanceText}` : ""}</span></p>
+                </div>
+                <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />
+              </div>
+              {profile.dating_intention ? <div className={styles.prompt}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
+              {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
+              {profile.interest_labels ? <div className={styles.tags}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
+              {profile.sharedInterests > 0 ? <p className={styles.sharedNote}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
+              {profile.prompt_key && profile.prompt_answer ? <div className={styles.profilePrompt}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
+              <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewer?.photo_id || null} targetPhotoId={profilePhotos[0]?.id || profile.photo_id || null} />
+            </div>
+          </section>
+        </div>
       )}
     </main>
   );
