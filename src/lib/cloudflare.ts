@@ -5,7 +5,7 @@ export type CloudflareEnv = {
   PROFILE_PHOTOS: R2Bucket;
   BETTER_AUTH_SECRET: string;
   RESEND_API_KEY?: string;
-  VIOLET_EMAIL_FROM?: string;
+  TUNU_EMAIL_FROM?: string;
 };
 
 export async function getCloudflareEnv(): Promise<CloudflareEnv> {
