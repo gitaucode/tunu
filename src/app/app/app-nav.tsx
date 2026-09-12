@@ -89,7 +89,12 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
 
         <Link href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link>
 
-        <div className={styles.accountMenu} ref={menuRef}>
+        <div
+          className={styles.accountMenu}
+          ref={menuRef}
+          onMouseEnter={() => setMenuOpen(true)}
+          onMouseLeave={() => setMenuOpen(false)}
+        >
           <button
             type="button"
             className={styles.accountTrigger}
