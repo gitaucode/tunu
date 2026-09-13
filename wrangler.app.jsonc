@@ -13,9 +13,9 @@
     }
   ],
   "vars": {
-    "APP_URL": "https://app.jointunu.com",
+    "APP_URL": "https://jointunu.com",
     "MARKETING_URL": "https://jointunu.com",
-    "BETTER_AUTH_URL": "https://app.jointunu.com"
+    "BETTER_AUTH_URL": "https://jointunu.com"
   },
   "secrets": {
     "required": [

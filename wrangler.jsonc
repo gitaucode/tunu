@@ -10,6 +10,46 @@
     {
       "pattern": "app.jointunu.com",
       "custom_domain": true
+    },
+    {
+      "pattern": "jointunu.com/app*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/login*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/signup*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/forgot-password*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/reset-password*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/verify-email*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/onboarding*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/account-restricted*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/api/*",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/_next/*",
+      "zone_name": "jointunu.com"
     }
   ],
   "secrets": {

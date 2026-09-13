@@ -29,18 +29,6 @@ const securityHeaders = [
   { key: "Origin-Agent-Cluster", value: "?1" },
 ];
 
-const appOnlyPaths = [
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/reset-password",
-  "/verify-email/:path*",
-  "/onboarding/:path*",
-  "/app/:path*",
-  "/account-restricted/:path*",
-  "/api/auth/:path*",
-];
-
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -64,23 +52,10 @@ const nextConfig: NextConfig = {
         destination: "/app/swipe",
         permanent: false,
       },
-      ...appOnlyPaths.map((source) => ({
-        source,
-        has: [{ type: "host" as const, value: "^jointunu\\.com$" }],
-        destination: `https://app.jointunu.com${source}`,
-        permanent: false,
-      })),
     ];
   },
   async headers() {
     return [
-      {
-        source: "/manifest.json",
-        headers: [
-          { key: "Content-Type", value: "application/manifest+json; charset=utf-8" },
-          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
-        ],
-      },
       {
         source: "/(.*)",
         headers: securityHeaders,

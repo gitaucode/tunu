@@ -44,3 +44,112 @@ nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
 
 const year = document.querySelector('#year');
 if (year) year.textContent = String(new Date().getFullYear());
+
+// Keep every public-facing TUNU link on the canonical jointunu.com origin.
+document.querySelectorAll('a[href^="https://app.jointunu.com"]').forEach(link => {
+  try {
+    const target = new URL(link.href);
+    link.href = `${location.origin}${target.pathname}${target.search}${target.hash}`;
+  } catch {}
+});
+
+// PWA metadata is injected here so the static marketing site and the app share
+// one install origin without coupling the Pages build to Next.js.
+if (!document.querySelector('link[rel="manifest"]')) {
+  const manifest = document.createElement('link');
+  manifest.rel = 'manifest';
+  manifest.href = '/manifest.json';
+  document.head.append(manifest);
+}
+if (!document.querySelector('link[rel="apple-touch-icon"]')) {
+  const appleIcon = document.createElement('link');
+  appleIcon.rel = 'apple-touch-icon';
+  appleIcon.href = '/pwa/tunu-180.png';
+  document.head.append(appleIcon);
+}
+
+const capable = document.createElement('meta');
+capable.name = 'apple-mobile-web-app-capable';
+capable.content = 'yes';
+document.head.append(capable);
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+}
+
+const installStyle = document.createElement('style');
+installStyle.textContent = `
+  .tunu-install{position:fixed;z-index:999;left:50%;bottom:22px;transform:translateX(-50%);width:min(92vw,460px);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 14px 14px 16px;border:1px solid rgba(46,32,48,.12);border-radius:24px;background:rgba(255,253,249,.98);box-shadow:0 20px 55px rgba(46,32,48,.18);backdrop-filter:blur(18px);font-family:inherit;color:#2e2030}
+  .tunu-install[hidden]{display:none}.tunu-install img{width:48px;height:48px;border-radius:14px}.tunu-install-copy{display:grid;gap:2px;min-width:0}.tunu-install-copy strong{font-size:14px}.tunu-install-copy span{font-size:11px;line-height:1.4;color:#6f626d}.tunu-install-action{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#2e2030;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.tunu-install-close{position:absolute;right:-6px;top:-9px;width:27px;height:27px;border:1px solid rgba(46,32,48,.10);border-radius:50%;background:#fff;color:#6f626d;font-size:17px;line-height:1;cursor:pointer}.tunu-ios-steps{grid-column:1/-1;margin-top:2px;padding:10px 12px;border-radius:14px;background:#f3e8f7;font-size:11px;line-height:1.5;color:#58485b}
+  @media(min-width:901px){.tunu-install{bottom:28px}}
+`;
+document.head.append(installStyle);
+
+const installCard = document.createElement('aside');
+installCard.className = 'tunu-install';
+installCard.hidden = true;
+installCard.setAttribute('aria-label', 'Install TUNU');
+installCard.innerHTML = `
+  <button class="tunu-install-close" type="button" aria-label="Dismiss">×</button>
+  <img src="/pwa/tunu-192.png" alt="">
+  <div class="tunu-install-copy"><strong>Install TUNU</strong><span>Get the full-screen dating app on your phone.</span></div>
+  <button class="tunu-install-action" type="button">Install</button>
+`;
+document.body.append(installCard);
+
+const DISMISSED_KEY = 'tunu:pwa-install-dismissed-at';
+const REMIND_AFTER = 7 * 24 * 60 * 60 * 1000;
+let installPrompt = null;
+
+function isStandalone() {
+  return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+function isIOS() {
+  return /iPad|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function recentlyDismissed() {
+  const value = Number(localStorage.getItem(DISMISSED_KEY) || 0);
+  return value && Date.now() - value < REMIND_AFTER;
+}
+function showInstall() {
+  if (isStandalone() || recentlyDismissed()) return;
+  installCard.hidden = false;
+}
+function hideInstall(remember = false) {
+  installCard.hidden = true;
+  installCard.querySelector('.tunu-ios-steps')?.remove();
+  if (remember) localStorage.setItem(DISMISSED_KEY, String(Date.now()));
+}
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  window.setTimeout(showInstall, 600);
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  localStorage.removeItem(DISMISSED_KEY);
+  hideInstall();
+});
+
+installCard.querySelector('.tunu-install-close')?.addEventListener('click', () => hideInstall(true));
+installCard.querySelector('.tunu-install-action')?.addEventListener('click', async () => {
+  if (installPrompt) {
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    installPrompt = null;
+    if (choice.outcome === 'accepted') hideInstall();
+    else hideInstall(true);
+    return;
+  }
+  if (isIOS()) {
+    if (!installCard.querySelector('.tunu-ios-steps')) {
+      const steps = document.createElement('div');
+      steps.className = 'tunu-ios-steps';
+      steps.innerHTML = 'On iPhone: tap <b>Share</b>, choose <b>Add to Home Screen</b>, then tap <b>Add</b>.';
+      installCard.append(steps);
+    }
+  }
+});
+
+if (isIOS() && !isStandalone()) window.setTimeout(showInstall, 1200);

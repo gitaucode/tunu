@@ -14,6 +14,7 @@ type RuntimeContext = {
 
 const PASSWORD_PATHS = new Set(["/sign-up/email", "/reset-password", "/change-password", "/set-password"]);
 const RESTRICTED_ACCOUNT_STATUSES = new Set(["suspended", "banned", "deleted"]);
+const LEGACY_APP_URL = "https://app.jointunu.com";
 
 function normalizeUrl(value: string) {
   return value.replace(/\/+$/, "");
@@ -30,16 +31,10 @@ export async function getAuth() {
   const googleEnabled = Boolean(googleClientId && googleClientSecret);
   const isProduction = process.env.NODE_ENV === "production";
 
-  const appUrl = normalizeUrl(env.APP_URL?.trim() || "https://app.jointunu.com");
+  const appUrl = normalizeUrl(env.APP_URL?.trim() || "https://jointunu.com");
   const marketingUrl = normalizeUrl(env.MARKETING_URL?.trim() || "https://jointunu.com");
   const configuredAuthUrl = env.BETTER_AUTH_URL?.trim();
-  // During the domain migration, ignore the old marketing-domain auth URL so
-  // verification links and OAuth callbacks are issued from the app domain.
-  const authBaseUrl = normalizeUrl(
-    configuredAuthUrl && configuredAuthUrl !== "https://jointunu.com"
-      ? configuredAuthUrl
-      : appUrl,
-  );
+  const authBaseUrl = normalizeUrl(configuredAuthUrl || appUrl);
 
   function runInBackground(promise: Promise<void>) {
     const task = promise.catch((error) => {
@@ -57,6 +52,7 @@ export async function getAuth() {
     trustedOrigins: [
       appUrl,
       marketingUrl,
+      LEGACY_APP_URL,
       "https://www.jointunu.com",
       "https://*.stephen-gitau.workers.dev",
       ...(isProduction ? [] : ["http://localhost:3000", "http://127.0.0.1:3000"]),
