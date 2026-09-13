@@ -80,11 +80,13 @@ export default function LoginPage() {
           <div className={styles.socialAuth}>
             <button type="button" className={styles.socialButton} onClick={() => void handleSocial("google")} disabled={busy}>
               <span className={styles.providerMark}>G</span>
-              {socialLoading === "google" ? "Connecting…" : "Continue with Google"}
+              <span className={styles.socialButtonLabel}>{socialLoading === "google" ? "Connecting…" : "Continue with Google"}</span>
+              <span className={styles.socialButtonMeta} aria-hidden="true" />
             </button>
-            <button type="button" className={styles.socialButton} onClick={() => void handleSocial("apple")} disabled={busy}>
+            <button type="button" className={`${styles.socialButton} ${styles.socialButtonUnavailable}`} disabled aria-disabled="true">
               <span className={styles.providerWordmark}>Apple</span>
-              {socialLoading === "apple" ? "Connecting…" : "Continue with Apple"}
+              <span className={styles.socialButtonLabel}>Continue with Apple</span>
+              <span className={styles.socialButtonMeta}>Soon</span>
             </button>
           </div>
 
