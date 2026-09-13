@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { MARKETING_URL } from "@/lib/public-urls";
 import styles from "../../auth.module.css";
 
 export default async function VerifyEmailSuccessPage() {
@@ -30,7 +31,7 @@ export default async function VerifyEmailSuccessPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
+          <a href={MARKETING_URL} className={styles.logo}>tunu<span>✳</span></a>
         </header>
 
         <section className={styles.card}>
