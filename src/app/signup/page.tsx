@@ -9,12 +9,37 @@ import { ArrowLeftIcon } from "@/components/directional-icons";
 import { checkPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import styles from "../auth.module.css";
 
+type SocialProvider = "google" | "apple";
+
 export default function SignUpPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
   const [password, setPassword] = useState("");
+  const [eligible, setEligible] = useState(false);
   const passwordCheck = useMemo(() => checkPassword(password), [password]);
+
+  async function handleSocial(provider: SocialProvider) {
+    if (!eligible) {
+      setError("Confirm that you meet TUNU’s eligibility requirements before creating an account.");
+      return;
+    }
+    if (loading || socialLoading) return;
+    setError("");
+    setSocialLoading(provider);
+    const result = await authClient.signIn.social({
+      provider,
+      callbackURL: "/onboarding",
+      newUserCallbackURL: "/onboarding",
+      errorCallbackURL: "/signup",
+      requestSignUp: true,
+    });
+    if (result?.error) {
+      setSocialLoading(null);
+      setError(result.error.message || `${provider === "google" ? "Google" : "Apple"} sign-up is not available right now.`);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +47,6 @@ export default function SignUpPage() {
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") || "").trim();
     const email = String(form.get("email") || "").trim();
-    const eligible = form.get("eligible") === "on";
 
     if (!eligible) {
       setError("TUNU is currently for women aged 18 and over who date women.");
@@ -59,6 +83,8 @@ export default function SignUpPage() {
     router.refresh();
   }
 
+  const busy = loading || Boolean(socialLoading);
+
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
@@ -71,6 +97,24 @@ export default function SignUpPage() {
           <p className={styles.eyebrow}>JOIN TUNU</p>
           <h1>Make room for someone new.</h1>
           <p className={styles.intro}>Start with your account. We&apos;ll build your dating profile together next.</p>
+
+          <label className={`${styles.check} ${styles.eligibilityCheck}`}>
+            <input type="checkbox" checked={eligible} onChange={(event) => setEligible(event.target.checked)} />
+            <span>I confirm that I am a woman, I am at least 18 years old, and I am joining TUNU to date women.</span>
+          </label>
+
+          <div className={styles.socialAuth}>
+            <button type="button" className={styles.socialButton} onClick={() => void handleSocial("google")} disabled={busy}>
+              <span className={styles.providerMark}>G</span>
+              {socialLoading === "google" ? "Connecting…" : "Continue with Google"}
+            </button>
+            <button type="button" className={styles.socialButton} onClick={() => void handleSocial("apple")} disabled={busy}>
+              <span className={styles.providerWordmark}>Apple</span>
+              {socialLoading === "apple" ? "Connecting…" : "Continue with Apple"}
+            </button>
+          </div>
+
+          <div className={styles.divider}><span>or use email</span></div>
 
           <form onSubmit={handleSubmit} className={styles.form}>
             <label>
@@ -103,12 +147,8 @@ export default function SignUpPage() {
                 <span className={passwordCheck.checks.repeated ? styles.passwordCheckDone : styles.passwordCheck}>No long repeats</span>
               </div>
             </div>
-            <label className={styles.check}>
-              <input name="eligible" type="checkbox" required />
-              <span>I confirm that I am a woman, I am at least 18 years old, and I am joining TUNU to date women.</span>
-            </label>
             {error ? <p className={styles.error}>{error}</p> : null}
-            <button type="submit" disabled={loading}>{loading ? "Creating account…" : "Create account"}</button>
+            <button type="submit" disabled={busy}>{loading ? "Creating account…" : "Create account"}</button>
           </form>
 
           <p className={styles.switch}>Already have an account? <Link href="/login">Log in</Link></p>

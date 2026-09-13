@@ -6,6 +6,13 @@ export type CloudflareEnv = {
   BETTER_AUTH_SECRET: string;
   RESEND_API_KEY?: string;
   TUNU_EMAIL_FROM?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  APPLE_CLIENT_ID?: string;
+  APPLE_CLIENT_SECRET?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 };
 
 export async function getCloudflareEnv(): Promise<CloudflareEnv> {

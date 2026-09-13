@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import ChangePassword from "./change-password";
+import NotificationSettings from "./notification-settings";
 import SignOutButton from "./sign-out-button";
 import styles from "./settings.module.css";
 
@@ -38,6 +39,38 @@ export default async function SettingsPage() {
     allow_introductions: number;
   }>();
 
+  let notificationPreferences = { matches: true, messages: true, likes: true, introductions: true };
+  try {
+    const row = await env.DB.prepare(`
+      SELECT push_matches, push_messages, push_likes, push_introductions
+      FROM user_settings WHERE user_id = ? LIMIT 1
+    `).bind(session.user.id).first<{
+      push_matches: number;
+      push_messages: number;
+      push_likes: number;
+      push_introductions: number;
+    }>();
+    if (row) {
+      notificationPreferences = {
+        matches: Boolean(row.push_matches),
+        messages: Boolean(row.push_messages),
+        likes: Boolean(row.push_likes),
+        introductions: Boolean(row.push_introductions),
+      };
+    }
+  } catch {
+    const row = await env.DB.prepare("SELECT push_matches, push_messages FROM user_settings WHERE user_id = ? LIMIT 1")
+      .bind(session.user.id)
+      .first<{ push_matches: number; push_messages: number }>();
+    if (row) {
+      notificationPreferences = {
+        ...notificationPreferences,
+        matches: Boolean(row.push_matches),
+        messages: Boolean(row.push_messages),
+      };
+    }
+  }
+
   return (
     <main className={styles.page}>
       <header className={styles.header}>
@@ -59,6 +92,12 @@ export default async function SettingsPage() {
           <div className={styles.cardHeading}><span>SECURITY</span><h2>Change password</h2></div>
           <p className={styles.copy}>Changing your password signs out your other active sessions. Use a password you do not use anywhere else.</p>
           <ChangePassword />
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.cardHeading}><span>NOTIFICATIONS</span><h2>Choose what brings you back</h2></div>
+          <p className={styles.copy}>Everything still appears in TUNU. These controls decide what can also reach this browser.</p>
+          <NotificationSettings initial={notificationPreferences} vapidPublicKey={env.VAPID_PUBLIC_KEY?.trim() || ""} />
         </section>
 
         <section className={styles.card}>

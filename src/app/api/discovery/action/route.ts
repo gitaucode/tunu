@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
+import { createNotification } from "@/lib/notifications";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
 
 const INTRO_KEYS = new Set<string>(INTRODUCTION_TEMPLATE_KEYS);
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
   }
 
   let introduced = false;
+  let introductionTemplateKey: string | null = null;
   if (action === "intro") {
     const templateKey = String(body.templateKey || "");
     if (!target.allow_introductions) {
@@ -75,16 +77,7 @@ export async function POST(request: Request) {
       VALUES (?, ?, ?, ?)
     `).bind(session.user.id, targetUserId, templateKey, now).run();
     introduced = true;
-
-    await env.DB.prepare(`
-      INSERT INTO notifications (id, user_id, type, payload_json, created_at)
-      VALUES (?, ?, 'introduction', ?, ?)
-    `).bind(
-      crypto.randomUUID(),
-      targetUserId,
-      JSON.stringify({ senderId: session.user.id, templateKey }),
-      now,
-    ).run();
+    introductionTemplateKey = templateKey;
   }
 
   await env.DB.prepare(`
@@ -96,7 +89,17 @@ export async function POST(request: Request) {
     SELECT 1 FROM likes WHERE sender_id = ? AND recipient_id = ? LIMIT 1
   `).bind(targetUserId, session.user.id).first();
 
-  if (!reciprocal) return NextResponse.json({ ok: true, matched: false, introduced });
+  if (!reciprocal) {
+    await createNotification(env, {
+      userId: targetUserId,
+      type: introduced ? "introduction" : "like",
+      payload: introduced
+        ? { senderId: session.user.id, templateKey: introductionTemplateKey }
+        : { senderId: session.user.id },
+      createdAt: now,
+    });
+    return NextResponse.json({ ok: true, matched: false, introduced });
+  }
 
   const userA = session.user.id < targetUserId ? session.user.id : targetUserId;
   const userB = session.user.id < targetUserId ? targetUserId : session.user.id;
@@ -133,15 +136,19 @@ export async function POST(request: Request) {
   }
 
   if (createdNewMatch) {
-    await env.DB.batch([
-      env.DB.prepare(`
-        INSERT INTO notifications (id, user_id, type, payload_json, created_at)
-        VALUES (?, ?, 'match', ?, ?)
-      `).bind(crypto.randomUUID(), session.user.id, JSON.stringify({ matchId, conversationId, otherUserId: targetUserId }), now),
-      env.DB.prepare(`
-        INSERT INTO notifications (id, user_id, type, payload_json, created_at)
-        VALUES (?, ?, 'match', ?, ?)
-      `).bind(crypto.randomUUID(), targetUserId, JSON.stringify({ matchId, conversationId, otherUserId: session.user.id }), now),
+    await Promise.all([
+      createNotification(env, {
+        userId: session.user.id,
+        type: "match",
+        payload: { matchId, conversationId, otherUserId: targetUserId },
+        createdAt: now,
+      }),
+      createNotification(env, {
+        userId: targetUserId,
+        type: "match",
+        payload: { matchId, conversationId, otherUserId: session.user.id },
+        createdAt: now,
+      }),
     ]);
   }
 

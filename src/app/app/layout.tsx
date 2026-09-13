@@ -33,7 +33,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     }
   }
 
-  const [profile, likesCount, unreadCount] = await Promise.all([
+  const [profile, likesCount, unreadCount, notificationCount] = await Promise.all([
     env.DB.prepare(`
       SELECT p.display_name, p.profile_completed_at, pp.id AS photo_id, u.status
       FROM profiles p
@@ -65,6 +65,9 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         AND m.unmatched_at IS NULL
         AND (m.user_a_id = ? OR m.user_b_id = ?)
     `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM notifications WHERE user_id = ? AND read_at IS NULL")
+      .bind(session.user.id)
+      .first<{ count: number }>(),
   ]);
 
   if (profile?.status && RESTRICTED_STATUSES.has(profile.status)) redirect("/account-restricted");
@@ -72,6 +75,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
 
   const incomingLikes = Number(likesCount?.count || 0);
   const unreadMessages = Number(unreadCount?.count || 0);
+  const unreadNotifications = Number(notificationCount?.count || 0);
 
   return (
     <div className={styles.shell}>
@@ -84,6 +88,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           photoId={profile.photo_id}
           incomingLikes={incomingLikes}
           unreadMessages={unreadMessages}
+          unreadNotifications={unreadNotifications}
         />
       </header>
       <div className={styles.main} id="app-content">{children}</div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  Bell,
   Compass,
   Flame,
   LogOut,
@@ -14,6 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import bellStyles from "./notification-bell.module.css";
 import styles from "./shell.module.css";
 
 type NavItem = {
@@ -33,12 +35,13 @@ export function Icon({ name }: { name: NavItem["icon"] }) {
   return <Compass {...props} />;
 }
 
-export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number }) {
+export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages, unreadNotifications }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number; unreadNotifications: number }) {
   const pathname = usePathname();
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [notificationBadge, setNotificationBadge] = useState(unreadNotifications);
   const nav: NavItem[] = [
     { label: "Swipe", href: "/app/swipe", icon: "swipe" },
     { label: "Discover", href: "/app/discover", icon: "discover" },
@@ -48,6 +51,14 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
   ];
   const showMobileSettings = pathname.startsWith("/app/profile") || pathname.startsWith("/app/settings");
   const showMobileOverflow = pathname.startsWith("/app/likes") || pathname.startsWith("/app/matches") || pathname.startsWith("/app/messages");
+
+  useEffect(() => setNotificationBadge(unreadNotifications), [unreadNotifications]);
+
+  useEffect(() => {
+    function clearNotificationBadge() { setNotificationBadge(0); }
+    window.addEventListener("tunu:notifications-read", clearNotificationBadge);
+    return () => window.removeEventListener("tunu:notifications-read", clearNotificationBadge);
+  }, []);
 
   useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
@@ -92,6 +103,10 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
       </nav>
 
       <div className={styles.headerActions}>
+        <Link href="/app/notifications" className={pathname.startsWith("/app/notifications") ? bellStyles.active : bellStyles.link} aria-label={notificationBadge ? `${notificationBadge} unread notifications` : "Notifications"}>
+          <Bell size={20} strokeWidth={1.8} aria-hidden="true" />
+          {notificationBadge ? <span className={bellStyles.badge}>{notificationBadge > 99 ? "99+" : notificationBadge}</span> : null}
+        </Link>
         <Link href="/#safety" className={styles.safetyLink}>Safety</Link>
 
         {showMobileSettings ? <Link href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link> : null}

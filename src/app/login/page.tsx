@@ -8,10 +8,33 @@ import PasswordInput from "@/components/password-input";
 import { ArrowLeftIcon } from "@/components/directional-icons";
 import styles from "../auth.module.css";
 
+type SocialProvider = "google" | "apple";
+
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
+
+  async function handleSocial(provider: SocialProvider) {
+    if (loading || socialLoading) return;
+    setError("");
+    setSocialLoading(provider);
+    const result = await authClient.signIn.social({
+      provider,
+      callbackURL: "/app/swipe",
+      newUserCallbackURL: "/onboarding",
+      errorCallbackURL: "/login",
+      requestSignUp: false,
+    });
+    if (result?.error) {
+      setSocialLoading(null);
+      const message = result.error.message || "";
+      setError(/sign.?up|account/i.test(message)
+        ? `No TUNU account is linked to that ${provider === "google" ? "Google" : "Apple"} account yet. Create an account first.`
+        : message || `${provider === "google" ? "Google" : "Apple"} sign-in is not available right now.`);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +62,8 @@ export default function LoginPage() {
     router.refresh();
   }
 
+  const busy = loading || Boolean(socialLoading);
+
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
@@ -51,6 +76,19 @@ export default function LoginPage() {
           <p className={styles.eyebrow}>WELCOME BACK</p>
           <h1>Good to see you again.</h1>
           <p className={styles.intro}>Log in and pick up where you left off.</p>
+
+          <div className={styles.socialAuth}>
+            <button type="button" className={styles.socialButton} onClick={() => void handleSocial("google")} disabled={busy}>
+              <span className={styles.providerMark}>G</span>
+              {socialLoading === "google" ? "Connecting…" : "Continue with Google"}
+            </button>
+            <button type="button" className={styles.socialButton} onClick={() => void handleSocial("apple")} disabled={busy}>
+              <span className={styles.providerWordmark}>Apple</span>
+              {socialLoading === "apple" ? "Connecting…" : "Continue with Apple"}
+            </button>
+          </div>
+
+          <div className={styles.divider}><span>or use email</span></div>
 
           <form onSubmit={handleSubmit} className={styles.form}>
             <label>
@@ -67,7 +105,7 @@ export default function LoginPage() {
               />
             </label>
             {error ? <p className={styles.error}>{error}</p> : null}
-            <button type="submit" disabled={loading}>{loading ? "Logging in…" : "Log in"}</button>
+            <button type="submit" disabled={busy}>{loading ? "Logging in…" : "Log in"}</button>
           </form>
 
           <p className={styles.switch}>New to TUNU? <Link href="/signup">Create an account</Link></p>
