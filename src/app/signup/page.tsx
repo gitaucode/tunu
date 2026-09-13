@@ -10,14 +10,12 @@ import { GoogleIcon } from "@/components/social-auth-icons";
 import { checkPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import styles from "../auth.module.css";
 
-type SocialProvider = "google" | "apple";
-
 export default function SignUpPage() {
   const router = useRouter();
   const eligibilityRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
+  const [socialLoading, setSocialLoading] = useState(false);
   const [password, setPassword] = useState("");
   const [eligible, setEligible] = useState(false);
   const passwordCheck = useMemo(() => checkPassword(password), [password]);
@@ -34,9 +32,9 @@ export default function SignUpPage() {
     return issues;
   }, [password, passwordCheck]);
 
-  async function handleSocial(provider: SocialProvider) {
+  async function handleGoogle() {
     if (!eligible) {
-      setError(`Confirm your eligibility below before continuing with ${provider === "google" ? "Google" : "Apple"}.`);
+      setError("Confirm your eligibility below before continuing with Google.");
       requestAnimationFrame(() => {
         eligibilityRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
         eligibilityRef.current?.focus();
@@ -45,17 +43,17 @@ export default function SignUpPage() {
     }
     if (loading || socialLoading) return;
     setError("");
-    setSocialLoading(provider);
+    setSocialLoading(true);
     const result = await authClient.signIn.social({
-      provider,
+      provider: "google",
       callbackURL: "/onboarding",
       newUserCallbackURL: "/onboarding",
       errorCallbackURL: "/signup",
       requestSignUp: true,
     });
     if (result?.error) {
-      setSocialLoading(null);
-      setError(result.error.message || `${provider === "google" ? "Google" : "Apple"} sign-up is not available right now.`);
+      setSocialLoading(false);
+      setError(result.error.message || "Google sign-up is not available right now.");
     }
   }
 
@@ -102,7 +100,7 @@ export default function SignUpPage() {
     router.refresh();
   }
 
-  const busy = loading || Boolean(socialLoading);
+  const busy = loading || socialLoading;
 
   return (
     <main className={styles.page}>
@@ -118,15 +116,10 @@ export default function SignUpPage() {
           <p className={styles.intro}>Start with your account. We&apos;ll build your dating profile together next.</p>
 
           <div className={styles.socialAuth}>
-            <button type="button" className={styles.socialButton} onClick={() => void handleSocial("google")} disabled={busy}>
+            <button type="button" className={styles.socialButton} onClick={() => void handleGoogle()} disabled={busy}>
               <span className={styles.providerMark}><GoogleIcon size={18} /></span>
-              <span className={styles.socialButtonLabel}>{socialLoading === "google" ? "Connecting…" : "Continue with Google"}</span>
+              <span className={styles.socialButtonLabel}>{socialLoading ? "Connecting…" : "Continue with Google"}</span>
               <span className={styles.socialButtonMeta} aria-hidden="true" />
-            </button>
-            <button type="button" className={`${styles.socialButton} ${styles.socialButtonUnavailable}`} disabled aria-disabled="true">
-              <span className={styles.providerWordmark}>Apple</span>
-              <span className={styles.socialButtonLabel}>Continue with Apple</span>
-              <span className={styles.socialButtonMeta}>Soon</span>
             </button>
           </div>
 

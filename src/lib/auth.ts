@@ -23,10 +23,7 @@ export async function getAuth() {
   const emailDeliveryEnabled = Boolean(resendApiKey && tunuEmailFrom);
   const googleClientId = env.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
-  const appleClientId = env.APPLE_CLIENT_ID?.trim();
-  const appleClientSecret = env.APPLE_CLIENT_SECRET?.trim();
   const googleEnabled = Boolean(googleClientId && googleClientSecret);
-  const appleEnabled = Boolean(appleClientId && appleClientSecret);
   const isProduction = process.env.NODE_ENV === "production";
 
   function runInBackground(promise: Promise<void>) {
@@ -45,7 +42,6 @@ export async function getAuth() {
       "https://jointunu.com",
       "https://www.jointunu.com",
       "https://*.stephen-gitau.workers.dev",
-      ...(appleEnabled ? ["https://appleid.apple.com"] : []),
       ...(isProduction ? [] : ["http://localhost:3000", "http://127.0.0.1:3000"]),
     ],
     socialProviders: {
@@ -55,13 +51,6 @@ export async function getAuth() {
           clientSecret: googleClientSecret!,
           disableImplicitSignUp: true,
           prompt: "select_account" as const,
-        },
-      } : {}),
-      ...(appleEnabled ? {
-        apple: {
-          clientId: appleClientId!,
-          clientSecret: appleClientSecret!,
-          disableImplicitSignUp: true,
         },
       } : {}),
     },

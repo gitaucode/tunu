@@ -9,31 +9,29 @@ import { ArrowLeftIcon } from "@/components/directional-icons";
 import { GoogleIcon } from "@/components/social-auth-icons";
 import styles from "../auth.module.css";
 
-type SocialProvider = "google" | "apple";
-
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
+  const [socialLoading, setSocialLoading] = useState(false);
 
-  async function handleSocial(provider: SocialProvider) {
+  async function handleGoogle() {
     if (loading || socialLoading) return;
     setError("");
-    setSocialLoading(provider);
+    setSocialLoading(true);
     const result = await authClient.signIn.social({
-      provider,
+      provider: "google",
       callbackURL: "/app/swipe",
       newUserCallbackURL: "/onboarding",
       errorCallbackURL: "/login",
       requestSignUp: false,
     });
     if (result?.error) {
-      setSocialLoading(null);
+      setSocialLoading(false);
       const message = result.error.message || "";
       setError(/sign.?up|account/i.test(message)
-        ? `No TUNU account is linked to that ${provider === "google" ? "Google" : "Apple"} account yet. Create an account first.`
-        : message || `${provider === "google" ? "Google" : "Apple"} sign-in is not available right now.`);
+        ? "No TUNU account is linked to that Google account yet. Create an account first."
+        : message || "Google sign-in is not available right now.");
     }
   }
 
@@ -63,7 +61,7 @@ export default function LoginPage() {
     router.refresh();
   }
 
-  const busy = loading || Boolean(socialLoading);
+  const busy = loading || socialLoading;
 
   return (
     <main className={styles.page}>
@@ -79,15 +77,10 @@ export default function LoginPage() {
           <p className={styles.intro}>Log in and pick up where you left off.</p>
 
           <div className={styles.socialAuth}>
-            <button type="button" className={styles.socialButton} onClick={() => void handleSocial("google")} disabled={busy}>
+            <button type="button" className={styles.socialButton} onClick={() => void handleGoogle()} disabled={busy}>
               <span className={styles.providerMark}><GoogleIcon size={18} /></span>
-              <span className={styles.socialButtonLabel}>{socialLoading === "google" ? "Connecting…" : "Continue with Google"}</span>
+              <span className={styles.socialButtonLabel}>{socialLoading ? "Connecting…" : "Continue with Google"}</span>
               <span className={styles.socialButtonMeta} aria-hidden="true" />
-            </button>
-            <button type="button" className={`${styles.socialButton} ${styles.socialButtonUnavailable}`} disabled aria-disabled="true">
-              <span className={styles.providerWordmark}>Apple</span>
-              <span className={styles.socialButtonLabel}>Continue with Apple</span>
-              <span className={styles.socialButtonMeta}>Soon</span>
             </button>
           </div>
 
