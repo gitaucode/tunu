@@ -24,8 +24,16 @@
   .topbar{position:sticky;top:0;min-height:68px;width:100%;margin:0;padding:0 22px;border:0;border-bottom:1px solid rgba(51,32,58,.055);border-radius:0;background:rgba(255,248,243,.97);box-shadow:none}
   .logo{font-size:31px;letter-spacing:-2px}.logo span{font-size:17px}.primaryNav,.accountMenu,.safetyLink{display:none}.headerActions{margin-left:auto;gap:8px}.settingsLink{display:grid;width:38px;height:38px;background:#fffaf7;box-shadow:0 3px 10px rgba(51,32,58,.045)}
   .accountMenuMobileVisible{display:block}.accountMenuMobileVisible .accountTrigger{width:38px;height:38px;border:1px solid var(--app-border);background:#fffaf7;box-shadow:0 3px 10px rgba(51,32,58,.045)}.accountMenuMobileVisible .userAvatar{display:none}.accountMenuMobileVisible .mobileOverflowIcon{display:grid;place-items:center}.accountMenuMobileVisible .accountDropdown{top:calc(100% + 9px);right:0;width:min(246px,calc(100vw - 30px));border-radius:18px}.accountMenuMobileVisible:after{height:10px}
-  .mobileNav{position:fixed;z-index:90;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 10px calc(8px + env(safe-area-inset-bottom));border:0;border-top:1px solid rgba(51,32,58,.07);border-radius:0;background:rgba(255,250,247,.98);box-shadow:0 -6px 18px rgba(51,32,58,.055);backdrop-filter:blur(18px)}
-  .mobileLink,.mobileLinkActive{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:7px 2px 6px;border-radius:16px;color:#736878;transition:background .16s,color .16s}
-  .mobileLinkActive{background:#efe0f7;color:#5f3c78}.mobileIcon{height:22px;display:grid;place-items:center}.mobileLabel{font-size:9px;font-weight:800;white-space:nowrap}.mobileBadge{position:absolute;top:2px;left:55%;min-width:16px;height:16px;padding:0 4px;border:2px solid #fffaf7;border-radius:99px;background:#f6aec0;color:var(--ink);font-size:8px;font-weight:900;display:grid;place-items:center}
+  .mobileNav{position:fixed;z-index:90;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 10px calc(8px + env(safe-area-inset-bottom));border:0;border-top:1px solid rgba(51,32,58,.055);border-radius:0;background:rgba(255,250,247,.985);box-shadow:0 -4px 16px rgba(51,32,58,.045);backdrop-filter:blur(18px)}
+  .mobileLink,.mobileLinkActive{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:60px;padding:2px;border-radius:0;background:transparent;color:#786d7c;transition:color .16s ease}
+  .mobileLinkActive{background:transparent;color:#4f315f}
+  .mobileIcon{position:relative;width:40px;height:36px;display:grid;place-items:center;border-radius:50%;transition:color .16s ease,transform .16s ease}
+  .mobileIcon::before{content:"";position:absolute;inset:1px 3px;border-radius:50%;background:transparent;transform:scale(.78);opacity:0;transition:transform .18s ease,opacity .18s ease,background .18s ease}
+  .mobileIcon svg{position:relative;z-index:1;width:21px;height:21px}
+  .mobileLinkActive .mobileIcon{color:#57346c;transform:translateY(-1px)}
+  .mobileLinkActive .mobileIcon::before{background:rgba(230,212,240,.68);transform:scale(1);opacity:1}
+  .mobileLabel{font-size:9px;font-weight:720;line-height:1;white-space:nowrap;color:inherit}
+  .mobileLinkActive .mobileLabel{font-weight:900;color:#4f315f}
+  .mobileBadge{position:absolute;z-index:3;top:3px;left:55%;min-width:16px;height:16px;padding:0 4px;border:2px solid #fffaf7;border-radius:99px;background:#f6aec0;color:var(--ink);font-size:8px;font-weight:900;display:grid;place-items:center}
 }
 @media(prefers-reduced-motion:reduce){.shell *{scroll-behavior:auto!important;transition:none!important}}
