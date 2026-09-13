@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { Inbox, MessageCircle } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { ArrowLeftIcon } from "@/components/directional-icons";
@@ -124,7 +125,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                     </div>
                   )) : (
                     <div className={styles.threadEmpty}>
-                      <span>✳</span>
+                      <span><MessageCircle size={30} strokeWidth={1.7} aria-hidden="true" /></span>
                       <h2>You matched.</h2>
                       <p>Start with something you noticed on her profile.</p>
                     </div>
@@ -133,12 +134,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
 
                 <MessageComposer conversationId={active} />
               </>
-            ) : <div className={styles.threadWelcome}><span aria-hidden="true">✳</span><h2>A little hello.<br />A lot of possibility.</h2><p>Choose a conversation to pick up where you left off.</p></div>}
+            ) : <div className={styles.threadWelcome}><span aria-hidden="true"><Inbox size={30} strokeWidth={1.7} /></span><h2>A little hello.<br />A lot of possibility.</h2><p>Choose a conversation to pick up where you left off.</p></div>}
           </div>
         </section>
       ) : (
         <section className={styles.emptyState}>
-          <div className={styles.emptyIcon}>✳</div>
+          <div className={styles.emptyIcon}><Inbox size={31} strokeWidth={1.7} aria-hidden="true" /></div>
           <div>
             <h2>When you match, this is where the good part starts.</h2>
             <p>Your conversations will stay here so you can pick up where you left off.</p>

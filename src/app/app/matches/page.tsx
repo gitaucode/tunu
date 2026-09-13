@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Heart, Inbox, Send } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import SafetyMenu from "../safety-menu";
@@ -200,6 +200,8 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
   }
 
   const stories = matches.slice(0, 8);
+  const EmptyIcon = activeTab === "sent" ? Send : activeTab === "likes" ? Inbox : Heart;
+  const emptyIconClass = activeTab === "sent" ? styles.emptySent : activeTab === "likes" ? styles.emptyLikes : styles.emptyMatches;
 
   return (
     <main className={styles.page}>
@@ -257,7 +259,8 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
           </>
         ) : (
           <section className={styles.empty}>
-            <span>✳</span><h2>No matches yet.</h2>
+            <div className={`${styles.emptyIcon} ${emptyIconClass}`}><EmptyIcon size={31} strokeWidth={1.7} aria-hidden="true" /></div>
+            <h2>No matches yet.</h2>
             <p>When you both like each other, the match will appear here.</p>
             <Link href="/app/swipe">Start swiping</Link>
           </section>
@@ -293,7 +296,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
         </section>
       ) : (
         <section className={styles.empty}>
-          <span>✳</span>
+          <div className={`${styles.emptyIcon} ${emptyIconClass}`}><EmptyIcon size={31} strokeWidth={1.7} aria-hidden="true" /></div>
           {activeTab === "likes" ? (
             <><h2>No new likes.</h2><p>People who like you will appear here immediately.</p></>
           ) : (

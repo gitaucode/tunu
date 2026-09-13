@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { UsersRound } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { ArrowUpRightIcon } from "@/components/directional-icons";
@@ -206,7 +207,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         <Link href="/app/discover">Browse Discover <ArrowUpRightIcon size={13} /></Link>
       </div>
 
-      {!current ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>{discoveryLabel ? `No ${discoveryLabel.toLowerCase()} profiles right now.` : "You're all caught up for now."}</h2><p>{discoveryLabel ? "Try another Discover category or check back later." : "There are no unseen profiles inside your current filters. Try widening them or check back later."}</p></section> : (
+      {!current ? <section className={styles.emptyState}><div className={styles.emptyMark}><UsersRound size={32} strokeWidth={1.7} aria-hidden="true" /></div><h2>{discoveryLabel ? `No ${discoveryLabel.toLowerCase()} profiles right now.` : "You're all caught up for now."}</h2><p>{discoveryLabel ? "Try another Discover category or check back later." : "There are no unseen profiles inside your current filters. Try widening them or check back later."}</p></section> : (
         <div className={`${styles.layout} ${polish.layout} ${polish.stackViewport}`}>
           <SwipeDeck
             key={current.profile.user_id}
