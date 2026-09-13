@@ -28,6 +28,7 @@ type Props = {
   profile: Profile;
   photos: Photo[];
   viewerPhotoId?: string | null;
+  showActions?: boolean;
 };
 
 function formatIntention(value: string | null) {
@@ -44,7 +45,7 @@ function formatIntention(value: string | null) {
   return labels[value] || value.replaceAll("_", " ");
 }
 
-export default function ProfileCard({ profile, photos, viewerPhotoId }: Props) {
+export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true }: Props) {
   return (
     <section className={`${styles.discoverCard} ${polish.card}`}>
       <div className={`${styles.photo} ${polish.photo}`}>
@@ -56,14 +57,14 @@ export default function ProfileCard({ profile, photos, viewerPhotoId }: Props) {
             <h2>{profile.display_name}, {profile.age}</h2>
             <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{profile.locationText}{profile.distanceText ? ` · ${profile.distanceText}` : ""}</span></p>
           </div>
-          <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />
+          {showActions ? <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} /> : null}
         </div>
         {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
         {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
         {profile.interest_labels ? <div className={`${styles.tags} ${polish.tags}`}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
         {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
         {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
-        <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewerPhotoId || null} targetPhotoId={photos[0]?.id || profile.photo_id || null} />
+        {showActions ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} viewerPhotoId={viewerPhotoId || null} targetPhotoId={photos[0]?.id || profile.photo_id || null} /> : null}
       </div>
     </section>
   );
