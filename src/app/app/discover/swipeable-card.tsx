@@ -21,8 +21,9 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const pointerId = useRef<number | null>(null);
   const start = useRef({ x: 0, y: 0 });
   const last = useRef({ x: 0, time: 0 });
-  const horizontalIntent = useRef<boolean | null>(null);
+  const horizontalIntent = useRef(false);
   const velocityX = useRef(0);
+  const xRef = useRef(0);
   const didDrag = useRef(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -31,14 +32,29 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const [exiting, setExiting] = useState(false);
   const [transitionMs, setTransitionMs] = useState(0);
 
+  function moveTo(nextX: number) {
+    xRef.current = nextX;
+    setX(nextX);
+  }
+
+  function settleBack() {
+    setDragging(false);
+    setTransitionMs(280);
+    moveTo(0);
+  }
+
   useEffect(() => {
     function reset(event: Event) {
       const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
       if (detail?.targetUserId !== targetUserId) return;
+      pointerId.current = null;
+      horizontalIntent.current = false;
+      didDrag.current = false;
+      velocityX.current = 0;
       setExiting(false);
       setDragging(false);
       setTransitionMs(260);
-      setX(0);
+      moveTo(0);
     }
     window.addEventListener("tunu:swipe-reset", reset);
     return () => {
@@ -53,83 +69,101 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (exiting || isInteractive(event.target)) return;
+
     pointerId.current = event.pointerId;
     start.current = { x: event.clientX, y: event.clientY };
     last.current = { x: event.clientX, time: performance.now() };
-    horizontalIntent.current = null;
+    horizontalIntent.current = false;
     velocityX.current = 0;
     didDrag.current = false;
     setTransitionMs(0);
-    rootRef.current?.setPointerCapture(event.pointerId);
+
+    try {
+      rootRef.current?.setPointerCapture(event.pointerId);
+    } catch {}
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     if (pointerId.current !== event.pointerId || exiting) return;
+
     const dx = event.clientX - start.current.x;
     const dy = event.clientY - start.current.y;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
 
-    if (horizontalIntent.current === null && Math.max(Math.abs(dx), Math.abs(dy)) > 7) {
-      horizontalIntent.current = Math.abs(dx) > Math.abs(dy) * 1.08;
-      if (!horizontalIntent.current) {
-        pointerId.current = null;
-        try { rootRef.current?.releasePointerCapture(event.pointerId); } catch {}
-        return;
-      }
+    if (!horizontalIntent.current) {
+      if (Math.max(absX, absY) < 5) return;
+
+      // Human swipes are rarely perfectly horizontal. Claim the gesture once
+      // horizontal travel is meaningful, while still ignoring mostly vertical motion.
+      if (absX < 7 || absX < absY * 0.62) return;
+
+      horizontalIntent.current = true;
       setDragging(true);
     }
 
-    if (!horizontalIntent.current) return;
     event.preventDefault();
     didDrag.current = true;
 
     const now = performance.now();
     const dt = Math.max(1, now - last.current.time);
     const instantVelocity = (event.clientX - last.current.x) / dt;
-    velocityX.current = velocityX.current * 0.68 + instantVelocity * 0.32;
+    velocityX.current = velocityX.current * 0.64 + instantVelocity * 0.36;
     last.current = { x: event.clientX, time: now };
-    setX(dx);
+    moveTo(dx);
   }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
     if (pointerId.current !== event.pointerId) return;
+
     pointerId.current = null;
-    try { rootRef.current?.releasePointerCapture(event.pointerId); } catch {}
+    try {
+      rootRef.current?.releasePointerCapture(event.pointerId);
+    } catch {}
 
     if (!horizontalIntent.current || !didDrag.current) {
       setDragging(false);
       return;
     }
 
+    const currentX = xRef.current;
     const width = rootRef.current?.getBoundingClientRect().width || 360;
-    const threshold = Math.min(126, width * 0.27);
-    const projected = x + velocityX.current * 165;
-    const commit = Math.abs(x) >= threshold || (Math.abs(x) > 42 && Math.abs(projected) >= threshold);
+    const threshold = Math.min(118, width * 0.25);
+    const projected = currentX + velocityX.current * 180;
+    const commit = Math.abs(currentX) >= threshold || (Math.abs(currentX) > 34 && Math.abs(projected) >= threshold);
 
     if (!commit) {
-      setDragging(false);
-      setTransitionMs(280);
-      setX(0);
+      settleBack();
       return;
     }
 
-    const direction = (Math.abs(projected) > Math.abs(x) ? projected : x) >= 0 ? 1 : -1;
+    const direction = (Math.abs(projected) > Math.abs(currentX) ? projected : currentX) >= 0 ? 1 : -1;
     const action: SwipeAction = direction > 0 ? "interest" : "pass";
-    const destination = direction * (window.innerWidth + width * 0.75);
-    const remaining = Math.max(180, Math.abs(destination - x));
-    const speed = Math.max(0.9, Math.abs(velocityX.current));
-    const duration = Math.round(Math.max(230, Math.min(460, remaining / speed)));
+    const destination = direction * (window.innerWidth + width * 0.85);
+    const remaining = Math.max(180, Math.abs(destination - currentX));
+    const speed = Math.max(0.85, Math.abs(velocityX.current));
+    const duration = Math.round(Math.max(240, Math.min(500, remaining / speed)));
 
     setDragging(false);
     setExiting(true);
     setTransitionMs(duration);
-    setX(destination);
+    moveTo(destination);
 
     const detail: SwipeRequest = { targetUserId, action, duration };
     window.dispatchEvent(new CustomEvent<SwipeRequest>("tunu:swipe-action", { detail }));
   }
 
+  function cancel(event: PointerEvent<HTMLDivElement>) {
+    if (pointerId.current !== event.pointerId) return;
+    pointerId.current = null;
+    horizontalIntent.current = false;
+    velocityX.current = 0;
+    if (didDrag.current) settleBack();
+    else setDragging(false);
+  }
+
   const width = rootRef.current?.getBoundingClientRect().width || 360;
-  const progress = Math.min(1, Math.abs(x) / Math.max(120, width * 0.32));
+  const progress = Math.min(1, Math.abs(x) / Math.max(105, width * 0.29));
   const rotation = Math.max(-7, Math.min(7, (x / width) * 9));
 
   return (
@@ -143,7 +177,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
-      onPointerCancel={finish}
+      onPointerCancel={cancel}
       onClickCapture={(event) => {
         if (!didDrag.current) return;
         event.preventDefault();
