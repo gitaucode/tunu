@@ -10,6 +10,10 @@
     {
       "pattern": "jointunu.com",
       "custom_domain": true
+    },
+    {
+      "pattern": "app.jointunu.com",
+      "custom_domain": true
     }
   ],
   "secrets": {
