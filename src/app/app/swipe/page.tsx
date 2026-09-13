@@ -210,9 +210,9 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
       {!current ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>{discoveryLabel ? `No ${discoveryLabel.toLowerCase()} profiles right now.` : "You're all caught up for now."}</h2><p>{discoveryLabel ? "Try another Discover category or check back later." : "There are no unseen profiles inside your current filters. Try widening them or check back later."}</p></section> : (
         <div className={`${styles.layout} ${polish.layout} ${polish.stackViewport}`}>
           <div className={polish.stack}>
-            {next ? <div className={polish.backCard} aria-hidden="true"><ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewer?.photo_id || null} showActions={false} /></div> : null}
-            <div className={polish.frontCard}>
-              <SwipeableCard targetUserId={current.profile.user_id}>
+            {next ? <div key={next.profile.user_id} className={polish.backCard} aria-hidden="true"><ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewer?.photo_id || null} showActions={false} /></div> : null}
+            <div key={current.profile.user_id} className={polish.frontCard}>
+              <SwipeableCard key={current.profile.user_id} targetUserId={current.profile.user_id}>
                 <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewer?.photo_id || null} />
               </SwipeableCard>
             </div>
