@@ -3,7 +3,9 @@
 TUNU is a women-only lesbian dating web app for adults 18+.
 
 **Public brand:** TUNU  
-**Canonical domain:** `jointunu.com`
+**Repository:** `gitaucode/tunu`  
+**Marketing domain:** `jointunu.com`  
+**App domain:** `app.jointunu.com`
 
 ## Product rules currently locked
 
@@ -21,13 +23,18 @@ TUNU is a women-only lesbian dating web app for adults 18+.
 - Cloudflare Workers through OpenNext
 - Cloudflare D1 for auth and relational application data
 - Cloudflare R2 for private profile photos and derivatives
-- Resend for verification and password-reset email delivery once configured
+- Resend for verification and password-reset email delivery
 
 ## Rebrand note
 
-The product was previously developed under the working name Violet. The public product, UI, auth emails and documentation now use TUNU.
+The product was previously developed under the working name Violet. The public product, repository, UI, auth emails and documentation now use TUNU.
 
-Some deployed infrastructure identifiers intentionally still use the old working-name strings, including the repository name, Cloudflare worker name, D1 database name `violet-db`, and R2 bucket name `violet-profile-photos`. Do not rename these just for branding. They are internal resource identifiers and changing them can break deployed bindings or create unnecessary migrations.
+Some deployed infrastructure identifiers intentionally still use the old working-name strings, including the existing temporary Worker, D1 database name `violet-db`, and R2 bucket name `violet-profile-photos`. Do not rename the D1 or R2 resources just for branding. They are internal resource identifiers and changing them can break deployed bindings or create unnecessary migrations.
+
+The target Worker names are:
+
+- `tunu-app` for `app.jointunu.com`
+- `tunu-marketing` for `jointunu.com`
 
 ## Repository transition
 
@@ -63,18 +70,16 @@ npm run db:migrate:remote
 
 ## Authentication email setup
 
-TUNU supports verified-email sign-in and password resets through Better Auth. Email delivery is activated only when both Resend values are configured, so an unconfigured development environment does not lock existing test accounts out.
+TUNU supports verified-email sign-in and password resets through Better Auth. Production email delivery uses Resend through the configured `RESEND_API_KEY` and `TUNU_EMAIL_FROM` values.
 
-Resend setup is still pending.
-
-Copy `.dev.vars.example` to `.dev.vars` for local development, then set the corresponding production secrets in Cloudflare when Resend is ready:
+Copy `.dev.vars.example` to `.dev.vars` for local development, then set the corresponding production secrets in Cloudflare:
 
 ```bash
 npx wrangler secret put RESEND_API_KEY
 npx wrangler secret put TUNU_EMAIL_FROM
 ```
 
-`TUNU_EMAIL_FROM` must use a sender on a domain verified with Resend, for example `TUNU <auth@jointunu.com>` once `jointunu.com` has been configured for sending.
+`TUNU_EMAIL_FROM` must use a sender on a domain verified with Resend.
 
 When email delivery is configured:
 
@@ -84,7 +89,7 @@ When email delivery is configured:
 - password-reset links expire after one hour;
 - resetting a password revokes the member's other sessions.
 
-See `AUTH_STATUS.md` for the remaining Resend setup and QA checklist.
+See `AUTH_STATUS.md` for the authentication QA checklist.
 
 ## Current app routes
 
