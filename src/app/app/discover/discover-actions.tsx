@@ -31,6 +31,11 @@ type SwipeRequest = {
   duration?: number;
 };
 
+type SwipePreview = {
+  targetUserId: string;
+  action: SwipeAction | null;
+};
+
 type RewindEntry = {
   targetUserId: string;
   action: SwipeAction;
@@ -72,6 +77,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
   const [introOpen, setIntroOpen] = useState(false);
   const [introChoice, setIntroChoice] = useState<IntroductionTemplateKey>("noticed_you");
   const [rewindEntry, setRewindEntry] = useState<RewindEntry | null>(null);
+  const [swipePreview, setSwipePreview] = useState<SwipeAction | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -165,8 +171,21 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
       if (!detail || detail.targetUserId !== targetUserId) return;
       void act(detail.action, undefined, Math.max(180, detail.duration || 300));
     }
+    function handlePreview(event: Event) {
+      const detail = (event as CustomEvent<SwipePreview>).detail;
+      if (!detail || detail.targetUserId !== targetUserId) return;
+      setSwipePreview(detail.action);
+      if (detail.action) {
+        setNotice("");
+        setError("");
+      }
+    }
     window.addEventListener("tunu:swipe-action", handleSwipe);
-    return () => window.removeEventListener("tunu:swipe-action", handleSwipe);
+    window.addEventListener("tunu:swipe-preview", handlePreview);
+    return () => {
+      window.removeEventListener("tunu:swipe-action", handleSwipe);
+      window.removeEventListener("tunu:swipe-preview", handlePreview);
+    };
   }, [act, targetUserId]);
 
   function openMessage() {
@@ -178,6 +197,13 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     setNotice("");
     setIntroOpen(true);
   }
+
+  const actionsClassName = [
+    styles.actions,
+    swipePreview ? styles.gestureActive : "",
+    swipePreview === "pass" ? styles.gesturePass : "",
+    swipePreview === "interest" ? styles.gestureInterest : "",
+  ].filter(Boolean).join(" ");
 
   return (
     <div className={styles.area}>
@@ -224,7 +250,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
         </section>
       ) : null}
 
-      <div className={styles.actions}>
+      <div className={actionsClassName}>
         <button
           type="button"
           aria-label="Rewind last swipe"
@@ -261,8 +287,8 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
         </button>
       </div>
 
-      {notice ? <p className={styles.notice}>{notice}</p> : null}
-      {error ? <p className={styles.error}>{error}</p> : null}
+      {!swipePreview && notice ? <p className={styles.notice}>{notice}</p> : null}
+      {!swipePreview && error ? <p className={styles.error}>{error}</p> : null}
     </div>
   );
 }
