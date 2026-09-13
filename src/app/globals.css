@@ -74,3 +74,17 @@ main section:first-of-type > div:has(> a[href="#photos"]) > img {
     object-position: center center;
   }
 }
+
+/* Installed PWA mode gets a native-feeling canvas with safe-area spacing and
+   no browser-style overscroll bounce through the app shell. */
+@media (display-mode: standalone) {
+  html, body {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    padding-top: env(safe-area-inset-top);
+    background: #fff8f3;
+  }
+}

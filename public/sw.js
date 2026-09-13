@@ -1,8 +1,68 @@
+const CACHE_NAME = "tunu-shell-v1";
+const STATIC_ASSETS = [
+  "/offline.html",
+  "/manifest.webmanifest",
+  "/pwa/tunu-180.png",
+  "/pwa/tunu-192.png",
+  "/pwa/tunu-512.png",
+  "/pwa/tunu-maskable-512.png",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(STATIC_ASSETS);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) => key.startsWith("tunu-shell-") && key !== CACHE_NAME)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(() => caches.match("/offline.html")));
+    return;
+  }
+
+  const cacheableAsset = url.pathname.startsWith("/_next/static/")
+    || url.pathname.startsWith("/pwa/")
+    || url.pathname === "/manifest.webmanifest";
+
+  if (!cacheableAsset) return;
+
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(request, response.clone());
+    }
+    return response;
+  })());
+});
+
 self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification("TUNU", {
     body: "You have new activity on TUNU.",
     tag: "tunu-activity",
     renotify: true,
+    icon: "/pwa/tunu-192.png",
+    badge: "/pwa/tunu-192.png",
     data: { url: "/app/notifications" },
   }));
 });
