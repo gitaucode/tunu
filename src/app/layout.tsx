@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { BRAND_NAME } from "@/lib/brand";
 import { APP_URL } from "@/lib/public-urls";
 import PwaBootstrap from "./pwa-bootstrap";
+import PwaOnlyGate from "./pwa-only-gate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <PwaBootstrap />
-        {children}
+        <PwaOnlyGate>{children}</PwaOnlyGate>
       </body>
     </html>
   );
