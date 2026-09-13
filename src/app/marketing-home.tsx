@@ -79,7 +79,7 @@ return <div className="marketing">
         <img src="https://images.pexels.com/photos/7446578/pexels-photo-7446578.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two Black women laughing together" />
       </figure>
       <figure className="easy-photo small-photo">
-        <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Two women sharing an affectionate moment with coffee" />
+        <img src="/marketing/tunu-easy-affection.webp" alt="Two Black women sharing a tender forehead kiss" />
       </figure>
       <span className="gallery-sticker">easy to start.<br />fun to keep going.</span>
     </div>
