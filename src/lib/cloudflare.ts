@@ -4,6 +4,9 @@ export type CloudflareEnv = {
   DB: D1Database;
   PROFILE_PHOTOS: R2Bucket;
   BETTER_AUTH_SECRET: string;
+  BETTER_AUTH_URL?: string;
+  APP_URL?: string;
+  MARKETING_URL?: string;
   RESEND_API_KEY?: string;
   TUNU_EMAIL_FROM?: string;
   GOOGLE_CLIENT_ID?: string;
