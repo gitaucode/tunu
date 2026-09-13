@@ -49,3 +49,28 @@ main section:first-of-type > div:has(> a[href="#photos"]) > img {
   object-fit: cover !important;
   object-position: center center !important;
 }
+
+/* The final marketing CTA has a deliberate desktop frame. Its height should
+   not change with the source image's aspect ratio. */
+@media (min-width: 761px) {
+  .marketing .closing-card {
+    height: 500px;
+    min-height: 500px;
+    max-height: 500px;
+    align-items: stretch;
+  }
+
+  .marketing .closing-card figure {
+    height: 500px;
+    min-height: 500px;
+    max-height: 500px;
+    overflow: hidden;
+  }
+
+  .marketing .closing-card figure img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+  }
+}
