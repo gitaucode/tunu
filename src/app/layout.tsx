@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   applicationName: BRAND_NAME,
   title: `${BRAND_NAME} | Lesbian dating, made to feel easy`,
   description: "Lesbian dating, made to feel easy.",
-  manifest: "/manifest.webmanifest",
+  manifest: "/manifest.json",
   icons: {
     icon: [
       { url: "/pwa/tunu-192.png", sizes: "192x192", type: "image/png" },

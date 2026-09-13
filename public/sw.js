@@ -1,7 +1,6 @@
-const CACHE_NAME = "tunu-shell-v1";
+const CACHE_NAME = "tunu-shell-v2";
 const STATIC_ASSETS = [
   "/offline.html",
-  "/manifest.webmanifest",
   "/pwa/tunu-180.png",
   "/pwa/tunu-192.png",
   "/pwa/tunu-512.png",
@@ -39,8 +38,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const cacheableAsset = url.pathname.startsWith("/_next/static/")
-    || url.pathname.startsWith("/pwa/")
-    || url.pathname === "/manifest.webmanifest";
+    || url.pathname.startsWith("/pwa/");
 
   if (!cacheableAsset) return;
 

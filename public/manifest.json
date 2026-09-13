@@ -1,0 +1,32 @@
+{
+  "name": "TUNU",
+  "short_name": "TUNU",
+  "description": "Lesbian dating, made to feel easy.",
+  "id": "/",
+  "start_url": "/app/swipe",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8f3",
+  "theme_color": "#fff8f3",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/pwa/tunu-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/tunu-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/tunu-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
