@@ -8,6 +8,8 @@
     "lint": "tsc --noEmit",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "deploy:app": "opennextjs-cloudflare build && wrangler deploy --config wrangler.app.jsonc",
+    "deploy:marketing": "opennextjs-cloudflare build && wrangler deploy --config wrangler.marketing.jsonc",
     "cf-typegen": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply violet-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply violet-db --remote",
