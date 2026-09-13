@@ -22,9 +22,12 @@ function getAge(dateOfBirth: string) {
 function formatIntention(value: string | null) {
   const labels: Record<string, string> = {
     long_term: "Long-term relationship",
+    long_open_short: "Long-term, open to short",
     dating: "Dating and seeing where it goes",
+    short_open_long: "Short-term, open to long",
     casual: "Something casual",
     friendship: "Friendship first",
+    figuring_out: "Still figuring it out",
   };
   return value ? labels[value] || value.replaceAll("_", " ") : "Not specified";
 }
@@ -145,7 +148,7 @@ export default async function ProfilePage() {
         </div>
         <div className={styles.heroCopy}>
           <span className={styles.completion}>{completion}% complete</span>
-          <h1>Unmistakably<br />you.</h1>
+          <h1>{profile.display_name}.</h1>
           <p>Add a few more details to show off your best self.</p>
         </div>
       </section>
