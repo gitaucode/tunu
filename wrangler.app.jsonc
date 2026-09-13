@@ -12,6 +12,11 @@
       "custom_domain": true
     }
   ],
+  "vars": {
+    "APP_URL": "https://app.jointunu.com",
+    "MARKETING_URL": "https://jointunu.com",
+    "BETTER_AUTH_URL": "https://app.jointunu.com"
+  },
   "secrets": {
     "required": [
       "BETTER_AUTH_SECRET",
