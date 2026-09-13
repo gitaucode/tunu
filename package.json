@@ -8,7 +8,7 @@
     "lint": "tsc --noEmit",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "deploy:app": "opennextjs-cloudflare build && wrangler deploy --config wrangler.app.jsonc",
+    "deploy:app": "opennextjs-cloudflare build && wrangler deploy --config wrangler.jsonc",
     "deploy:marketing": "opennextjs-cloudflare build && wrangler deploy --config wrangler.marketing.jsonc",
     "cf-typegen": "wrangler types",
     "clean:next": "node -e \"require('fs').rmSync('.next',{recursive:true,force:true})\"",
