@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "@/components/password-input";
 import { ArrowLeftIcon } from "@/components/directional-icons";
@@ -15,11 +15,34 @@ export default function SignUpPage() {
   const router = useRouter();
   const eligibilityRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
+  const [errorAction, setErrorAction] = useState<"login" | null>(null);
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState(false);
   const [password, setPassword] = useState("");
   const [eligible, setEligible] = useState(false);
   const passwordCheck = useMemo(() => checkPassword(password), [password]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const oauthError = url.searchParams.get("error");
+    if (!oauthError) return;
+
+    const description = url.searchParams.get("error_description") || "";
+    const combined = `${oauthError} ${description}`.toLowerCase();
+
+    if (/access_denied|cancel/.test(combined)) {
+      setError("Google sign-up was cancelled. Try again when you’re ready.");
+      setErrorAction(null);
+    } else {
+      setError("We couldn’t create your account with Google. If you’ve used TUNU before, try logging in instead.");
+      setErrorAction("login");
+    }
+
+    url.searchParams.delete("error");
+    url.searchParams.delete("error_description");
+    url.searchParams.delete("error_uri");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  }, []);
 
   const passwordIssues = useMemo(() => {
     if (!password) return [];
@@ -36,6 +59,7 @@ export default function SignUpPage() {
   async function handleGoogle() {
     if (!eligible) {
       setError("Confirm your eligibility below before continuing with Google.");
+      setErrorAction(null);
       requestAnimationFrame(() => {
         eligibilityRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
         eligibilityRef.current?.focus();
@@ -44,6 +68,7 @@ export default function SignUpPage() {
     }
     if (loading || socialLoading) return;
     setError("");
+    setErrorAction(null);
     setSocialLoading(true);
     const result = await authClient.signIn.social({
       provider: "google",
@@ -54,13 +79,15 @@ export default function SignUpPage() {
     });
     if (result?.error) {
       setSocialLoading(false);
-      setError(result.error.message || "Google sign-up is not available right now.");
+      setError("We couldn’t create your account with Google. If you’ve used TUNU before, try logging in instead.");
+      setErrorAction("login");
     }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setErrorAction(null);
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") || "").trim();
     const email = String(form.get("email") || "").trim();
@@ -86,7 +113,12 @@ export default function SignUpPage() {
     if (result.error) {
       setLoading(false);
       const status = Number(result.error.status || 0);
-      setError(status === 429 ? "Too many signup attempts. Wait a moment and try again." : result.error.message || "We could not create your account.");
+      if (status === 429) {
+        setError("Too many signup attempts. Wait a moment and try again.");
+        return;
+      }
+      setError("We couldn’t create your account with those details. If you’ve used TUNU before, try logging in instead.");
+      setErrorAction("login");
       return;
     }
 
@@ -168,7 +200,12 @@ export default function SignUpPage() {
               <span>I confirm that I am a woman, I am at least 18 years old, and I am joining TUNU to date women.</span>
             </label>
 
-            {error ? <p className={styles.error}>{error}</p> : null}
+            {error ? (
+              <div className={styles.error} role="alert">
+                <span>{error}</span>
+                {errorAction === "login" ? <Link className={styles.errorLink} href="/login">Log in instead</Link> : null}
+              </div>
+            ) : null}
             <button type="submit" disabled={busy}>{loading ? "Creating account…" : "Create account"}</button>
           </form>
 
