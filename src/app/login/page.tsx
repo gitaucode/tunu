@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "@/components/password-input";
 import { ArrowLeftIcon } from "@/components/directional-icons";
@@ -13,12 +13,36 @@ import styles from "../auth.module.css";
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [errorAction, setErrorAction] = useState<"signup" | null>(null);
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState(false);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const oauthError = url.searchParams.get("error");
+    if (!oauthError) return;
+
+    const description = url.searchParams.get("error_description") || "";
+    const combined = `${oauthError} ${description}`.toLowerCase();
+
+    if (/access_denied|cancel/.test(combined)) {
+      setError("Google sign-in was cancelled. Try again when you’re ready.");
+      setErrorAction(null);
+    } else {
+      setError("We couldn’t log you in with Google. Try again, or create an account if you’re new to TUNU.");
+      setErrorAction("signup");
+    }
+
+    url.searchParams.delete("error");
+    url.searchParams.delete("error_description");
+    url.searchParams.delete("error_uri");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  }, []);
 
   async function handleGoogle() {
     if (loading || socialLoading) return;
     setError("");
+    setErrorAction(null);
     setSocialLoading(true);
     const result = await authClient.signIn.social({
       provider: "google",
@@ -29,16 +53,15 @@ export default function LoginPage() {
     });
     if (result?.error) {
       setSocialLoading(false);
-      const message = result.error.message || "";
-      setError(/sign.?up|account/i.test(message)
-        ? "No TUNU account is linked to that Google account yet. Create an account first."
-        : message || "Google sign-in is not available right now.");
+      setError("We couldn’t log you in with Google. Try again, or create an account if you’re new to TUNU.");
+      setErrorAction("signup");
     }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setErrorAction(null);
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") || "").trim();
     const password = String(form.get("password") || "");
@@ -54,7 +77,12 @@ export default function LoginPage() {
         router.push(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
         return;
       }
-      setError(status === 429 ? "Too many login attempts. Wait a moment and try again." : message || "Email or password is incorrect.");
+      if (status === 429) {
+        setError("Too many login attempts. Wait a moment and try again.");
+        return;
+      }
+      setError("We couldn’t log you in. Check your email and password, or create an account if you’re new to TUNU.");
+      setErrorAction("signup");
       return;
     }
 
@@ -101,7 +129,12 @@ export default function LoginPage() {
                 buttonClassName={styles.visibilityButton}
               />
             </label>
-            {error ? <p className={styles.error}>{error}</p> : null}
+            {error ? (
+              <div className={styles.error} role="alert">
+                <span>{error}</span>
+                {errorAction === "signup" ? <Link className={styles.errorLink} href="/signup">Create an account</Link> : null}
+              </div>
+            ) : null}
             <button type="submit" disabled={busy}>{loading ? "Logging in…" : "Log in"}</button>
           </form>
 
