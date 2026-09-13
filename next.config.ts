@@ -54,19 +54,19 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        has: [{ type: "host", value: "www.jointunu.com" }],
+        has: [{ type: "host", value: "^www\\.jointunu\\.com$" }],
         destination: "https://jointunu.com/:path*",
         permanent: true,
       },
       {
         source: "/",
-        has: [{ type: "host", value: "app.jointunu.com" }],
+        has: [{ type: "host", value: "^app\\.jointunu\\.com$" }],
         destination: "/app/swipe",
         permanent: false,
       },
       ...appOnlyPaths.map((source) => ({
         source,
-        has: [{ type: "host" as const, value: "jointunu.com" }],
+        has: [{ type: "host" as const, value: "^jointunu\\.com$" }],
         destination: `https://app.jointunu.com${source}`,
         permanent: false,
       })),
