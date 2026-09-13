@@ -49,7 +49,7 @@ return <div className="marketing">
       <div className="hero-blob blob-one"></div>
       <div className="hero-blob blob-two"></div>
       <figure className="hero-main-photo">
-        <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two women sharing a warm moment together at an outdoor café" fetchPriority="high" />
+        <img src="/marketing/tunu-hero-forehead-kiss-v2.webp" alt="Two Black women sharing a tender forehead kiss" fetchPriority="high" />
         <figcaption>real connection, minus the performance</figcaption>
       </figure>
       <div className="match-card card-one">
