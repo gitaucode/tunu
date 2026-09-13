@@ -8,6 +8,7 @@ import PasswordInput from "@/components/password-input";
 import { ArrowLeftIcon } from "@/components/directional-icons";
 import { GoogleIcon } from "@/components/social-auth-icons";
 import { checkPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
+import { MARKETING_URL } from "@/lib/public-urls";
 import styles from "../auth.module.css";
 
 export default function SignUpPage() {
@@ -106,8 +107,8 @@ export default function SignUpPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
-          <Link href="/" className={styles.back}><ArrowLeftIcon size={13} /> Back to home</Link>
+          <a href={MARKETING_URL} className={styles.logo}>tunu<span>✳</span></a>
+          <a href={MARKETING_URL} className={styles.back}><ArrowLeftIcon size={13} /> Back to home</a>
         </header>
 
         <section className={styles.card}>
