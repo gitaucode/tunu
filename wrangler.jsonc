@@ -6,6 +6,11 @@
   "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
   "workers_dev": true,
+  "vars": {
+    "APP_URL": "https://jointunu.com",
+    "MARKETING_URL": "https://jointunu.com",
+    "BETTER_AUTH_URL": "https://jointunu.com"
+  },
   "routes": [
     {
       "pattern": "app.jointunu.com",
