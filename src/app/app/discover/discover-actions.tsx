@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, MessageCircle, Sparkles, X } from "lucide-react";
+import { Heart, RotateCcw, Send, X } from "lucide-react";
 import {
   INTRODUCTION_TEMPLATES,
   INTRODUCTION_TEMPLATE_KEYS,
@@ -12,6 +12,8 @@ import MatchCelebration from "../match-celebration";
 import styles from "./discover-actions.module.css";
 
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
+const REWIND_STORAGE_KEY = "tunu:last-swipe";
+const REWIND_MAX_AGE_MS = 30 * 60 * 1000;
 
 type Props = {
   targetUserId: string;
@@ -21,20 +23,73 @@ type Props = {
   targetPhotoId?: string | null;
 };
 
+type SwipeAction = "interest" | "pass";
+
 type SwipeRequest = {
   targetUserId: string;
-  action: "interest" | "pass";
+  action: SwipeAction;
   duration?: number;
 };
 
+type RewindEntry = {
+  targetUserId: string;
+  action: SwipeAction;
+  createdAt: number;
+};
+
+function readRewindEntry(): RewindEntry | null {
+  try {
+    const raw = window.sessionStorage.getItem(REWIND_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<RewindEntry>;
+    if (!parsed.targetUserId || (parsed.action !== "interest" && parsed.action !== "pass") || typeof parsed.createdAt !== "number") {
+      window.sessionStorage.removeItem(REWIND_STORAGE_KEY);
+      return null;
+    }
+    if (Date.now() - parsed.createdAt > REWIND_MAX_AGE_MS) {
+      window.sessionStorage.removeItem(REWIND_STORAGE_KEY);
+      return null;
+    }
+    return parsed as RewindEntry;
+  } catch {
+    window.sessionStorage.removeItem(REWIND_STORAGE_KEY);
+    return null;
+  }
+}
+
+function writeRewindEntry(entry: RewindEntry | null) {
+  try {
+    if (entry) window.sessionStorage.setItem(REWIND_STORAGE_KEY, JSON.stringify(entry));
+    else window.sessionStorage.removeItem(REWIND_STORAGE_KEY);
+  } catch {}
+}
+
 export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, viewerPhotoId, targetPhotoId }: Props) {
   const router = useRouter();
-  const [loading, setLoading] = useState<"interest" | "pass" | "intro" | null>(null);
+  const [loading, setLoading] = useState<"interest" | "pass" | "intro" | "rewind" | null>(null);
   const [matched, setMatched] = useState(false);
   const [conversationId, setConversationId] = useState<string>();
   const [introOpen, setIntroOpen] = useState(false);
   const [introChoice, setIntroChoice] = useState<IntroductionTemplateKey>("noticed_you");
+  const [rewindEntry, setRewindEntry] = useState<RewindEntry | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const entry = readRewindEntry();
+    setRewindEntry(entry?.targetUserId === targetUserId ? null : entry);
+  }, [targetUserId]);
+
+  const rememberSwipe = useCallback((action: SwipeAction) => {
+    const entry: RewindEntry = { targetUserId, action, createdAt: Date.now() };
+    writeRewindEntry(entry);
+    setRewindEntry(entry);
+  }, [targetUserId]);
+
+  const clearRewind = useCallback(() => {
+    writeRewindEntry(null);
+    setRewindEntry(null);
+  }, []);
 
   const continueAfterMatch = useCallback(() => {
     setMatched(false);
@@ -45,6 +100,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     if (loading) return;
     setLoading(action);
     setError("");
+    setNotice("");
     const response = await fetch("/api/discovery/action", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -60,6 +116,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     }
 
     if (data.matched) {
+      clearRewind();
       const showMatch = () => {
         setConversationId(data.conversationId);
         setMatched(true);
@@ -70,9 +127,37 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
       return;
     }
 
+    if (action === "interest" || action === "pass") rememberSwipe(action);
+    else clearRewind();
+
     if (refreshDelay > 0) window.setTimeout(() => router.refresh(), refreshDelay);
     else router.refresh();
-  }, [loading, router, targetUserId]);
+  }, [clearRewind, loading, rememberSwipe, router, targetUserId]);
+
+  const rewind = useCallback(async () => {
+    const entry = rewindEntry || readRewindEntry();
+    if (!entry || loading) return;
+
+    setLoading("rewind");
+    setError("");
+    setNotice("");
+    const response = await fetch("/api/discovery/rewind", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetUserId: entry.targetUserId, action: entry.action }),
+    });
+    const data = await response.json().catch(() => ({})) as { error?: string };
+    setLoading(null);
+
+    if (!response.ok) {
+      clearRewind();
+      setError(data.error || "That swipe can no longer be rewound.");
+      return;
+    }
+
+    clearRewind();
+    router.refresh();
+  }, [clearRewind, loading, rewindEntry, router]);
 
   useEffect(() => {
     function handleSwipe(event: Event) {
@@ -83,6 +168,16 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     window.addEventListener("tunu:swipe-action", handleSwipe);
     return () => window.removeEventListener("tunu:swipe-action", handleSwipe);
   }, [act, targetUserId]);
+
+  function openMessage() {
+    setError("");
+    if (!allowIntroductions) {
+      setNotice(`${displayName} accepts messages after matching.`);
+      return;
+    }
+    setNotice("");
+    setIntroOpen(true);
+  }
 
   return (
     <div className={styles.area}>
@@ -100,10 +195,10 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
         <section className={styles.introPanel} aria-label={`Send ${displayName} an introduction`}>
           <div className={styles.introHeader}>
             <div>
-              <span>INTRODUCTION</span>
+              <span>MESSAGE</span>
               <h3>Say hello without the awkward part.</h3>
             </div>
-            <button type="button" onClick={() => setIntroOpen(false)} aria-label="Close introduction choices"><X size={18} {...iconProps} /></button>
+            <button type="button" onClick={() => setIntroOpen(false)} aria-label="Close message choices"><X size={18} {...iconProps} /></button>
           </div>
           <p>Pick one TUNU-written message. Sending it also shows {displayName} you&apos;re interested.</p>
           <div className={styles.introChoices}>
@@ -122,30 +217,51 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
           <div className={styles.introFooter}>
             <button type="button" className={styles.introCancel} onClick={() => setIntroOpen(false)} disabled={Boolean(loading)}>Cancel</button>
             <button type="button" className={styles.introSend} onClick={() => act("intro", introChoice)} disabled={Boolean(loading)}>
-              <MessageCircle size={17} {...iconProps} />
-              {loading === "intro" ? "Sending…" : "Send intro"}
+              <Send size={17} {...iconProps} />
+              {loading === "intro" ? "Sending…" : "Send message"}
             </button>
           </div>
         </section>
       ) : null}
 
       <div className={styles.actions}>
-        <button aria-label="Pass" className={styles.pass} onClick={() => act("pass")} disabled={Boolean(loading)}>
-          <X size={24} {...iconProps} />
+        <button
+          type="button"
+          aria-label="Rewind last swipe"
+          className={`${styles.secondaryAction} ${styles.rewind}`}
+          onClick={() => void rewind()}
+          disabled={!rewindEntry || Boolean(loading)}
+          title={rewindEntry ? "Rewind last swipe" : "Nothing to rewind yet"}
+        >
+          <RotateCcw {...iconProps} />
+          <span>{loading === "rewind" ? "Rewinding…" : "Rewind"}</span>
+        </button>
+
+        <button aria-label="Pass" className={`${styles.primaryAction} ${styles.pass}`} onClick={() => act("pass")} disabled={Boolean(loading)}>
+          <X {...iconProps} />
           <span>{loading === "pass" ? "Passing…" : "Pass"}</span>
         </button>
-        {allowIntroductions ? (
-          <button type="button" className={styles.introTrigger} onClick={() => setIntroOpen(true)} disabled={Boolean(loading)} aria-label={`Send ${displayName} an introduction`}>
-            <Sparkles size={24} {...iconProps} />
-            <span>Intro</span>
-          </button>
-        ) : null}
-        <button aria-label={`Interested in ${displayName}`} className={styles.interested} onClick={() => act("interest")} disabled={Boolean(loading)}>
-          <Heart size={24} {...iconProps} />
+
+        <button aria-label={`Interested in ${displayName}`} className={`${styles.primaryAction} ${styles.interested}`} onClick={() => act("interest")} disabled={Boolean(loading)}>
+          <Heart {...iconProps} />
           <span>{loading === "interest" ? "Sending…" : "Interested"}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.secondaryAction} ${styles.messageTrigger} ${allowIntroductions ? "" : styles.messageUnavailable}`}
+          onClick={openMessage}
+          disabled={Boolean(loading)}
+          aria-label={allowIntroductions ? `Message ${displayName}` : `${displayName} accepts messages after matching`}
+          aria-disabled={!allowIntroductions}
+          title={allowIntroductions ? `Message ${displayName}` : "Messages available after matching"}
+        >
+          <Send {...iconProps} />
+          <span>Message</span>
         </button>
       </div>
 
+      {notice ? <p className={styles.notice}>{notice}</p> : null}
       {error ? <p className={styles.error}>{error}</p> : null}
     </div>
   );
