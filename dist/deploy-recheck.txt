@@ -1,1 +1,1 @@
-Cloudflare Pages recheck after build output was set to dist.
+Cloudflare Pages redeploy trigger after setting root directory to dist and build output to .
