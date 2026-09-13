@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Compass,
-  Heart,
+  Flame,
   LogOut,
   MessageCircle,
   MoreHorizontal,
@@ -19,13 +19,13 @@ import styles from "./shell.module.css";
 type NavItem = {
   label: string;
   href: string;
-  icon: "discover" | "likes" | "matches" | "messages" | "profile" | "settings";
+  icon: "swipe" | "discover" | "matches" | "messages" | "profile" | "settings";
   badge?: number;
 };
 
 export function Icon({ name }: { name: NavItem["icon"] }) {
   const props = { size: 20, strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
-  if (name === "likes") return <Heart {...props} />;
+  if (name === "swipe") return <Flame {...props} />;
   if (name === "matches") return <Sparkles {...props} />;
   if (name === "messages") return <MessageCircle {...props} />;
   if (name === "profile") return <UserRound {...props} />;
@@ -40,9 +40,9 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const nav: NavItem[] = [
+    { label: "Swipe", href: "/app/swipe", icon: "swipe" },
     { label: "Discover", href: "/app/discover", icon: "discover" },
-    { label: "Interests", href: "/app/likes", icon: "likes", badge: incomingLikes },
-    { label: "Matches", href: "/app/matches", icon: "matches" },
+    { label: "Matches", href: "/app/matches", icon: "matches", badge: incomingLikes },
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
     { label: "Profile", href: "/app/profile", icon: "profile" },
   ];

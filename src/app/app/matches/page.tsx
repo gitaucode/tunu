@@ -84,17 +84,22 @@ export default async function MatchesPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.titleLine}>
-          <h1>Matches</h1>
-          {matches.results.length ? <span>{matches.results.length}</span> : null}
+        <div className={styles.headerTop}>
+          <div>
+            <div className={styles.titleLine}>
+              <h1>Matches</h1>
+              {matches.results.length ? <span>{matches.results.length}</span> : null}
+            </div>
+            <p>It&apos;s a match! Start a conversation.</p>
+          </div>
+          <Link href="/app/likes" className={styles.activityLink}>Likes &amp; activity</Link>
         </div>
-        <p>It&apos;s a match! Start a conversation.</p>
       </header>
 
       {matches.results.length ? (
         <>
           <section className={styles.storyStrip} aria-label="Recent matches">
-            <Link href="/app/discover" className={styles.newMatch} aria-label="Find someone new"><span>+</span><small>Discover</small></Link>
+            <Link href="/app/swipe" className={styles.newMatch} aria-label="Find someone new"><span>+</span><small>Swipe</small></Link>
             {stories.map((match) => (
               <Link key={match.match_id} href={`/app/member/${encodeURIComponent(match.user_id)}?from=matches`} className={styles.story}>
                 <span className={styles.storyPhoto}>{match.photo_id ? <img src={`/api/photos/${match.photo_id}`} alt="" /> : match.display_name.charAt(0)}</span>
@@ -131,7 +136,7 @@ export default async function MatchesPage() {
           <span>✳</span>
           <h2>No matches yet.</h2>
           <p>When you and another woman show interest in each other, the match will appear here.</p>
-          <Link href="/app/discover">Go to Discover</Link>
+          <Link href="/app/swipe">Start swiping</Link>
         </section>
       )}
     </main>

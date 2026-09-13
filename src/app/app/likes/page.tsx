@@ -161,19 +161,19 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
     <main className={styles.page}>
       <header className={styles.headerRow}>
         <div>
-          <h1>Interests</h1>
-          <p>Women who&apos;ve liked you or shown interest.</p>
+          <h1>Likes &amp; activity</h1>
+          <p>See who liked you and the likes you&apos;ve sent.</p>
         </div>
         {incomingCount ? <span className={styles.pageCount}>{incomingCount} new</span> : null}
       </header>
 
-      <nav className={likesStyles.tabs} aria-label="Interest lists">
+      <nav className={likesStyles.tabs} aria-label="Like activity">
         <Link href="/app/likes?tab=incoming" className={activeTab === "incoming" ? likesStyles.tabActive : likesStyles.tab}>
-          Interested in you
+          Liked you
           {incomingCount ? <span>{incomingCount}</span> : null}
         </Link>
         <Link href="/app/likes?tab=outgoing" className={activeTab === "outgoing" ? likesStyles.tabActive : likesStyles.tab}>
-          You&apos;re interested in
+          Sent likes
           {outgoingCount ? <span>{outgoingCount}</span> : null}
         </Link>
       </nav>
@@ -227,16 +227,16 @@ export default async function LikesPage({ searchParams }: { searchParams: Promis
           <span>✳</span>
           {activeTab === "incoming" ? (
             <>
-              <h2>No new interest right now.</h2>
-              <p>Keep your profile current and spend some time in Discover. Women who are interested in you will appear here.</p>
+              <h2>No new likes right now.</h2>
+              <p>Keep your profile current and spend some time in Swipe. New likes will appear here.</p>
             </>
           ) : (
             <>
-              <h2>No pending interest.</h2>
-              <p>When you show interest in someone and it isn&apos;t mutual yet, you&apos;ll be able to find it here.</p>
+              <h2>No pending likes.</h2>
+              <p>When you like someone and it isn&apos;t mutual yet, you&apos;ll be able to find it here.</p>
             </>
           )}
-          <Link href="/app/discover" className={styles.emptyAction}>Go to Discover</Link>
+          <Link href="/app/swipe" className={styles.emptyAction}>Go to Swipe</Link>
         </section>
       )}
     </main>

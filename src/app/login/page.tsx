@@ -35,7 +35,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/app/discover");
+    router.push("/app/swipe");
     router.refresh();
   }
 

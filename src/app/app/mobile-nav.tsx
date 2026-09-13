@@ -5,14 +5,14 @@ import { usePathname } from "next/navigation";
 import { Icon } from "./app-nav";
 import styles from "./shell.module.css";
 
-type Item = { label: string; href: string; icon: "discover" | "likes" | "matches" | "messages" | "profile"; badge?: number };
+type Item = { label: string; href: string; icon: "swipe" | "discover" | "matches" | "messages" | "profile"; badge?: number };
 
 export default function MobileNav({ incomingLikes, unreadMessages }: { incomingLikes: number; unreadMessages: number }) {
   const pathname = usePathname();
   const items: Item[] = [
+    { label: "Swipe", href: "/app/swipe", icon: "swipe" },
     { label: "Discover", href: "/app/discover", icon: "discover" },
-    { label: "Interests", href: "/app/likes", icon: "likes", badge: incomingLikes },
-    { label: "Matches", href: "/app/matches", icon: "matches" },
+    { label: "Matches", href: "/app/matches", icon: "matches", badge: incomingLikes },
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
     { label: "Profile", href: "/app/profile", icon: "profile" },
   ];

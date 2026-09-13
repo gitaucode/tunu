@@ -22,13 +22,13 @@ export default async function OnboardingCompletePage() {
           <section className={styles.stepScreen}>
             <div className={styles.completeMark}>✳</div>
             <h1>Your TUNU is ready.</h1>
-            <p className={styles.lead}>Your profile is live. Start discovering women who fit what you&apos;re looking for, and take it at your own pace.</p>
+            <p className={styles.lead}>Your profile is live. Start swiping through women who fit what you&apos;re looking for, and take it at your own pace.</p>
             <div className={styles.tipCard}>You can change your photos, bio, interests and discovery preferences anytime from your profile.</div>
           </section>
         </div>
 
         <div className={styles.bottomBar}>
-          <Link href="/app/discover" className={styles.nextButton}>Start discovering</Link>
+          <Link href="/app/swipe" className={styles.nextButton}>Start swiping</Link>
         </div>
       </div>
     </main>

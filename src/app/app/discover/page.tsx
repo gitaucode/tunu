@@ -1,32 +1,21 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Coffee,
+  Heart,
+  MapPin,
+  MoonStar,
+  Mountain,
+  Palette,
+  Plane,
+  Sparkles,
+} from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { ArrowUpRightIcon } from "@/components/directional-icons";
-import DiscoverPreferences from "./discover-preferences";
-import SwipeableCard from "./swipeable-card";
-import ProfileCard from "./profile-card";
-import styles from "./discover.module.css";
-import polish from "./discover-card-polish.module.css";
-
-function getAge(dateOfBirth: string) {
-  const today = new Date();
-  const birth = new Date(`${dateOfBirth}T00:00:00`);
-  let age = today.getFullYear() - birth.getFullYear();
-  const month = today.getMonth() - birth.getMonth();
-  if (month < 0 || (month === 0 && today.getDate() < birth.getDate())) age -= 1;
-  return age;
-}
-
-function countryName(code: string | null) {
-  if (!code) return null;
-  const names: Record<string, string> = {
-    KE: "Kenya", UG: "Uganda", TZ: "Tanzania", RW: "Rwanda", ZA: "South Africa",
-    GB: "United Kingdom", US: "United States", CA: "Canada",
-  };
-  return names[code] || code;
-}
+import styles from "./discover-hub.module.css";
 
 function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
   const toRad = (value: number) => value * Math.PI / 180;
@@ -41,132 +30,157 @@ function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
 
 type Candidate = {
   user_id: string;
-  display_name: string;
-  date_of_birth: string;
   city: string | null;
-  country_code: string | null;
   latitude: number | null;
   longitude: number | null;
-  show_distance: number;
-  bio: string;
   dating_intention: string | null;
-  updated_at: number;
-  allow_introductions: number;
+  profile_completed_at: number | null;
   photo_id: string | null;
-  visibility: "public" | "after_match" | "approval_required" | null;
-  interest_labels: string | null;
   interest_ids: string | null;
-  prompt_key: string | null;
-  prompt_answer: string | null;
 };
 
-type Photo = { id: string; visibility: "public" | "after_match" | "approval_required" };
+type CategoryKey = "long-term" | "coffee" | "books" | "creatives" | "outdoors" | "travel" | "night-owls" | "nearby" | "new-here";
 
-export default async function DiscoverPage() {
+type Category = {
+  key: CategoryKey;
+  title: string;
+  eyebrow: string;
+  description: string;
+  icon: typeof Heart;
+  tone: string;
+};
+
+const categories: Category[] = [
+  { key: "long-term", title: "Long-term relationship", eyebrow: "LOOKING FOR SOMETHING REAL", description: "Meet women who are dating with a future in mind.", icon: Heart, tone: "rose" },
+  { key: "coffee", title: "Coffee dates", eyebrow: "KEEP IT SIMPLE", description: "Start with a conversation, a coffee and see where it goes.", icon: Coffee, tone: "coffee" },
+  { key: "books", title: "Book lovers", eyebrow: "SAME CHAPTER", description: "Find women who always have something worth reading nearby.", icon: BookOpen, tone: "book" },
+  { key: "creatives", title: "Creatives", eyebrow: "MAKE SOMETHING", description: "Photography, art, music, film and people who love making things.", icon: Palette, tone: "violet" },
+  { key: "outdoors", title: "Outdoors", eyebrow: "GET OUT THERE", description: "Hiking, fitness, beach days and plans that happen outside.", icon: Mountain, tone: "green" },
+  { key: "travel", title: "Travel lovers", eyebrow: "GO SOMEWHERE", description: "For people collecting places, stories and the next trip idea.", icon: Plane, tone: "blue" },
+  { key: "night-owls", title: "Night owls", eyebrow: "AFTER DARK", description: "Meet women who prefer late plans, nightlife and one more conversation.", icon: MoonStar, tone: "night" },
+  { key: "nearby", title: "Nearby", eyebrow: "CLOSE TO HOME", description: "See people who are already within easy reach.", icon: MapPin, tone: "coral" },
+  { key: "new-here", title: "New here", eyebrow: "FRESH FACES", description: "Meet people who have recently joined TUNU.", icon: Sparkles, tone: "lilac" },
+];
+
+function matchesCategory(candidate: Candidate & { distance: number | null }, key: CategoryKey, viewerCity: string | null) {
+  const interests = new Set((candidate.interest_ids || "").split("||").filter(Boolean));
+  if (key === "long-term") return candidate.dating_intention === "long_term" || candidate.dating_intention === "long_open_short";
+  if (key === "coffee") return interests.has("coffee");
+  if (key === "books") return interests.has("books");
+  if (key === "creatives") return ["photography", "art", "music", "movies"].some((id) => interests.has(id));
+  if (key === "outdoors") return ["hiking", "fitness", "beach"].some((id) => interests.has(id));
+  if (key === "travel") return interests.has("travel");
+  if (key === "night-owls") return interests.has("nightlife");
+  if (key === "nearby") {
+    if (candidate.distance != null) return candidate.distance <= 20;
+    return Boolean(viewerCity && candidate.city && candidate.city.toLowerCase() === viewerCity.toLowerCase());
+  }
+  if (key === "new-here") {
+    if (!candidate.profile_completed_at) return false;
+    return candidate.profile_completed_at >= Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
+  }
+  return false;
+}
+
+export default async function DiscoverHubPage() {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [viewer, preferences, viewerInterests, candidates] = await Promise.all([
+  const [viewer, candidates] = await Promise.all([
+    env.DB.prepare("SELECT city, latitude, longitude FROM profiles WHERE user_id = ?")
+      .bind(session.user.id)
+      .first<{ city: string | null; latitude: number | null; longitude: number | null }>(),
     env.DB.prepare(`
-      SELECT p.city, p.latitude, p.longitude,
-        (SELECT pp.id FROM profile_photos pp WHERE pp.user_id = p.user_id ORDER BY pp.is_primary DESC, pp.position ASC, pp.created_at ASC LIMIT 1) AS photo_id
-      FROM profiles p WHERE p.user_id = ?
-    `).bind(session.user.id).first<{ city: string | null; latitude: number | null; longitude: number | null; photo_id: string | null }>(),
-    env.DB.prepare("SELECT min_age, max_age, max_distance_km, show_private_photo_profiles FROM dating_preferences WHERE user_id = ?")
-      .bind(session.user.id).first<{ min_age: number; max_age: number; max_distance_km: number; show_private_photo_profiles: number }>(),
-    env.DB.prepare("SELECT interest_id FROM profile_interests WHERE user_id = ?")
-      .bind(session.user.id).all<{ interest_id: string }>(),
-    env.DB.prepare(`
-      SELECT p.user_id,p.display_name,p.date_of_birth,p.city,p.country_code,p.latitude,p.longitude,p.show_distance,p.bio,p.dating_intention,p.updated_at,
-        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id),0) AS allow_introductions,
-        pp.id AS photo_id,pp.visibility,
-        (SELECT GROUP_CONCAT(i.label,'||') FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = p.user_id) AS interest_labels,
-        (SELECT GROUP_CONCAT(pi.interest_id,'||') FROM profile_interests pi WHERE pi.user_id = p.user_id) AS interest_ids,
-        (SELECT pr.prompt_key FROM profile_prompts pr WHERE pr.user_id = p.user_id ORDER BY pr.position ASC LIMIT 1) AS prompt_key,
-        (SELECT pr.answer FROM profile_prompts pr WHERE pr.user_id = p.user_id ORDER BY pr.position ASC LIMIT 1) AS prompt_answer
+      SELECT
+        p.user_id,
+        p.city,
+        p.latitude,
+        p.longitude,
+        p.dating_intention,
+        p.profile_completed_at,
+        (
+          SELECT pp.id
+          FROM profile_photos pp
+          WHERE pp.user_id = p.user_id AND pp.is_primary = 1 AND pp.visibility = 'public'
+          LIMIT 1
+        ) AS photo_id,
+        (
+          SELECT GROUP_CONCAT(pi.interest_id, '||')
+          FROM profile_interests pi
+          WHERE pi.user_id = p.user_id
+        ) AS interest_ids
       FROM profiles p
       JOIN users u ON u.id = p.user_id
-      LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-      WHERE p.user_id <> ? AND p.profile_completed_at IS NOT NULL AND p.is_discoverable = 1 AND u.status = 'active'
-        AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id) OR (b.blocker_id = p.user_id AND b.blocked_id = ?))
+      WHERE p.user_id <> ?
+        AND p.profile_completed_at IS NOT NULL
+        AND p.is_discoverable = 1
+        AND u.status = 'active'
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+             OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+        )
         AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.user_id)
         AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = p.user_id)
-      ORDER BY p.updated_at DESC LIMIT 80
+      ORDER BY p.profile_completed_at DESC
+      LIMIT 120
     `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
   ]);
 
-  const minAge = preferences?.min_age ?? 21;
-  const maxAge = preferences?.max_age ?? 45;
-  const maxDistanceKm = preferences?.max_distance_km ?? 50;
-  const showPrivatePhotoProfiles = preferences?.show_private_photo_profiles !== 0;
-  const hasPreciseLocation = viewer?.latitude != null && viewer?.longitude != null;
-  const myInterests = new Set(viewerInterests.results.map((item) => item.interest_id));
-
-  const ranked = candidates.results.map((candidate) => {
-    const age = getAge(candidate.date_of_birth);
-    const distance = hasPreciseLocation && candidate.latitude != null && candidate.longitude != null
+  const hasLocation = viewer?.latitude != null && viewer?.longitude != null;
+  const ranked = candidates.results.map((candidate) => ({
+    ...candidate,
+    distance: hasLocation && candidate.latitude != null && candidate.longitude != null
       ? distanceKm(viewer!.latitude!, viewer!.longitude!, candidate.latitude, candidate.longitude)
-      : null;
-    const sharedInterests = candidate.interest_ids ? candidate.interest_ids.split("||").filter((id) => myInterests.has(id)).length : 0;
-    return { ...candidate, age, distance, sharedInterests };
-  }).filter((candidate) => candidate.age >= minAge && candidate.age <= maxAge)
-    .filter((candidate) => showPrivatePhotoProfiles || !candidate.visibility || candidate.visibility === "public")
-    .filter((candidate) => candidate.distance == null || candidate.distance <= maxDistanceKm)
-    .sort((a, b) => {
-      const aSameCity = viewer?.city && a.city?.toLowerCase() === viewer.city.toLowerCase() ? 1 : 0;
-      const bSameCity = viewer?.city && b.city?.toLowerCase() === viewer.city.toLowerCase() ? 1 : 0;
-      if (aSameCity !== bSameCity) return bSameCity - aSameCity;
-      if (a.sharedInterests !== b.sharedInterests) return b.sharedInterests - a.sharedInterests;
-      if (a.distance != null && b.distance != null && a.distance !== b.distance) return a.distance - b.distance;
-      if (a.distance != null && b.distance == null) return -1;
-      if (a.distance == null && b.distance != null) return 1;
-      return b.updated_at - a.updated_at;
-    });
-
-  const visibleProfiles = ranked.slice(0, 2);
-  const photoRows = await Promise.all(visibleProfiles.map(async (profile) => {
-    const rows = await env.DB.prepare(`SELECT id, visibility FROM profile_photos WHERE user_id = ? ORDER BY is_primary DESC, position ASC, created_at ASC LIMIT 6`)
-      .bind(profile.user_id).all<Photo>();
-    return rows.results;
+      : null,
   }));
 
-  const cards = visibleProfiles.map((profile, index) => {
-    const locationText = [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ");
-    const distanceText = profile.show_distance && profile.distance != null
-      ? profile.distance < 1 ? "Less than 1 km away" : `${Math.round(profile.distance)} km away`
-      : null;
-    return {
-      profile: { ...profile, locationText, distanceText },
-      photos: photoRows[index] || [],
-    };
-  });
-
-  const current = cards[0] || null;
-  const next = cards[1] || null;
+  const categoryStats = new Map(categories.map((category) => {
+    const matches = ranked.filter((candidate) => matchesCategory(candidate, category.key, viewer?.city || null));
+    return [category.key, { count: matches.length, previewPhotoId: matches.find((candidate) => candidate.photo_id)?.photo_id || null }];
+  }));
 
   return (
-    <main className={`${styles.page} ${polish.pageClip}`}>
-      <header className={styles.header}>
-        <div><span className={styles.eyebrow}>A LITTLE CURIOSITY GOES A LONG WAY</span><h1>Find your <span>kind of spark.</span></h1><p className={styles.intro}>Someone new. Something possible. Take your time.</p></div>
-        <DiscoverPreferences minAge={minAge} maxAge={maxAge} maxDistanceKm={maxDistanceKm} showPrivatePhotoProfiles={showPrivatePhotoProfiles} hasPreciseLocation={hasPreciseLocation} />
+    <main className={styles.page}>
+      <header className={styles.hero}>
+        <div>
+          <span className={styles.kicker}>DISCOVER</span>
+          <h1>Find people by what <em>pulls you in.</em></h1>
+          <p>Browse by intent, interests and the kind of plans you actually want to make.</p>
+        </div>
+        <Link href="/app/swipe" className={styles.swipeLink}>Open Swipe <ArrowUpRight size={16} strokeWidth={1.8} /></Link>
       </header>
 
-      <div className={styles.contextBar}><span>Women · {minAge}–{maxAge} · {hasPreciseLocation ? `Within ${maxDistanceKm} km` : "City-based discovery"}</span><Link href="/app/profile#privacy">Your pace. Your boundaries. <ArrowUpRightIcon size={13} /></Link></div>
+      <section className={styles.grid} aria-label="Discover categories">
+        {categories.map((category, index) => {
+          const Icon = category.icon;
+          const stats = categoryStats.get(category.key)!;
+          return (
+            <Link
+              key={category.key}
+              href={`/app/swipe?discover=${encodeURIComponent(category.key)}`}
+              className={`${styles.card} ${styles[category.tone]} ${index < 2 ? styles.featured : ""}`}
+            >
+              {stats.previewPhotoId ? <img className={styles.cardPhoto} src={`/api/photos/${stats.previewPhotoId}`} alt="" /> : null}
+              <span className={styles.scrim} />
+              <span className={styles.icon}><Icon size={20} strokeWidth={1.8} /></span>
+              <span className={styles.cardCopy}>
+                <small>{category.eyebrow}</small>
+                <strong>{category.title}</strong>
+                <p>{category.description}</p>
+                <span className={styles.count}>{stats.count ? `${stats.count} ${stats.count === 1 ? "person" : "people"}` : "Explore"}</span>
+              </span>
+            </Link>
+          );
+        })}
+      </section>
 
-      {!current ? <section className={styles.emptyState}><div className={styles.emptyMark}>✳</div><h2>You&apos;re all caught up for now.</h2><p>There are no unseen profiles inside your current filters. Try widening them or check back later.</p></section> : (
-        <div className={`${styles.layout} ${polish.layout} ${polish.stackViewport}`}>
-          <div className={polish.stack}>
-            {next ? <div className={polish.backCard} aria-hidden="true"><ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewer?.photo_id || null} /></div> : null}
-            <div className={polish.frontCard}>
-              <SwipeableCard targetUserId={current.profile.user_id}>
-                <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewer?.photo_id || null} />
-              </SwipeableCard>
-            </div>
-          </div>
-        </div>
-      )}
+      <section className={styles.footerNote}>
+        <Sparkles size={18} strokeWidth={1.8} />
+        <div><strong>Discover will keep getting smarter.</strong><p>As TUNU adds more lifestyle and personality details, they will become new ways to browse here.</p></div>
+      </section>
     </main>
   );
 }

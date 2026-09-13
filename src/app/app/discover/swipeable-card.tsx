@@ -4,6 +4,7 @@ import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "
 import styles from "./swipeable-card.module.css";
 
 type SwipeAction = "interest" | "pass";
+type GestureIntent = "horizontal" | "vertical-up" | null;
 
 type Props = {
   targetUserId: string;
@@ -20,8 +21,10 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pointerId = useRef<number | null>(null);
   const start = useRef({ x: 0, y: 0 });
+  const startSide = useRef<1 | -1>(1);
+  const verticalDirection = useRef<1 | -1>(1);
   const last = useRef({ x: 0, time: 0 });
-  const horizontalIntent = useRef(false);
+  const gestureIntent = useRef<GestureIntent>(null);
   const velocityX = useRef(0);
   const xRef = useRef(0);
   const didDrag = useRef(false);
@@ -48,7 +51,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
       if (detail?.targetUserId !== targetUserId) return;
       pointerId.current = null;
-      horizontalIntent.current = false;
+      gestureIntent.current = null;
       didDrag.current = false;
       velocityX.current = 0;
       setExiting(false);
@@ -70,10 +73,13 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (exiting || isInteractive(event.target)) return;
 
+    const rect = rootRef.current?.getBoundingClientRect();
     pointerId.current = event.pointerId;
     start.current = { x: event.clientX, y: event.clientY };
-    last.current = { x: event.clientX, time: performance.now() };
-    horizontalIntent.current = false;
+    startSide.current = rect && event.clientX < rect.left + rect.width / 2 ? -1 : 1;
+    verticalDirection.current = startSide.current;
+    last.current = { x: 0, time: performance.now() };
+    gestureIntent.current = null;
     velocityX.current = 0;
     didDrag.current = false;
     setTransitionMs(0);
@@ -91,26 +97,40 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     const absX = Math.abs(dx);
     const absY = Math.abs(dy);
 
-    if (!horizontalIntent.current) {
+    if (!gestureIntent.current) {
       if (Math.max(absX, absY) < 5) return;
 
-      // Human swipes are rarely perfectly horizontal. Claim the gesture once
-      // horizontal travel is meaningful, while still ignoring mostly vertical motion.
-      if (absX < 7 || absX < absY * 0.62) return;
+      // Normal left/right swipes remain one-to-one with the finger.
+      if (absX >= 7 && absX >= absY * 0.62) {
+        gestureIntent.current = "horizontal";
+      } else if (dy <= -14 && absY >= 14) {
+        // People coming from vertical-feed apps often try swiping upward first.
+        // Turn that upward motion into a left/right card gesture. A visible
+        // horizontal lean wins; a nearly straight-up swipe uses the half of
+        // the card where the gesture began to choose Pass or Like.
+        gestureIntent.current = "vertical-up";
+        verticalDirection.current = absX >= 4 ? (dx >= 0 ? 1 : -1) : startSide.current;
+      } else {
+        return;
+      }
 
-      horizontalIntent.current = true;
       setDragging(true);
     }
 
     event.preventDefault();
     didDrag.current = true;
 
+    const width = rootRef.current?.getBoundingClientRect().width || 360;
+    const nextX = gestureIntent.current === "vertical-up"
+      ? verticalDirection.current * Math.min(width * 0.82, Math.max(absX * 1.35, Math.max(0, absY - 8) * 0.62))
+      : dx;
+
     const now = performance.now();
     const dt = Math.max(1, now - last.current.time);
-    const instantVelocity = (event.clientX - last.current.x) / dt;
+    const instantVelocity = (nextX - last.current.x) / dt;
     velocityX.current = velocityX.current * 0.64 + instantVelocity * 0.36;
-    last.current = { x: event.clientX, time: now };
-    moveTo(dx);
+    last.current = { x: nextX, time: now };
+    moveTo(nextX);
   }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
@@ -121,7 +141,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       rootRef.current?.releasePointerCapture(event.pointerId);
     } catch {}
 
-    if (!horizontalIntent.current || !didDrag.current) {
+    if (!gestureIntent.current || !didDrag.current) {
       setDragging(false);
       return;
     }
@@ -133,6 +153,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     const commit = Math.abs(currentX) >= threshold || (Math.abs(currentX) > 34 && Math.abs(projected) >= threshold);
 
     if (!commit) {
+      gestureIntent.current = null;
       settleBack();
       return;
     }
@@ -156,7 +177,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   function cancel(event: PointerEvent<HTMLDivElement>) {
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
-    horizontalIntent.current = false;
+    gestureIntent.current = null;
     velocityX.current = 0;
     if (didDrag.current) settleBack();
     else setDragging(false);
