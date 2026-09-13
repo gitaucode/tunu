@@ -10,13 +10,32 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) 
   });
 }
 
+function loadBrowserOrientedImage(url: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Could not read this image."));
+    image.src = url;
+  });
+}
+
 export async function prepareProfilePhoto(file: File) {
-  const bitmap = await createImageBitmap(file);
+  const objectUrl = URL.createObjectURL(file);
   try {
-    const longest = Math.max(bitmap.width, bitmap.height);
+    // Let the browser decode EXIF orientation before we measure or draw.
+    // This avoids portrait photos being re-encoded with swapped/stretched dimensions
+    // while still stripping metadata from the final JPEG.
+    const image = await loadBrowserOrientedImage(objectUrl);
+    const sourceWidth = image.naturalWidth;
+    const sourceHeight = image.naturalHeight;
+    if (!sourceWidth || !sourceHeight) throw new Error("Could not read this image.");
+
+    const longest = Math.max(sourceWidth, sourceHeight);
     const scale = longest > MAX_PROFILE_DIMENSION ? MAX_PROFILE_DIMENSION / longest : 1;
-    const width = Math.max(1, Math.round(bitmap.width * scale));
-    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const width = Math.max(1, Math.round(sourceWidth * scale));
+    const height = Math.max(1, Math.round(sourceHeight * scale));
+
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -27,7 +46,7 @@ export async function prepareProfilePhoto(file: File) {
     ctx.fillRect(0, 0, width, height);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(bitmap, 0, 0, width, height);
+    ctx.drawImage(image, 0, 0, width, height);
 
     const blob = await canvasToBlob(canvas, "image/jpeg", JPEG_QUALITY);
     const baseName = file.name.replace(/\.[^.]+$/, "") || "profile-photo";
@@ -36,6 +55,6 @@ export async function prepareProfilePhoto(file: File) {
       lastModified: Date.now(),
     });
   } finally {
-    bitmap.close();
+    URL.revokeObjectURL(objectUrl);
   }
 }
