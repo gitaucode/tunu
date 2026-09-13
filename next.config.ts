@@ -29,6 +29,18 @@ const securityHeaders = [
   { key: "Origin-Agent-Cluster", value: "?1" },
 ];
 
+const appOnlyPaths = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email/:path*",
+  "/onboarding/:path*",
+  "/app/:path*",
+  "/account-restricted/:path*",
+  "/api/auth/:path*",
+];
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -37,6 +49,28 @@ const nextConfig: NextConfig = {
         hostname: "images.pexels.com",
       },
     ],
+  },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.jointunu.com" }],
+        destination: "https://jointunu.com/:path*",
+        permanent: true,
+      },
+      {
+        source: "/",
+        has: [{ type: "host", value: "app.jointunu.com" }],
+        destination: "/app/swipe",
+        permanent: false,
+      },
+      ...appOnlyPaths.map((source) => ({
+        source,
+        has: [{ type: "host" as const, value: "jointunu.com" }],
+        destination: `https://app.jointunu.com${source}`,
+        permanent: false,
+      })),
+    ];
   },
   async headers() {
     return [
