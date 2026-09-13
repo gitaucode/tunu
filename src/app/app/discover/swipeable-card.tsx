@@ -100,9 +100,9 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     setSwipePreview(null);
     setTransitionMs(0);
 
-    try {
-      rootRef.current?.setPointerCapture(event.pointerId);
-    } catch {}
+    // Do not capture the pointer yet. A simple tap must remain targeted at the
+    // photo carousel so its left/right tap zones can change photos. Capture is
+    // only needed once we know the user is actually swiping the card.
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -125,6 +125,9 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
         return;
       }
 
+      try {
+        rootRef.current?.setPointerCapture(event.pointerId);
+      } catch {}
       setDragging(true);
     }
 
@@ -150,7 +153,9 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
 
     pointerId.current = null;
     try {
-      rootRef.current?.releasePointerCapture(event.pointerId);
+      if (rootRef.current?.hasPointerCapture(event.pointerId)) {
+        rootRef.current.releasePointerCapture(event.pointerId);
+      }
     } catch {}
 
     if (!gestureIntent.current || !didDrag.current) {

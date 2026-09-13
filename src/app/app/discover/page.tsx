@@ -139,7 +139,8 @@ export default async function DiscoverHubPage() {
 
   const categoryStats = new Map(categories.map((category) => {
     const matches = ranked.filter((candidate) => matchesCategory(candidate, category.key, viewer?.city || null));
-    return [category.key, { count: matches.length, previewPhotoId: matches.find((candidate) => candidate.photo_id)?.photo_id || null }];
+    const previewPhotoIds = [...new Set(matches.map((candidate) => candidate.photo_id).filter((id): id is string => Boolean(id)))].slice(0, 3);
+    return [category.key, { count: matches.length, previewPhotoIds }];
   }));
 
   return (
@@ -161,16 +162,21 @@ export default async function DiscoverHubPage() {
             <Link
               key={category.key}
               href={`/app/swipe?discover=${encodeURIComponent(category.key)}`}
-              className={`${styles.card} ${styles[category.tone]} ${index < 2 ? styles.featured : ""}`}
+              className={`${styles.card} ${styles[category.tone]} ${index === 0 ? styles.featured : ""}`}
             >
-              {stats.previewPhotoId ? <img className={styles.cardPhoto} src={`/api/photos/${stats.previewPhotoId}`} alt="" /> : null}
-              <span className={styles.scrim} />
-              <span className={styles.icon}><Icon size={20} strokeWidth={1.8} /></span>
+              <span className={styles.icon}><Icon size={24} strokeWidth={1.8} /></span>
               <span className={styles.cardCopy}>
                 <small>{category.eyebrow}</small>
                 <strong>{category.title}</strong>
                 <p>{category.description}</p>
-                <span className={styles.count}>{stats.count ? `${stats.count} ${stats.count === 1 ? "person" : "people"}` : "Explore"}</span>
+                <span className={styles.memberRow}>
+                  {stats.previewPhotoIds.length ? (
+                    <span className={styles.avatars} aria-hidden="true">
+                      {stats.previewPhotoIds.map((photoId) => <img key={photoId} src={`/api/photos/${photoId}`} alt="" />)}
+                    </span>
+                  ) : <span className={styles.avatarPlaceholder} aria-hidden="true"><Icon size={14} strokeWidth={1.8} /></span>}
+                  <span className={styles.count}>{stats.count ? `${stats.count} ${stats.count === 1 ? "person" : "people"}` : "Explore"}</span>
+                </span>
               </span>
             </Link>
           );
