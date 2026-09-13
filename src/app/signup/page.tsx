@@ -20,6 +20,11 @@ export default function SignUpPage() {
   const [eligible, setEligible] = useState(false);
   const passwordCheck = useMemo(() => checkPassword(password), [password]);
 
+  const showPasswordGuidance = password.length > 0;
+  const showVarietyCheck = passwordCheck.checks.length;
+  const showCommonCheck = showVarietyCheck && passwordCheck.checks.variety;
+  const showRepeatedCheck = showCommonCheck && passwordCheck.checks.common;
+
   async function handleSocial(provider: SocialProvider) {
     if (!eligible) {
       setError("Confirm that you meet TUNU’s eligibility requirements before creating an account.");
@@ -106,11 +111,13 @@ export default function SignUpPage() {
           <div className={styles.socialAuth}>
             <button type="button" className={styles.socialButton} onClick={() => void handleSocial("google")} disabled={busy}>
               <span className={styles.providerMark}>G</span>
-              {socialLoading === "google" ? "Connecting…" : "Continue with Google"}
+              <span className={styles.socialButtonLabel}>{socialLoading === "google" ? "Connecting…" : "Continue with Google"}</span>
+              <span className={styles.socialButtonMeta} aria-hidden="true" />
             </button>
-            <button type="button" className={styles.socialButton} onClick={() => void handleSocial("apple")} disabled={busy}>
+            <button type="button" className={`${styles.socialButton} ${styles.socialButtonUnavailable}`} disabled aria-disabled="true">
               <span className={styles.providerWordmark}>Apple</span>
-              {socialLoading === "apple" ? "Connecting…" : "Continue with Apple"}
+              <span className={styles.socialButtonLabel}>Continue with Apple</span>
+              <span className={styles.socialButtonMeta}>Soon</span>
             </button>
           </div>
 
@@ -138,15 +145,17 @@ export default function SignUpPage() {
                 buttonClassName={styles.visibilityButton}
               />
             </label>
-            <div className={styles.passwordHint} aria-live="polite">
-              <span>Use a strong password that you do not use elsewhere.</span>
-              <div className={styles.passwordChecks}>
-                <span className={passwordCheck.checks.length ? styles.passwordCheckDone : styles.passwordCheck}>{PASSWORD_MIN_LENGTH}+ characters</span>
-                <span className={passwordCheck.checks.variety ? styles.passwordCheckDone : styles.passwordCheck}>3 character types</span>
-                <span className={passwordCheck.checks.common ? styles.passwordCheckDone : styles.passwordCheck}>Not a common password</span>
-                <span className={passwordCheck.checks.repeated ? styles.passwordCheckDone : styles.passwordCheck}>No long repeats</span>
+            {showPasswordGuidance ? (
+              <div className={styles.passwordHint} aria-live="polite">
+                <span>Use a strong password that you do not use elsewhere.</span>
+                <div className={styles.passwordChecks}>
+                  <span className={passwordCheck.checks.length ? styles.passwordCheckDone : styles.passwordCheck}>{PASSWORD_MIN_LENGTH}+ characters</span>
+                  {showVarietyCheck ? <span className={passwordCheck.checks.variety ? styles.passwordCheckDone : styles.passwordCheck}>3 character types</span> : null}
+                  {showCommonCheck ? <span className={passwordCheck.checks.common ? styles.passwordCheckDone : styles.passwordCheck}>Not a common password</span> : null}
+                  {showRepeatedCheck ? <span className={passwordCheck.checks.repeated ? styles.passwordCheckDone : styles.passwordCheck}>No long repeats</span> : null}
+                </div>
               </div>
-            </div>
+            ) : null}
             {error ? <p className={styles.error}>{error}</p> : null}
             <button type="submit" disabled={busy}>{loading ? "Creating account…" : "Create account"}</button>
           </form>
