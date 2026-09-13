@@ -1,6 +1,6 @@
 "use client";
 
-import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./swipeable-card.module.css";
 
 type SwipeAction = "interest" | "pass";
@@ -203,15 +203,19 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const width = rootRef.current?.getBoundingClientRect().width || 360;
   const progress = Math.min(1, Math.abs(x) / Math.max(105, width * 0.29));
   const rotation = Math.max(-7, Math.min(7, (x / width) * 9));
+  const visualAction: SwipeAction | undefined = Math.abs(x) >= 1 ? (x > 0 ? "interest" : "pass") : undefined;
+  const swipeStyle = {
+    transform: `translate3d(${x}px,0,0) rotate(${rotation}deg)`,
+    transition: transitionMs ? `transform ${transitionMs}ms cubic-bezier(.18,.78,.24,1)` : "none",
+    "--tunu-swipe-progress": progress,
+  } as CSSProperties;
 
   return (
     <div
       ref={rootRef}
       className={`${styles.shell} ${dragging ? styles.dragging : ""} ${exiting ? styles.exiting : ""}`}
-      style={{
-        transform: `translate3d(${x}px,0,0) rotate(${rotation}deg)`,
-        transition: transitionMs ? `transform ${transitionMs}ms cubic-bezier(.18,.78,.24,1)` : "none",
-      }}
+      data-swipe-action={visualAction}
+      style={swipeStyle}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
