@@ -12,16 +12,16 @@
 <body>
 <header class="header shell">
   <a class="wordmark" href="#" aria-label="TUNU home">tunu<span aria-hidden="true">✳</span></a>
-  <nav aria-label="Main navigation">
+  <nav id="marketing-nav" aria-label="Main navigation">
     <a href="#why-tunu">Why TUNU</a>
     <a href="#how-it-works">How it works</a>
     <a href="#safety">Safety</a>
   </nav>
   <div class="header-actions">
-    <button class="login-link" data-dialog="login">Log in</button>
-    <button class="pill-button small" data-dialog="signup">Create your profile <span>↗</span></button>
+    <a class="login-link" href="https://app.jointunu.com/login">Log in</a>
+    <a class="pill-button small" href="https://app.jointunu.com/signup">Create your profile <span>↗</span></a>
   </div>
-  <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
+  <button class="menu-button" aria-label="Open navigation" aria-expanded="false" aria-controls="marketing-nav">☰</button>
 </header>
 
 <main>
@@ -31,7 +31,7 @@
       <h1>Meet women.<br><span>Feel the spark.</span></h1>
       <p class="hero-lede">TUNU is a dating space made for women who love women. Discover people you actually want to know, start conversations without the awkwardness, and let something real begin.</p>
       <div class="hero-actions">
-        <button class="pill-button" data-dialog="signup">Create your profile <span>↗</span></button>
+        <a class="pill-button" href="https://app.jointunu.com/signup">Create your profile <span>↗</span></a>
         <a href="#how-it-works" class="text-link">See how it works ↓</a>
       </div>
       <div class="hero-points" aria-label="TUNU benefits">
@@ -43,7 +43,7 @@
       <div class="hero-blob blob-one"></div>
       <div class="hero-blob blob-two"></div>
       <figure class="hero-main-photo">
-        <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two women sharing a warm moment together at an outdoor café" fetchpriority="high">
+        <img src="assets/tunu-hero-forehead-kiss-v3.webp" alt="Two Black women sharing a tender forehead kiss" fetchpriority="high">
         <figcaption>real connection, minus the performance</figcaption>
       </figure>
       <div class="match-card card-one">
@@ -73,7 +73,7 @@
         <img src="https://images.pexels.com/photos/7446578/pexels-photo-7446578.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two Black women laughing together">
       </figure>
       <figure class="easy-photo small-photo">
-        <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Two women sharing an affectionate moment with coffee">
+        <img src="assets/tunu-easy-coffee-date-v2.webp" alt="Two women smiling at each other over coffee">
       </figure>
       <span class="gallery-sticker">easy to start.<br>fun to keep going.</span>
     </div>
@@ -86,7 +86,7 @@
         <div><b>02</b><span><strong>Easy discovery</strong>Find women you genuinely want to know.</span></div>
         <div><b>03</b><span><strong>Conversations that start naturally</strong>Shared interests make the first hello easier.</span></div>
       </div>
-      <button class="pill-button light" data-dialog="signup">Start meeting women <span>↗</span></button>
+      <a class="pill-button light" href="https://app.jointunu.com/signup">Start meeting women <span>↗</span></a>
     </div>
   </section>
 
@@ -109,28 +109,19 @@
       <div class="step-grid">
         <article class="step-card peach">
           <span class="step-number">01</span>
-          <div class="profile-ui">
-            <span class="profile-dot">T</span>
-            <div><small>MY PERFECT SUNDAY</small><strong>Bookshop, strong coffee, no rush.</strong></div>
-            <div class="tags"><span>coffee first</span><span>reader</span><span>slow mornings</span></div>
-          </div>
+          <div class="step-visual"><img src="assets/step-profile.webp" alt="Illustrated TUNU profile card for an adult woman with interests and a dating prompt" loading="lazy"></div>
           <h3>Be unmistakably you.</h3>
           <p>Add the details that make it easier for the right woman to notice you.</p>
         </article>
         <article class="step-card lilac">
           <span class="step-number">02</span>
-          <div class="mini-match">
-            <div class="avatar a">you</div><span>♥</span><div class="avatar b">her</div>
-          </div>
+          <div class="step-visual"><img src="assets/step-match.webp" alt="Illustration of two adult women connecting over shared interests" loading="lazy"></div>
           <h3>Find your kind of person.</h3>
           <p>Explore profiles, notice the little things, and follow the feeling when someone stands out.</p>
         </article>
         <article class="step-card butter">
           <span class="step-number">03</span>
-          <div class="chat-ui">
-            <p>Coffee or a gallery date?</p>
-            <p>Can I vote for both? ☕</p>
-          </div>
+          <div class="step-visual"><img src="assets/step-chat.webp" alt="Illustration of two adult women starting a conversation on TUNU" loading="lazy"></div>
           <h3>Say hello.</h3>
           <p>No perfect opener required. A good conversation only needs somewhere to start.</p>
         </article>
@@ -143,7 +134,7 @@
       <p class="section-kicker">MORE WAYS TO SEE YOURSELF HERE</p>
       <h2>Different women.<br>Different stories.<br><span>Same possibility.</span></h2>
       <p>Dating does not have one look. TUNU is for adult women across backgrounds, styles and stages of life who want a space where lesbian connection is the point, not an afterthought.</p>
-      <button class="pill-button" data-dialog="signup">Join TUNU <span>↗</span></button>
+      <a class="pill-button" href="https://app.jointunu.com/signup">Join TUNU <span>↗</span></a>
     </div>
     <div class="community-collage">
       <figure class="community-photo photo-a"><img src="https://images.pexels.com/photos/5838312/pexels-photo-5838312.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="A diverse couple sharing a tender moment"></figure>
@@ -158,7 +149,7 @@
         <p class="section-kicker">YOUR HEART. YOUR TERMS.</p>
         <h2>Fun should still feel <span>safe.</span></h2>
         <p>Good dating starts with confidence. TUNU is being designed with privacy, profile controls and clear ways to deal with unwanted behaviour from the beginning.</p>
-        <span class="dev-note">TUNU is in development. The safeguards below are planned for launch.</span>
+        <span class="dev-note">TUNU is in development. Photo privacy, blocking and reporting are available; profile verification is planned.</span>
       </div>
       <div class="safety-list">
         <details open>
@@ -171,7 +162,7 @@
         </details>
         <details>
           <summary><span>03</span> Boundaries that are easy to enforce <b>+</b></summary>
-          <p>Blocking and reporting will be built into profiles and conversations so support is never far away.</p>
+          <p>Blocking and reporting are built into profiles and conversations so support is never far away.</p>
         </details>
       </div>
     </div>
@@ -183,7 +174,7 @@
         <p class="section-kicker">YOUR NEXT HELLO COULD BE A GOOD ONE</p>
         <h2>Meet someone<br><span>worth deleting the app for.</span></h2>
         <p>Easy to join. Fun to use. Built for lesbian connection.</p>
-        <button class="pill-button dark" data-dialog="signup">Create your profile <span>↗</span></button>
+        <a class="pill-button dark" href="https://app.jointunu.com/signup">Create your profile <span>↗</span></a>
       </div>
       <figure>
         <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two women enjoying a date together">

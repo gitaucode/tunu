@@ -3,20 +3,39 @@
 Marketing: https://jointunu.com
 App: https://app.jointunu.com
 
-## Working now
-- Both custom domains are attached to the current Worker.
-- `app.jointunu.com` resolves correctly and sends unauthenticated app traffic to `/login`.
-- Better Auth uses the app domain.
-- Google OAuth works on the app domain.
-- Marketing Log in / Create profile CTAs point directly to `app.jointunu.com`.
-- App auth pages send logo / Back to home navigation to `jointunu.com`.
-- The marketing-only Worker config has no D1, R2, or app-secret bindings.
-- The app Worker config retains D1/R2 and pins the canonical marketing/app/auth URLs.
+## Chosen production architecture
 
-## Final physical split
-The repository is prepared for two deployments:
+Keep the existing `violet-dating` Cloudflare Worker as the application Worker. It already has the production Better Auth, Google OAuth, D1, R2, Resend and notification configuration.
 
-- `npm run deploy:marketing` -> Worker `tunu-marketing` -> `jointunu.com`
-- `npm run deploy:app` -> Worker `tunu-app` -> `app.jointunu.com`
+- `app.jointunu.com` -> existing `violet-dating` Worker
+- `jointunu.com` -> static Cloudflare Pages site from `dist/`
 
-Before moving the live app domain from the temporary `violet-dating` Worker to `tunu-app`, copy the app runtime secrets/variables to the new Worker, including Better Auth, Google, Resend/email, and VAPID values used in production. Verify login, Google OAuth, email verification/reset, D1, R2 photo access, and notifications on `tunu-app` before removing the domains from `violet-dating`.
+This avoids recreating or copying the application's production secrets and bindings into a new Worker.
+
+## Static marketing site
+
+The `dist/` directory is the standalone marketing site. Its login and signup CTAs point to `https://app.jointunu.com`.
+
+For Cloudflare Pages:
+
+- Repository: `gitaucode/tunu`
+- Production branch: `main`
+- Build command: leave blank
+- Build output directory: `dist`
+
+Attach `jointunu.com` to the Pages project only after its preview deployment is verified.
+
+## App Worker
+
+The active `wrangler.jsonc` intentionally keeps the existing internal Worker name `violet-dating` and now declares only `app.jointunu.com` as its custom domain. D1 `violet-db` and R2 `violet-profile-photos` remain unchanged.
+
+Do not migrate the app to the experimental `tunu-app` Worker. It can be deleted after the static marketing site is live and the existing app Worker has been verified on `app.jointunu.com`.
+
+## Cutover order
+
+1. Deploy `dist/` as a Cloudflare Pages preview.
+2. Verify the marketing homepage and every app CTA.
+3. Remove `jointunu.com` from the existing `violet-dating` Worker in Cloudflare.
+4. Add `jointunu.com` as the custom domain for the Pages project.
+5. Verify `jointunu.com` and `app.jointunu.com` independently.
+6. Leave the existing application secrets, D1, R2 and OAuth configuration untouched.

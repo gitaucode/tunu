@@ -9,16 +9,29 @@
       <feBlend in="SourceGraphic" in2="fade" mode="multiply"/>
     </filter>
   </defs>
+
   <g filter="url(#grain)">
     <path d="M61 178c23-47 55-79 96-99 22-10 41-12 58-8-22 15-40 36-51 62-15 35-16 74-4 116-48 3-82-7-99-30-9-12-9-26 0-41Z" fill="#f07b67"/>
     <path d="M300 181c-23-47-55-79-96-99-22-10-41-12-58-8 22 15 40 36 51 62 15 35 16 74 4 116 48 3 82-7 99-30 9-12 9-26 0-41Z" fill="#d5c0f0"/>
-    <circle cx="119" cy="111" r="38" fill="#2e2030"/><circle cx="241" cy="111" r="38" fill="#2e2030"/>
-    <path d="M103 108c9-9 23-9 32 0" fill="none" stroke="#fff8ef" stroke-width="5" stroke-linecap="round"/><path d="M225 108c9-9 23-9 32 0" fill="none" stroke="#fff8ef" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="107" cy="101" r="4" fill="#fff8ef"/><circle cx="131" cy="101" r="4" fill="#fff8ef"/><circle cx="229" cy="101" r="4" fill="#fff8ef"/><circle cx="253" cy="101" r="4" fill="#fff8ef"/>
+
+    <circle cx="119" cy="111" r="38" fill="#2e2030"/>
+    <circle cx="241" cy="111" r="38" fill="#2e2030"/>
+    <path d="M103 108c9-9 23-9 32 0" fill="none" stroke="#fff8ef" stroke-width="5" stroke-linecap="round"/>
+    <path d="M225 108c9-9 23-9 32 0" fill="none" stroke="#fff8ef" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="107" cy="101" r="4" fill="#fff8ef"/>
+    <circle cx="131" cy="101" r="4" fill="#fff8ef"/>
+    <circle cx="229" cy="101" r="4" fill="#fff8ef"/>
+    <circle cx="253" cy="101" r="4" fill="#fff8ef"/>
+
     <path d="M180 129c-16-21-49-4-36 20 9 16 36 32 36 32s27-16 36-32c13-24-20-41-36-20Z" fill="#f4de7a" stroke="#2e2030" stroke-width="5" stroke-linejoin="round"/>
+
     <path d="M82 53h58c14 0 25 11 25 25v9c0 14-11 25-25 25h-22l-18 17 3-17H82c-14 0-25-11-25-25v-9c0-14 11-25 25-25Z" fill="#fff8ef" stroke="#2e2030" stroke-width="5"/>
-    <circle cx="92" cy="83" r="5" fill="#8f63d9"/><circle cx="111" cy="83" r="5" fill="#8f63d9"/><circle cx="130" cy="83" r="5" fill="#8f63d9"/>
+    <circle cx="92" cy="83" r="5" fill="#8f63d9"/>
+    <circle cx="111" cy="83" r="5" fill="#8f63d9"/>
+    <circle cx="130" cy="83" r="5" fill="#8f63d9"/>
+
     <path d="M222 39c0-13 10-23 23-23 8 0 15 4 19 10 4-6 11-10 19-10 13 0 23 10 23 23 0 23-42 44-42 44s-42-21-42-44Z" fill="#f07b67"/>
-    <path d="M50 149l18 5-13 14 4 19-18-7-14 13 1-20-17-9 19-5 4-19 12 15Z" fill="#8f63d9"/><path d="M305 123l12 3-9 10 3 13-12-5-10 9 1-13-12-6 13-3 3-13 8 10Z" fill="#f4de7a"/>
+    <path d="M50 149l18 5-13 14 4 19-18-7-14 13 1-20-17-9 19-5 4-19 12 15Z" fill="#8f63d9"/>
+    <path d="M305 123l12 3-9 10 3 13-12-5-10 9 1-13-12-6 13-3 3-13 8 10Z" fill="#f4de7a"/>
   </g>
 </svg>
