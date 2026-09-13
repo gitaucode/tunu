@@ -17,6 +17,11 @@ type SwipeRequest = {
   duration: number;
 };
 
+type SwipePreview = {
+  targetUserId: string;
+  action: SwipeAction | null;
+};
+
 export default function SwipeableCard({ targetUserId, children }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pointerId = useRef<number | null>(null);
@@ -27,6 +32,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const gestureIntent = useRef<GestureIntent>(null);
   const velocityX = useRef(0);
   const xRef = useRef(0);
+  const previewAction = useRef<SwipeAction | null>(null);
   const didDrag = useRef(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -40,7 +46,15 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     setX(nextX);
   }
 
+  function setSwipePreview(action: SwipeAction | null) {
+    if (previewAction.current === action) return;
+    previewAction.current = action;
+    const detail: SwipePreview = { targetUserId, action };
+    window.dispatchEvent(new CustomEvent<SwipePreview>("tunu:swipe-preview", { detail }));
+  }
+
   function settleBack() {
+    setSwipePreview(null);
     setDragging(false);
     setTransitionMs(280);
     moveTo(0);
@@ -54,6 +68,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       gestureIntent.current = null;
       didDrag.current = false;
       velocityX.current = 0;
+      setSwipePreview(null);
       setExiting(false);
       setDragging(false);
       setTransitionMs(260);
@@ -82,6 +97,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     gestureIntent.current = null;
     velocityX.current = 0;
     didDrag.current = false;
+    setSwipePreview(null);
     setTransitionMs(0);
 
     try {
@@ -100,14 +116,9 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     if (!gestureIntent.current) {
       if (Math.max(absX, absY) < 5) return;
 
-      // Normal left/right swipes remain one-to-one with the finger.
       if (absX >= 7 && absX >= absY * 0.62) {
         gestureIntent.current = "horizontal";
       } else if (dy <= -14 && absY >= 14) {
-        // People coming from vertical-feed apps often try swiping upward first.
-        // Turn that upward motion into a left/right card gesture. A visible
-        // horizontal lean wins; a nearly straight-up swipe uses the half of
-        // the card where the gesture began to choose Pass or Like.
         gestureIntent.current = "vertical-up";
         verticalDirection.current = absX >= 4 ? (dx >= 0 ? 1 : -1) : startSide.current;
       } else {
@@ -131,6 +142,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     velocityX.current = velocityX.current * 0.64 + instantVelocity * 0.36;
     last.current = { x: nextX, time: now };
     moveTo(nextX);
+    setSwipePreview(nextX >= 0 ? "interest" : "pass");
   }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
@@ -142,6 +154,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     } catch {}
 
     if (!gestureIntent.current || !didDrag.current) {
+      setSwipePreview(null);
       setDragging(false);
       return;
     }
@@ -165,6 +178,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     const speed = Math.max(0.85, Math.abs(velocityX.current));
     const duration = Math.round(Math.max(240, Math.min(500, remaining / speed)));
 
+    setSwipePreview(action);
     setDragging(false);
     setExiting(true);
     setTransitionMs(duration);
@@ -180,7 +194,10 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     gestureIntent.current = null;
     velocityX.current = 0;
     if (didDrag.current) settleBack();
-    else setDragging(false);
+    else {
+      setSwipePreview(null);
+      setDragging(false);
+    }
   }
 
   const width = rootRef.current?.getBoundingClientRect().width || 360;
