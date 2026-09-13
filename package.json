@@ -11,9 +11,10 @@
     "deploy:app": "opennextjs-cloudflare build && wrangler deploy --config wrangler.app.jsonc",
     "deploy:marketing": "opennextjs-cloudflare build && wrangler deploy --config wrangler.marketing.jsonc",
     "cf-typegen": "wrangler types",
+    "clean:next": "node -e \"require('fs').rmSync('.next',{recursive:true,force:true})\"",
     "db:migrate:local": "wrangler d1 migrations apply violet-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply violet-db --remote",
-    "prebuild": "npm run cf-typegen"
+    "prebuild": "npm run clean:next && npm run cf-typegen"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "latest",
