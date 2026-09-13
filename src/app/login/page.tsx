@@ -6,6 +6,7 @@ import { FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "@/components/password-input";
 import { ArrowLeftIcon } from "@/components/directional-icons";
+import { GoogleIcon } from "@/components/social-auth-icons";
 import styles from "../auth.module.css";
 
 type SocialProvider = "google" | "apple";
@@ -79,7 +80,7 @@ export default function LoginPage() {
 
           <div className={styles.socialAuth}>
             <button type="button" className={styles.socialButton} onClick={() => void handleSocial("google")} disabled={busy}>
-              <span className={styles.providerMark}>G</span>
+              <span className={styles.providerMark}><GoogleIcon size={18} /></span>
               <span className={styles.socialButtonLabel}>{socialLoading === "google" ? "Connecting…" : "Continue with Google"}</span>
               <span className={styles.socialButtonMeta} aria-hidden="true" />
             </button>

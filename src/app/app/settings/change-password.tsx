@@ -81,12 +81,14 @@ export default function ChangePassword() {
           buttonClassName={authStyles.visibilityButton}
         />
       </label>
-      <div className={styles.passwordChecks} aria-live="polite">
-        <span className={passwordCheck.checks.length ? styles.checkDone : undefined}>{PASSWORD_MIN_LENGTH}+ characters</span>
-        <span className={passwordCheck.checks.variety ? styles.checkDone : undefined}>3 character types</span>
-        <span className={passwordCheck.checks.common ? styles.checkDone : undefined}>Not common</span>
-        <span className={passwordCheck.checks.repeated ? styles.checkDone : undefined}>No long repeats</span>
-      </div>
+      {newPassword ? (
+        <div className={styles.passwordChecks} aria-live="polite">
+          <span className={passwordCheck.checks.length ? styles.checkDone : undefined}>{PASSWORD_MIN_LENGTH}+ characters</span>
+          <span className={passwordCheck.checks.uppercase ? styles.checkDone : undefined}>Uppercase letter</span>
+          <span className={passwordCheck.checks.lowercase ? styles.checkDone : undefined}>Lowercase letter</span>
+          <span className={passwordCheck.checks.number ? styles.checkDone : undefined}>Number</span>
+        </div>
+      ) : null}
       <label>
         <span>Confirm new password</span>
         <PasswordInput

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "@/components/password-input";
 import { ArrowLeftIcon } from "@/components/directional-icons";
+import { GoogleIcon } from "@/components/social-auth-icons";
 import { checkPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import styles from "../auth.module.css";
 
@@ -13,6 +14,7 @@ type SocialProvider = "google" | "apple";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const eligibilityRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
@@ -20,14 +22,25 @@ export default function SignUpPage() {
   const [eligible, setEligible] = useState(false);
   const passwordCheck = useMemo(() => checkPassword(password), [password]);
 
-  const showPasswordGuidance = password.length > 0;
-  const showVarietyCheck = passwordCheck.checks.length;
-  const showCommonCheck = showVarietyCheck && passwordCheck.checks.variety;
-  const showRepeatedCheck = showCommonCheck && passwordCheck.checks.common;
+  const passwordIssues = useMemo(() => {
+    if (!password) return [];
+    const issues: string[] = [];
+    if (!passwordCheck.checks.length) issues.push(`Use at least ${PASSWORD_MIN_LENGTH} characters`);
+    if (!passwordCheck.checks.uppercase) issues.push("Add one uppercase letter");
+    if (!passwordCheck.checks.lowercase) issues.push("Add one lowercase letter");
+    if (!passwordCheck.checks.number) issues.push("Add one number");
+    if (passwordCheck.checks.length && passwordCheck.checks.variety && !passwordCheck.checks.common) issues.push("Choose a less common password");
+    if (!passwordCheck.checks.repeated) issues.push("Avoid repeating the same character many times");
+    return issues;
+  }, [password, passwordCheck]);
 
   async function handleSocial(provider: SocialProvider) {
     if (!eligible) {
-      setError("Confirm that you meet TUNU’s eligibility requirements before creating an account.");
+      setError(`Confirm your eligibility below before continuing with ${provider === "google" ? "Google" : "Apple"}.`);
+      requestAnimationFrame(() => {
+        eligibilityRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        eligibilityRef.current?.focus();
+      });
       return;
     }
     if (loading || socialLoading) return;
@@ -55,6 +68,7 @@ export default function SignUpPage() {
 
     if (!eligible) {
       setError("TUNU is currently for women aged 18 and over who date women.");
+      eligibilityRef.current?.focus();
       return;
     }
     if (!passwordCheck.valid) {
@@ -103,14 +117,9 @@ export default function SignUpPage() {
           <h1>Make room for someone new.</h1>
           <p className={styles.intro}>Start with your account. We&apos;ll build your dating profile together next.</p>
 
-          <label className={`${styles.check} ${styles.eligibilityCheck}`}>
-            <input type="checkbox" checked={eligible} onChange={(event) => setEligible(event.target.checked)} />
-            <span>I confirm that I am a woman, I am at least 18 years old, and I am joining TUNU to date women.</span>
-          </label>
-
           <div className={styles.socialAuth}>
             <button type="button" className={styles.socialButton} onClick={() => void handleSocial("google")} disabled={busy}>
-              <span className={styles.providerMark}>G</span>
+              <span className={styles.providerMark}><GoogleIcon size={18} /></span>
               <span className={styles.socialButtonLabel}>{socialLoading === "google" ? "Connecting…" : "Continue with Google"}</span>
               <span className={styles.socialButtonMeta} aria-hidden="true" />
             </button>
@@ -145,17 +154,26 @@ export default function SignUpPage() {
                 buttonClassName={styles.visibilityButton}
               />
             </label>
-            {showPasswordGuidance ? (
-              <div className={styles.passwordHint} aria-live="polite">
-                <span>Use a strong password that you do not use elsewhere.</span>
-                <div className={styles.passwordChecks}>
-                  <span className={passwordCheck.checks.length ? styles.passwordCheckDone : styles.passwordCheck}>{PASSWORD_MIN_LENGTH}+ characters</span>
-                  {showVarietyCheck ? <span className={passwordCheck.checks.variety ? styles.passwordCheckDone : styles.passwordCheck}>3 character types</span> : null}
-                  {showCommonCheck ? <span className={passwordCheck.checks.common ? styles.passwordCheckDone : styles.passwordCheck}>Not a common password</span> : null}
-                  {showRepeatedCheck ? <span className={passwordCheck.checks.repeated ? styles.passwordCheckDone : styles.passwordCheck}>No long repeats</span> : null}
-                </div>
+            {password ? (
+              <div className={`${styles.passwordHint} ${passwordCheck.valid ? styles.passwordHintValid : ""}`} aria-live="polite">
+                {passwordCheck.valid ? (
+                  <span className={styles.passwordGood}>Password looks good.</span>
+                ) : (
+                  <>
+                    <span>Fix these before continuing:</span>
+                    <div className={styles.passwordIssues}>
+                      {passwordIssues.map((issue) => <span key={issue} className={styles.passwordIssue}>{issue}</span>)}
+                    </div>
+                  </>
+                )}
               </div>
             ) : null}
+
+            <label className={`${styles.check} ${styles.eligibilityCheck}`}>
+              <input ref={eligibilityRef} type="checkbox" checked={eligible} onChange={(event) => setEligible(event.target.checked)} />
+              <span>I confirm that I am a woman, I am at least 18 years old, and I am joining TUNU to date women.</span>
+            </label>
+
             {error ? <p className={styles.error}>{error}</p> : null}
             <button type="submit" disabled={busy}>{loading ? "Creating account…" : "Create account"}</button>
           </form>
