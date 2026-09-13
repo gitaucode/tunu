@@ -57,7 +57,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
             <h2>{profile.display_name}, {profile.age}</h2>
             <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{profile.locationText}{profile.distanceText ? ` · ${profile.distanceText}` : ""}</span></p>
           </div>
-          {showActions ? <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} /> : null}
+          {showActions ? <div className={polish.safety}><SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} /></div> : null}
         </div>
         {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
         {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
