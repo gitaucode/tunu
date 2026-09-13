@@ -107,6 +107,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     setLoading(action);
     setError("");
     setNotice("");
+    const startedAt = performance.now();
     const response = await fetch("/api/discovery/action", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -121,6 +122,10 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
       return;
     }
 
+    const remainingDelay = refreshDelay > 0
+      ? Math.max(0, refreshDelay - (performance.now() - startedAt))
+      : 0;
+
     if (data.matched) {
       clearRewind();
       const showMatch = () => {
@@ -128,7 +133,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
         setMatched(true);
         setIntroOpen(false);
       };
-      if (refreshDelay > 0) window.setTimeout(showMatch, refreshDelay);
+      if (remainingDelay > 0) window.setTimeout(showMatch, remainingDelay);
       else showMatch();
       return;
     }
@@ -136,7 +141,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     if (action === "interest" || action === "pass") rememberSwipe(action);
     else clearRewind();
 
-    if (refreshDelay > 0) window.setTimeout(() => router.refresh(), refreshDelay);
+    if (remainingDelay > 0) window.setTimeout(() => router.refresh(), remainingDelay);
     else router.refresh();
   }, [clearRewind, loading, rememberSwipe, router, targetUserId]);
 
