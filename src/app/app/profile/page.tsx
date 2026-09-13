@@ -143,7 +143,7 @@ export default async function ProfilePage() {
     <main className={styles.page}>
       <section className={styles.profileHero}>
         <div className={styles.heroPhoto}>
-          {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" /> : <span>{profile.display_name.charAt(0)}</span>}
+          {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" style={{ objectFit: "cover", objectPosition: "center center" }} /> : <span>{profile.display_name.charAt(0)}</span>}
           <a href="#photos" className={styles.cameraBadge} aria-label="Manage profile photos"><Camera size={15} strokeWidth={1.8} /></a>
         </div>
         <div className={styles.heroCopy}>
@@ -162,10 +162,10 @@ export default async function ProfilePage() {
 
       <div className={styles.workspace}>
         <div className={styles.sections}>
-          <section id="photos" className={`${styles.sectionCard} ${styles.photosCard}`}>
-            <div className={styles.sectionHeading}>
+          <section id="photos" className={`${styles.sectionCard} ${styles.photosCard}`} style={{ position: "relative" }}>
+            <div className={styles.sectionHeading} style={{ justifyContent: "flex-start", alignItems: "flex-end", gap: 8, paddingRight: 76 }}>
               <div><span className={styles.sectionKicker}>PHOTOS</span><h2>Your photos</h2></div>
-              <span className={styles.count}>{photos.results.length}/6</span>
+              <span className={styles.count} style={{ marginBottom: 1 }}>{photos.results.length}/6</span>
             </div>
             <PhotoManager photos={photos.results} />
           </section>
@@ -231,7 +231,7 @@ export default async function ProfilePage() {
           <div className={styles.previewLabel}><span>YOUR FIRST IMPRESSION</span><p>Before matching</p></div>
           <article className={styles.previewCard}>
             <div className={`${styles.previewPhoto} ${isPrivatePreview ? styles.previewPhotoPrivate : ""}`}>
-              {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" /> : null}
+              {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" style={{ objectFit: "cover", objectPosition: "center center" }} /> : null}
               {isPrivatePreview ? (
                 <div className={styles.privateOverlay}>
                   <div className={styles.lockMark}><LockKeyhole size={22} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /></div>
