@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { ArrowLeftIcon } from "@/components/directional-icons";
+import { MARKETING_URL } from "@/lib/public-urls";
 import styles from "../auth.module.css";
 
 export default function ForgotPasswordPage() {
@@ -40,7 +41,7 @@ export default function ForgotPasswordPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/" className={styles.logo}>tunu<span>✳</span></Link>
+          <a href={MARKETING_URL} className={styles.logo}>tunu<span>✳</span></a>
           <Link href="/login" className={styles.back}><ArrowLeftIcon size={13} /> Back to login</Link>
         </header>
 
