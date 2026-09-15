@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 import { prepareProfilePhoto } from "@/lib/client-image";
 import styles from "../onboarding.module.css";
 
@@ -45,6 +46,18 @@ export default function PhotoForm() {
     if (preparing || loading) return;
     setTargetSlot(index);
     inputRef.current?.click();
+  }
+
+  function removePhoto(index: number) {
+    if (preparing || loading) return;
+    setPhotos((current) => {
+      const selected = current[index];
+      if (!selected) return current;
+      URL.revokeObjectURL(selected.url);
+      return current.filter((_, itemIndex) => itemIndex !== index);
+    });
+    setTargetSlot(null);
+    setError("");
   }
 
   async function onChoose(event: ChangeEvent<HTMLInputElement>) {
@@ -134,10 +147,24 @@ export default function PhotoForm() {
 
       <div className={styles.photoGrid}>
         {[0,1,2,3,4,5].map((index) => (
-          <button key={index} type="button" className={styles.photoSlot} onClick={() => pickSlot(index)} disabled={preparing} aria-label={photos[index] ? `Replace photo ${index + 1}` : `Add photo ${index + 1}`}>
-            {photos[index] ? <img src={photos[index].url} alt="" /> : null}
-            <span className={styles.photoPlus}>{photos[index] ? "↻" : "+"}</span>
-          </button>
+          <div className={styles.photoSlotWrap} key={index}>
+            <button type="button" className={styles.photoSlot} onClick={() => pickSlot(index)} disabled={preparing || loading} aria-label={photos[index] ? `Replace photo ${index + 1}` : `Add photo ${index + 1}`}>
+              {photos[index] ? <img src={photos[index].url} alt="" /> : null}
+              <span className={styles.photoPlus}>{photos[index] ? "↻" : "+"}</span>
+            </button>
+            {photos[index] ? (
+              <button
+                type="button"
+                className={styles.photoRemove}
+                onClick={() => removePhoto(index)}
+                disabled={preparing || loading}
+                aria-label={`Remove photo ${index + 1}`}
+                title="Remove photo"
+              >
+                <X size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         ))}
       </div>
 
