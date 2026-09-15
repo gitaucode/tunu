@@ -1,0 +1,31 @@
+[
+  {
+    "slug": "amina",
+    "seedGroup": "beta-2026-09",
+    "userId": "seed:beta:amina",
+    "email": "amina.beta@seed.jointunu.invalid",
+    "displayName": "Amina",
+    "dateOfBirth": "2000-02-18",
+    "city": "Nairobi",
+    "countryCode": "KE",
+    "bio": "Good food, great conversations and a life I love. I enjoy exploring new places, meeting interesting people and making the most of little moments.",
+    "datingIntention": "long_term",
+    "interests": ["food", "travel", "music", "photography", "fitness"],
+    "prompts": [
+      {
+        "key": "ideal_first_date",
+        "answer": "Good food, a great spot and hours of conversation."
+      },
+      {
+        "key": "perfect_sunday",
+        "answer": "Coffee, a little adventure, good company and a beautiful sunset."
+      }
+    ],
+    "photos": [
+      "01-main.jpg",
+      "02-lifestyle.jpg",
+      "03-fullbody.jpg",
+      "04-candid.jpg"
+    ]
+  }
+]
