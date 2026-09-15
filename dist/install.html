@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff8ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TUNU">
+  <title>Install TUNU</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/pwa/tunu-180.png">
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#fff8ef;color:#2e2030}body{min-height:100dvh;display:grid;place-items:center;padding:22px}.page{width:min(100%,520px)}.back{display:inline-flex;align-items:center;gap:7px;margin-bottom:22px;color:#5d4d5e;text-decoration:none;font-size:13px;font-weight:700}.card{background:#fffdf9;border:1px solid rgba(46,32,48,.1);border-radius:30px;padding:26px;box-shadow:0 24px 70px rgba(46,32,48,.12)}.app{display:flex;align-items:center;gap:14px}.app img{width:66px;height:66px;border-radius:19px}.app strong{display:block;font-size:18px}.app span{display:block;margin-top:4px;color:#746775;font-size:12px}.eyebrow{margin:26px 0 8px;color:#8b5eaa;font-size:10px;font-weight:900;letter-spacing:.12em}.card h1{margin:0;font-size:clamp(36px,10vw,54px);line-height:.96;letter-spacing:-2.5px}.intro{margin:16px 0 0;color:#6f626d;font-size:15px;line-height:1.65}.primary{width:100%;min-height:58px;margin-top:24px;border:0;border-radius:999px;background:#2e2030;color:#fff;font:inherit;font-size:15px;font-weight:850;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer}.primary:disabled{opacity:.55}.guide{display:grid;gap:10px;margin-top:18px}.step{display:grid;grid-template-columns:32px 1fr;gap:11px;align-items:start;padding:13px 14px;border-radius:17px;background:#f6eff9}.step b{width:32px;height:32px;border-radius:10px;background:#fff;display:grid;place-items:center;color:#7650a8;font-size:12px}.step strong{display:block;font-size:12px;margin:1px 0 3px}.step p{margin:0;color:#6f626d;font-size:11px;line-height:1.5}.note{margin:16px 4px 0;text-align:center;color:#8b7f8c;font-size:10px;line-height:1.5}.success{padding:14px;border-radius:17px;background:#edf7ef;color:#315a3a;font-size:12px;line-height:1.55;margin-top:18px}.hidden{display:none!important}@media(max-width:520px){body{align-items:start;padding:18px}.card{padding:22px;border-radius:26px}.card h1{font-size:42px}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="/">← Back to TUNU</a>
+    <section class="card">
+      <div class="app"><img src="/pwa/tunu-192.png" alt=""><div><strong>TUNU</strong><span>Lesbian dating, made to feel easy.</span></div></div>
+      <p class="eyebrow">INSTALL THE APP</p>
+      <h1>Put TUNU on your Home Screen.</h1>
+      <p class="intro">Install TUNU for the full-screen app experience. Your browser controls the final installation step.</p>
+      <button id="install-now" class="primary" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        <span>Install TUNU</span>
+      </button>
+      <div id="success" class="success hidden">TUNU was installed. Open it from your Home Screen.</div>
+      <div id="guide" class="guide"></div>
+      <p class="note">If your browser does not offer installation yet, use the steps shown below. TUNU cannot bypass your browser’s install controls.</p>
+    </section>
+  </main>
+<script>
+(() => {
+  const button = document.querySelector('#install-now');
+  const label = button.querySelector('span');
+  const guide = document.querySelector('#guide');
+  const success = document.querySelector('#success');
+  let deferredPrompt = null;
+
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = () => /iPad|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = () => /Android/i.test(navigator.userAgent);
+
+  function renderGuide() {
+    if (standalone()) {
+      label.textContent = 'TUNU is installed';
+      button.disabled = true;
+      guide.innerHTML = '<div class="step"><b>✓</b><div><strong>Already installed</strong><p>Open TUNU from your Home Screen.</p></div></div>';
+      return;
+    }
+    if (deferredPrompt) {
+      label.textContent = 'Install TUNU';
+      button.disabled = false;
+      guide.innerHTML = '<div class="step"><b>1</b><div><strong>Tap Install TUNU</strong><p>Your browser is ready to show the native installation prompt.</p></div></div><div class="step"><b>2</b><div><strong>Confirm Install</strong><p>TUNU will then appear on your Home Screen.</p></div></div>';
+      return;
+    }
+    if (ios()) {
+      label.textContent = 'Show install steps';
+      button.disabled = false;
+      guide.innerHTML = '<div class="step"><b>1</b><div><strong>Open this page in Safari</strong><p>Installation works through Safari on iPhone and iPad.</p></div></div><div class="step"><b>2</b><div><strong>Tap Share</strong><p>Use the Share button in Safari.</p></div></div><div class="step"><b>3</b><div><strong>Add to Home Screen</strong><p>Choose Add to Home Screen, then tap Add.</p></div></div>';
+      return;
+    }
+    if (android()) {
+      label.textContent = 'Show install steps';
+      button.disabled = false;
+      guide.innerHTML = '<div class="step"><b>1</b><div><strong>Use Chrome</strong><p>If you are inside another app’s browser, open this page in Chrome first.</p></div></div><div class="step"><b>2</b><div><strong>Open the ⋮ menu</strong><p>Tap the three-dot Chrome menu.</p></div></div><div class="step"><b>3</b><div><strong>Install app</strong><p>Choose Install app or Add to Home screen, then confirm.</p></div></div>';
+      return;
+    }
+    label.textContent = 'Show install steps';
+    button.disabled = false;
+    guide.innerHTML = '<div class="step"><b>1</b><div><strong>Open your browser menu</strong><p>Look for Install TUNU, Install app, or Add to Home Screen.</p></div></div>';
+  }
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredPrompt = event;
+    renderGuide();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    success.classList.remove('hidden');
+    renderGuide();
+  });
+
+  button.addEventListener('click', async () => {
+    if (!deferredPrompt) {
+      renderGuide();
+      guide.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+    const prompt = deferredPrompt;
+    deferredPrompt = null;
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice.outcome !== 'accepted') renderGuide();
+  });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+  renderGuide();
+})();
+</script>
+</body>
+</html>
