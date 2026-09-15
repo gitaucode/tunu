@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { BadgeCheck, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import styles from "./messages.module.css";
+import systemStyles from "./system-inbox.module.css";
 
 type Conversation = {
   id: string;
@@ -12,6 +13,7 @@ type Conversation = {
   last_message: string | null;
   last_message_at: number | null;
   unread_count: number;
+  system?: boolean;
 };
 
 export default function ConversationList({ conversations, activeId }: { conversations: Conversation[]; activeId?: string }) {
@@ -48,15 +50,22 @@ export default function ConversationList({ conversations, activeId }: { conversa
             aria-current={conversation.id === activeId ? "page" : undefined}
             key={conversation.id}
             href={`/app/messages?conversation=${conversation.id}`}
-            className={conversation.id === activeId ? styles.conversationActive : styles.conversation}
+            className={`${conversation.id === activeId ? styles.conversationActive : styles.conversation} ${conversation.system ? systemStyles.systemConversation : ""}`}
           >
-            <div className={styles.avatar}>
-              {conversation.photo_id ? <img src={`/api/photos/${conversation.photo_id}`} alt="" /> : conversation.display_name.charAt(0)}
+            <div className={`${styles.avatar} ${conversation.system ? systemStyles.systemAvatar : ""}`}>
+              {conversation.system
+                ? <img src="/pwa/tunu-192.png" alt="" />
+                : conversation.photo_id
+                  ? <img src={`/api/photos/${conversation.photo_id}`} alt="" />
+                  : conversation.display_name.charAt(0)}
             </div>
             <div className={styles.conversationCopy}>
               <div className={styles.conversationTop}>
-                <strong>{conversation.display_name}</strong>
-                <span>{conversation.last_message_at ? new Date(conversation.last_message_at * 1000).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}</span>
+                <strong className={conversation.system ? systemStyles.officialName : undefined}>
+                  {conversation.display_name}
+                  {conversation.system ? <span className={systemStyles.officialBadge} aria-label="Official TUNU account" title="Official TUNU account"><BadgeCheck size={14} strokeWidth={2.2} /></span> : null}
+                </strong>
+                <span>{conversation.system ? "Official" : conversation.last_message_at ? new Date(conversation.last_message_at * 1000).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}</span>
               </div>
               <div className={styles.previewLine}>
                 <span>{conversation.last_message || "You matched. Say hello."}</span>
