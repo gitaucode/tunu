@@ -46,7 +46,10 @@ const year = document.querySelector('#year');
 if (year) year.textContent = String(new Date().getFullYear());
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+  navigator.serviceWorker
+    .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+    .then(registration => registration.update())
+    .catch(() => undefined);
 }
 
 const INSTALLED_KEY = 'tunu:pwa-installed';
