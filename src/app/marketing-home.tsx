@@ -2,7 +2,6 @@
 import { useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpRightIcon } from "@/components/directional-icons";
-import { APP_URL } from "@/lib/public-urls";
 import "./marketing.css";
 const content: Record<string, [string, string]> = {
   privacy: ['Your privacy matters.', 'TUNU stores account and profile information, photos and messages to provide the dating service. You can control profile visibility and photo access. Fonts load from Google Fonts and homepage photos load from Pexels. A full privacy policy is still being prepared for launch.'],
@@ -16,8 +15,7 @@ const [menuOpen,setMenuOpen]=useState(false);
 const [info,setInfo]=useState<[string,string]>(["", ""]);
 const dialog=useRef<HTMLDialogElement>(null);
 function openInfo(key:string){setInfo(content[key]);dialog.current?.showModal();}
-const loginHref = `${APP_URL}/login`;
-const signupHref = `${APP_URL}/signup`;
+function requestInstall(){window.dispatchEvent(new Event("tunu:request-install"));}
 return <div className="marketing">
 <header className="header shell">
   <a className="wordmark" href="#" aria-label="TUNU home">tunu<span aria-hidden="true">✳</span></a>
@@ -27,8 +25,7 @@ return <div className="marketing">
     <a href="#safety">Safety</a>
   </nav>
   <div className="header-actions">
-    <a className="login-link" href={loginHref}>Log in</a>
-    <a className="pill-button small" href={signupHref}>Create your profile <ArrowUpRightIcon size={14} /></a>
+    <button type="button" className="pill-button small" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={14} /></button>
   </div>
   <button className="menu-button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="marketing-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={21} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /> : <Menu size={21} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />}</button>
 </header>
@@ -40,7 +37,7 @@ return <div className="marketing">
       <h1>Meet women.<br /><span>Feel the spark.</span></h1>
       <p className="hero-lede">TUNU is a dating space made for women who love women. Discover people you actually want to know, start conversations without the awkwardness, and let something real begin.</p>
       <div className="hero-actions">
-        <a className="pill-button" href={signupHref}>Create your profile <ArrowUpRightIcon size={15} /></a>
+        <button type="button" className="pill-button" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={15} /></button>
         <a href="#how-it-works" className="text-link">See how it works <ArrowDownIcon size={13} /></a>
       </div>
       <div className="hero-points" aria-label="TUNU benefits">
@@ -95,7 +92,7 @@ return <div className="marketing">
         <div><b>02</b><span><strong>Easy discovery</strong>Find women you genuinely want to know.</span></div>
         <div><b>03</b><span><strong>Conversations that start naturally</strong>Shared interests make the first hello easier.</span></div>
       </div>
-      <a className="pill-button light" href={signupHref}>Start meeting women <ArrowUpRightIcon size={15} /></a>
+      <button type="button" className="pill-button light" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={15} /></button>
     </div>
   </section>
 
@@ -143,7 +140,7 @@ return <div className="marketing">
       <p className="section-kicker">MORE WAYS TO SEE YOURSELF HERE</p>
       <h2>Different women.<br />Different stories.<br /><span>Same possibility.</span></h2>
       <p>Dating does not have one look. TUNU is for adult women across backgrounds, styles and stages of life who want a space where lesbian connection is the point, not an afterthought.</p>
-      <a className="pill-button" href={signupHref}>Join TUNU <ArrowUpRightIcon size={15} /></a>
+      <button type="button" className="pill-button" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={15} /></button>
     </div>
     <div className="community-collage">
       <figure className="community-photo photo-a"><img src="https://images.pexels.com/photos/5838312/pexels-photo-5838312.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="A diverse couple sharing a tender moment" /></figure>
@@ -183,7 +180,7 @@ return <div className="marketing">
         <p className="section-kicker">YOUR NEXT HELLO COULD BE A GOOD ONE</p>
         <h2>Meet someone<br /><span>worth deleting the app for.</span></h2>
         <p>Easy to join. Fun to use. Built for lesbian connection.</p>
-        <a className="pill-button dark" href={signupHref}>Create your profile <ArrowUpRightIcon size={15} /></a>
+        <button type="button" className="pill-button dark" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={15} /></button>
       </div>
       <figure>
         <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two women enjoying a date together" />
