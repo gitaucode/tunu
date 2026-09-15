@@ -49,10 +49,24 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
 }
 
-// Keep the homepage install CTA deterministic. Installation itself is handled
-// on a dedicated page, where browser-native install and manual fallbacks can be
-// explained without depending on a transient homepage modal.
+const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(navigator.userAgent);
+const appleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.8 13.2c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.8 1.3 10.3.9 1.3 2 2.8 3.4 2.7 1.4-.1 1.9-.9 3.6-.9s2.2.9 3.6.9c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.5-3 1.5-3.1-.1 0-4.1-1.6-4.1-6.2z"/><path fill="currentColor" d="M14.4 6c.8-1 1.3-2.4 1.2-3.8-1.2.1-2.7.8-3.5 1.8-.7.8-1.3 2.2-1.2 3.5 1.4.1 2.7-.6 3.5-1.5z"/></svg>';
+const androidIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 8.3h10c1.1 0 2 .9 2 2v7.2c0 .8-.7 1.5-1.5 1.5h-11C5.7 19 5 18.3 5 17.5v-7.2c0-1.1.9-2 2-2z"/><path d="M8.2 7.5 6.9 5.6M15.8 7.5l1.3-1.9M7.5 8.3a4.7 4.7 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="11" r=".8" fill="#fff"/><circle cx="15" cy="11" r=".8" fill="#fff"/></svg>';
+
+const iconStyle = document.createElement('style');
+iconStyle.textContent = '.platform-install-icons{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.platform-install-icons svg{width:16px;height:16px;display:block;flex:none}';
+document.head.append(iconStyle);
+
+const platformMarkup = isIOS ? appleIcon : isAndroid ? androidIcon : `${androidIcon}${appleIcon}`;
 document.querySelectorAll('[data-install-tunu]').forEach(button => {
+  const currentIcon = button.querySelector('.button-icon');
+  if (currentIcon) {
+    const wrapper = document.createElement('span');
+    wrapper.className = 'platform-install-icons';
+    wrapper.innerHTML = platformMarkup;
+    currentIcon.replaceWith(wrapper);
+  }
   button.addEventListener('click', () => {
     window.location.assign('/install.html');
   });
