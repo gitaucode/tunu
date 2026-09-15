@@ -47,11 +47,28 @@ export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode
   if (!protectedPath || allowed === true) return children;
 
   return (
-    <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#fff8f3", color: "#2e2030", padding: 24 }}>
-      <div style={{ textAlign: "center", fontFamily: "inherit" }}>
-        <strong style={{ display: "block", fontSize: 28, marginBottom: 8 }}>tunu✳</strong>
-        <span style={{ fontSize: 14 }}>Opening the TUNU install page…</span>
-      </div>
+    <main
+      aria-label="TUNU"
+      style={{
+        minHeight: "100dvh",
+        display: "grid",
+        placeItems: "center",
+        background: "#fff8f3",
+        color: "#2e2030",
+        padding: 24,
+      }}
+    >
+      <strong
+        style={{
+          display: "block",
+          fontSize: 34,
+          lineHeight: 1,
+          letterSpacing: -1.5,
+          fontFamily: "inherit",
+        }}
+      >
+        tunu✳
+      </strong>
     </main>
   );
 }

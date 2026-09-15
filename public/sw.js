@@ -1,4 +1,4 @@
-const CACHE_NAME = "tunu-shell-v2";
+const CACHE_NAME = "tunu-shell-v3";
 const STATIC_ASSETS = [
   "/offline.html",
   "/pwa/tunu-180.png",
@@ -28,6 +28,10 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+async function recoveryPage() {
+  return caches.match("/offline.html");
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -39,10 +43,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       try {
         const preloaded = await event.preloadResponse;
-        if (preloaded) return preloaded;
-        return await fetch(request);
+        const response = preloaded || await fetch(request);
+        if (response.status >= 500) {
+          return (await recoveryPage()) || response;
+        }
+        return response;
       } catch {
-        return caches.match("/offline.html");
+        return (await recoveryPage()) || Response.error();
       }
     })());
     return;
