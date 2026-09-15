@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { Inbox, MessageCircle } from "lucide-react";
+import { BadgeCheck, Inbox, MessageCircle } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { ArrowLeftIcon } from "@/components/directional-icons";
@@ -10,8 +10,11 @@ import ConversationList from "./conversation-list";
 import MessageReadState from "./message-read-state";
 import MessageComposer from "./message-composer";
 import styles from "./messages.module.css";
+import systemStyles from "./system-inbox.module.css";
 
 type SearchParams = Promise<{ conversation?: string }>;
+
+const TUNU_TEAM_CONVERSATION_ID = "tunu-team";
 
 type ConversationRow = {
   id: string;
@@ -61,14 +64,18 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
   `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<ConversationRow>();
 
   const requested = (await searchParams).conversation;
-  const active = requested && rows.results.some((item) => item.id === requested)
-    ? requested
-    : undefined;
+  const active = requested === TUNU_TEAM_CONVERSATION_ID
+    ? TUNU_TEAM_CONVERSATION_ID
+    : requested && rows.results.some((item) => item.id === requested)
+      ? requested
+      : rows.results.length === 0
+        ? TUNU_TEAM_CONVERSATION_ID
+        : undefined;
 
   let activePerson: { user_id: string; display_name: string; photo_id: string | null } | null = null;
   let messages: Array<{ id: string; sender_id: string; body: string; created_at: number }> = [];
 
-  if (active) {
+  if (active && active !== TUNU_TEAM_CONVERSATION_ID) {
     const convo = rows.results.find((item) => item.id === active);
     activePerson = convo ? { user_id: convo.other_user_id, display_name: convo.display_name, photo_id: convo.photo_id } : null;
 
@@ -82,74 +89,100 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
     messages = messageRows.results.reverse();
   }
 
-  const conversations = rows.results.map((item) => ({
-    ...item,
-    unread_count: Number(item.unread_count || 0),
-  }));
+  const conversations = [
+    {
+      id: TUNU_TEAM_CONVERSATION_ID,
+      display_name: "TUNU Team",
+      photo_id: null,
+      last_message: "Welcome to TUNU. Start here.",
+      last_message_at: null,
+      unread_count: 0,
+      system: true,
+    },
+    ...rows.results.map((item) => ({
+      ...item,
+      unread_count: Number(item.unread_count || 0),
+      system: false,
+    })),
+  ];
 
   return (
     <main className={styles.page}>
       <header className={styles.pageHeader}>
         <h1>Messages</h1>
-        {conversations.length ? <span className={styles.count}>{conversations.length}</span> : null}
+        <span className={styles.count}>{conversations.length}</span>
       </header>
 
-      {conversations.length ? (
-        <section className={`${styles.messagingShell} ${active ? styles.hasActive : ""}`}>
-          <ConversationList conversations={conversations} activeId={active} />
+      <section className={`${styles.messagingShell} ${active ? styles.hasActive : ""}`}>
+        <ConversationList conversations={conversations} activeId={active} />
 
-          <div className={styles.thread}>
-            {active && activePerson ? (
-              <>
-                <MessageReadState conversationId={active} lastMessageId={messages.at(-1)?.id} />
-                <header className={styles.threadHeader}>
-                  <Link href="/app/messages" className={styles.backToList} aria-label="Back to conversations"><ArrowLeftIcon size={17} /></Link>
-                  <div className={styles.avatarSmall}>
-                    {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
-                  </div>
-                  <div><strong>{activePerson.display_name}</strong><span>Matched on TUNU</span></div>
-                  <SafetyMenu
-                    targetUserId={activePerson.user_id}
-                    displayName={activePerson.display_name}
-                    conversationId={active}
-                    allowUnmatch
-                    returnTo="/app/messages"
-                  />
-                </header>
-
-                <div className={styles.messages}>
-                  {messages.length ? messages.map((message) => (
-                    <div key={message.id} className={message.sender_id === session.user.id ? styles.messageMine : styles.messageTheirs}>
-                      <p>{message.body}</p>
-                      <span>{new Date(message.created_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                    </div>
-                  )) : (
-                    <div className={styles.threadEmpty}>
-                      <span><MessageCircle size={30} strokeWidth={1.7} aria-hidden="true" /></span>
-                      <h2>You matched.</h2>
-                      <p>Start with something you noticed on her profile.</p>
-                    </div>
-                  )}
+        <div className={styles.thread}>
+          {active === TUNU_TEAM_CONVERSATION_ID ? (
+            <>
+              <header className={styles.threadHeader}>
+                <Link href="/app/messages" className={styles.backToList} aria-label="Back to conversations"><ArrowLeftIcon size={17} /></Link>
+                <div className={`${styles.avatarSmall} ${systemStyles.systemAvatar}`}>
+                  <img src="/pwa/tunu-192.png" alt="" />
                 </div>
+                <div className={systemStyles.threadIdentity}>
+                  <strong className={systemStyles.officialName}>TUNU Team <span className={systemStyles.officialBadge} aria-label="Official TUNU account" title="Official TUNU account"><BadgeCheck size={15} strokeWidth={2.2} /></span></strong>
+                  <span>Official TUNU account</span>
+                </div>
+              </header>
 
-                <MessageComposer conversationId={active} />
-              </>
-            ) : <div className={styles.threadWelcome}><span aria-hidden="true"><Inbox size={30} strokeWidth={1.7} /></span><h2>A little hello.<br />A lot of possibility.</h2><p>Choose a conversation to pick up where you left off.</p></div>}
-          </div>
-        </section>
-      ) : (
-        <section className={styles.emptyState}>
-          <div className={styles.emptyIcon}><Inbox size={31} strokeWidth={1.7} aria-hidden="true" /></div>
-          <div>
-            <h2>When you match, this is where the good part starts.</h2>
-            <p>Your conversations will stay here so you can pick up where you left off.</p>
-            <div className={styles.emptyActions}>
-              <Link href="/app/discover" className={styles.primaryAction}>Discover women</Link>
-              <Link href="/app/matches" className={styles.secondaryAction}>View matches</Link>
-            </div>
-          </div>
-        </section>
-      )}
+              <div className={`${styles.messages} ${systemStyles.systemMessages}`}>
+                <article className={systemStyles.systemMessageCard}>
+                  <div className={systemStyles.systemMessageLabel}><BadgeCheck size={15} strokeWidth={2.2} aria-hidden="true" /> Official TUNU message</div>
+                  <h2>Welcome to TUNU.</h2>
+                  <p>This is your official TUNU inbox. We’ll use this thread to share useful tips, safety reminders and important updates as you use the app.</p>
+                  <div className={systemStyles.systemActions}>
+                    <Link href="/app/profile" className={systemStyles.systemAction}><strong>Build your profile</strong><span>Make sure your profile feels like you.</span></Link>
+                    <Link href="/app/swipe" className={systemStyles.systemAction}><strong>Start discovering</strong><span>See who’s waiting to meet someone like you.</span></Link>
+                    <Link href="/app/settings" className={systemStyles.systemAction}><strong>Your settings</strong><span>Manage your account and preferences.</span></Link>
+                  </div>
+                </article>
+              </div>
+
+              <div className={systemStyles.systemReplyNotice}>Official TUNU updates · Replies aren’t available in this thread.</div>
+            </>
+          ) : active && activePerson ? (
+            <>
+              <MessageReadState conversationId={active} lastMessageId={messages.at(-1)?.id} />
+              <header className={styles.threadHeader}>
+                <Link href="/app/messages" className={styles.backToList} aria-label="Back to conversations"><ArrowLeftIcon size={17} /></Link>
+                <div className={styles.avatarSmall}>
+                  {activePerson.photo_id ? <img src={`/api/photos/${activePerson.photo_id}`} alt="" /> : activePerson.display_name.charAt(0)}
+                </div>
+                <div><strong>{activePerson.display_name}</strong><span>Matched on TUNU</span></div>
+                <SafetyMenu
+                  targetUserId={activePerson.user_id}
+                  displayName={activePerson.display_name}
+                  conversationId={active}
+                  allowUnmatch
+                  returnTo="/app/messages"
+                />
+              </header>
+
+              <div className={styles.messages}>
+                {messages.length ? messages.map((message) => (
+                  <div key={message.id} className={message.sender_id === session.user.id ? styles.messageMine : styles.messageTheirs}>
+                    <p>{message.body}</p>
+                    <span>{new Date(message.created_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                  </div>
+                )) : (
+                  <div className={styles.threadEmpty}>
+                    <span><MessageCircle size={30} strokeWidth={1.7} aria-hidden="true" /></span>
+                    <h2>You matched.</h2>
+                    <p>Start with something you noticed on her profile.</p>
+                  </div>
+                )}
+              </div>
+
+              <MessageComposer conversationId={active} />
+            </>
+          ) : <div className={styles.threadWelcome}><span aria-hidden="true"><Inbox size={30} strokeWidth={1.7} /></span><h2>A little hello.<br />A lot of possibility.</h2><p>Choose a conversation to pick up where you left off.</p></div>}
+        </div>
+      </section>
     </main>
   );
 }
