@@ -1,12 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import styles from "./settings.module.css";
 
 export default function SignOutButton() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,8 +24,7 @@ export default function SignOutButton() {
     } finally {
       setLoading(false);
     }
-    router.push("/");
-    router.refresh();
+    window.location.replace("/login");
   }
 
   return (
