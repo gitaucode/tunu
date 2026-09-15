@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 
 type Props = {
   name: string;
@@ -15,6 +15,8 @@ type Props = {
   buttonClassName?: string;
   wrapperClassName?: string;
   placeholder?: string;
+  leadingIcon?: ReactNode;
+  leadingIconClassName?: string;
 };
 
 export default function PasswordInput({
@@ -29,11 +31,14 @@ export default function PasswordInput({
   buttonClassName,
   wrapperClassName,
   placeholder,
+  leadingIcon,
+  leadingIconClassName,
 }: Props) {
   const [visible, setVisible] = useState(false);
 
   return (
     <span className={wrapperClassName}>
+      {leadingIcon ? <span className={leadingIconClassName}>{leadingIcon}</span> : null}
       <input
         name={name}
         type={visible ? "text" : "password"}

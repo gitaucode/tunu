@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
+import { Mail } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { ArrowLeftIcon } from "@/components/directional-icons";
-import { MARKETING_URL } from "@/lib/public-urls";
 import styles from "../auth.module.css";
 
 export default function ForgotPasswordPage() {
@@ -48,8 +47,8 @@ export default function ForgotPasswordPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <a href={MARKETING_URL} className={styles.logo}>tunu<span>✳</span></a>
-          <Link href="/login" className={styles.back}><ArrowLeftIcon size={13} /> Back to login</Link>
+          <Link href="/login" className={styles.logo}>tunu<span>✳</span></Link>
+          <Link href="/login" className={styles.back}>Back to login</Link>
         </header>
 
         <section className={styles.card}>
@@ -70,7 +69,10 @@ export default function ForgotPasswordPage() {
             <form onSubmit={handleSubmit} className={styles.form}>
               <label>
                 Email
-                <input name="email" type="email" autoComplete="email" required />
+                <span className={styles.fieldControl}>
+                  <span className={styles.fieldIcon}><Mail aria-hidden="true" /></span>
+                  <input className={styles.inputWithIcon} name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+                </span>
               </label>
               {error ? <p className={styles.error}>{error}</p> : null}
               <button type="submit" disabled={loading}>{loading ? "Sending…" : "Send reset link"}</button>
