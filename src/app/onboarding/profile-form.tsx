@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./onboarding.module.css";
 
@@ -22,6 +22,26 @@ const INTENTIONS = [
 
 const TOTAL_STEPS = 8;
 
+export type ProfileFormInitialData = {
+  displayName: string;
+  dateOfBirth: string;
+  city: string;
+  countryCode: string;
+  coords: { latitude: number; longitude: number } | null;
+  bio: string;
+  datingIntention: string;
+  minAge: number;
+  maxAge: number;
+  maxDistanceKm: number;
+  interests: string[];
+  promptAnswer: string;
+};
+
+type ProfileDraft = ProfileFormInitialData & {
+  step: number;
+  birthdayInput: string;
+};
+
 function maskBirthday(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 8);
   if (digits.length <= 2) return digits;
@@ -41,6 +61,11 @@ function birthdayToIso(value: string) {
   return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
 }
 
+function isoToBirthday(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${match[2]} / ${match[3]} / ${match[1]}` : "";
+}
+
 function getInterestLabel(id: string) {
   for (const group of INTEREST_GROUPS) {
     for (const item of group[1]) {
@@ -50,28 +75,89 @@ function getInterestLabel(id: string) {
   return id;
 }
 
-export default function ProfileForm({ initialName }: { initialName: string }) {
+export default function ProfileForm({
+  userId,
+  initialName,
+  initialData,
+}: {
+  userId: string;
+  initialName: string;
+  initialData?: ProfileFormInitialData;
+}) {
   const router = useRouter();
+  const draftKey = `tunu:onboarding-draft:${userId}`;
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
-  const [displayName, setDisplayName] = useState(initialName);
-  const [birthdayInput, setBirthdayInput] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [city, setCity] = useState("");
-  const [countryCode, setCountryCode] = useState("KE");
-  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const [displayName, setDisplayName] = useState(initialData?.displayName || initialName);
+  const [birthdayInput, setBirthdayInput] = useState(isoToBirthday(initialData?.dateOfBirth || ""));
+  const [dateOfBirth, setDateOfBirth] = useState(initialData?.dateOfBirth || "");
+  const [city, setCity] = useState(initialData?.city || "");
+  const [countryCode, setCountryCode] = useState(initialData?.countryCode || "KE");
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(initialData?.coords || null);
   const [locating, setLocating] = useState(false);
-  const [maxDistanceKm, setMaxDistanceKm] = useState(50);
-  const [minAge, setMinAge] = useState(24);
-  const [maxAge, setMaxAge] = useState(45);
-  const [datingIntention, setDatingIntention] = useState("long_term");
-  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
-  const [bio, setBio] = useState("");
-  const [promptAnswer, setPromptAnswer] = useState("");
+  const [maxDistanceKm, setMaxDistanceKm] = useState(initialData?.maxDistanceKm ?? 50);
+  const [minAge, setMinAge] = useState(initialData?.minAge ?? 24);
+  const [maxAge, setMaxAge] = useState(initialData?.maxAge ?? 45);
+  const [datingIntention, setDatingIntention] = useState(initialData?.datingIntention || "long_term");
+  const [selectedInterests, setSelectedInterests] = useState<string[]>(initialData?.interests || []);
+  const [bio, setBio] = useState(initialData?.bio || "");
+  const [promptAnswer, setPromptAnswer] = useState(initialData?.promptAnswer || "");
 
   const progress = useMemo(() => Math.round(((step + 1) / TOTAL_STEPS) * 100), [step]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(draftKey);
+      if (!raw) return;
+      const draft = JSON.parse(raw) as Partial<ProfileDraft>;
+      if (typeof draft.displayName === "string") setDisplayName(draft.displayName);
+      if (typeof draft.birthdayInput === "string") setBirthdayInput(draft.birthdayInput);
+      if (typeof draft.dateOfBirth === "string") setDateOfBirth(draft.dateOfBirth);
+      if (typeof draft.city === "string") setCity(draft.city);
+      if (typeof draft.countryCode === "string") setCountryCode(draft.countryCode);
+      if (draft.coords === null || (Number.isFinite(draft.coords?.latitude) && Number.isFinite(draft.coords?.longitude))) {
+        setCoords(draft.coords as ProfileDraft["coords"]);
+      }
+      if (Number.isFinite(draft.maxDistanceKm)) setMaxDistanceKm(Number(draft.maxDistanceKm));
+      if (Number.isFinite(draft.minAge)) setMinAge(Number(draft.minAge));
+      if (Number.isFinite(draft.maxAge)) setMaxAge(Number(draft.maxAge));
+      if (typeof draft.datingIntention === "string") setDatingIntention(draft.datingIntention);
+      if (Array.isArray(draft.interests)) setSelectedInterests(draft.interests.filter((item): item is string => typeof item === "string"));
+      if (typeof draft.bio === "string") setBio(draft.bio);
+      if (typeof draft.promptAnswer === "string") setPromptAnswer(draft.promptAnswer);
+      if (Number.isInteger(draft.step)) setStep(Math.min(TOTAL_STEPS - 1, Math.max(0, Number(draft.step))));
+    } catch {
+      window.localStorage.removeItem(draftKey);
+    } finally {
+      setDraftReady(true);
+    }
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    const draft: ProfileDraft = {
+      step,
+      displayName,
+      birthdayInput,
+      dateOfBirth,
+      city,
+      countryCode,
+      coords,
+      maxDistanceKm,
+      minAge,
+      maxAge,
+      datingIntention,
+      interests: selectedInterests,
+      bio,
+      promptAnswer,
+    };
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch {}
+  }, [bio, birthdayInput, city, coords, countryCode, dateOfBirth, datingIntention, displayName, draftKey, draftReady, maxAge, maxDistanceKm, minAge, promptAnswer, selectedInterests, step]);
 
   function toggleInterest(id: string) {
     setSelectedInterests((current) => current.includes(id)
@@ -157,25 +243,37 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
     }
 
     setLoading(true);
-    const response = await fetch("/api/onboarding/profile", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        displayName: displayName.trim(), dateOfBirth, city: city.trim(), countryCode,
-        latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null,
-        bio: bio.trim(), datingIntention, minAge, maxAge, maxDistanceKm,
-        interests: selectedInterests,
-        promptKey: promptAnswer.trim() ? "ideal_first_date" : null,
-        promptAnswer: promptAnswer.trim() || null,
-      }),
-    });
-    const data = await response.json().catch(() => ({})) as { error?: string };
-    setLoading(false);
-    if (!response.ok) {
-      setError(data.error || "We could not save your profile.");
-      return;
+    try {
+      const response = await fetch("/api/onboarding/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: displayName.trim(), dateOfBirth, city: city.trim(), countryCode,
+          latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null,
+          bio: bio.trim(), datingIntention, minAge, maxAge, maxDistanceKm,
+          interests: selectedInterests,
+          promptKey: promptAnswer.trim() ? "ideal_first_date" : null,
+          promptAnswer: promptAnswer.trim() || null,
+        }),
+      });
+      const data = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) {
+        if (response.status === 409) {
+          try { window.localStorage.removeItem(draftKey); } catch {}
+          router.push("/app/swipe");
+          router.refresh();
+          return;
+        }
+        setError(data.error || "We could not save your profile.");
+        return;
+      }
+      try { window.localStorage.removeItem(draftKey); } catch {}
+      router.push("/onboarding/photos");
+    } catch {
+      setError("We couldn’t confirm your profile was saved. Check your connection and try again.");
+    } finally {
+      setLoading(false);
     }
-    router.push("/onboarding/photos");
   }
 
   return (

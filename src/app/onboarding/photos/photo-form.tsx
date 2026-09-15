@@ -99,21 +99,31 @@ export default function PhotoForm() {
       }
     }
 
-    const response = await fetch("/api/onboarding/photo", { method: "POST", body: form });
-    const data = await response.json().catch(() => ({})) as { error?: string };
-    setLoading(false);
-    if (!response.ok) {
-      setError(data.error || "We could not upload your photos.");
-      return;
+    try {
+      const response = await fetch("/api/onboarding/photo", { method: "POST", body: form });
+      const data = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) {
+        if (response.status === 409) {
+          router.push("/app/swipe");
+          router.refresh();
+          return;
+        }
+        setError(data.error || "We could not upload your photos.");
+        return;
+      }
+      router.push("/app/swipe");
+      router.refresh();
+    } catch {
+      setError("We couldn’t confirm your photos were saved. Check your connection, then reopen TUNU or try again.");
+    } finally {
+      setLoading(false);
     }
-    router.push("/app/swipe");
-    router.refresh();
   }
 
   return (
     <>
       <header className={styles.photoHeader}>
-        <button type="button" className={styles.iconBack} onClick={() => router.push("/onboarding")} aria-label="Go back">←</button>
+        <button type="button" className={styles.iconBack} onClick={() => router.push("/onboarding?edit=1")} aria-label="Edit profile details">←</button>
         <div className={styles.progressTrack}><span style={{ width: "92%" }} /></div>
         <div />
         <h1>Add your recent pics</h1>
