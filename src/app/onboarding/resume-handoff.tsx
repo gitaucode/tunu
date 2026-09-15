@@ -141,18 +141,13 @@ export default function ResumeHandoff({
               const complete = index < completedCount;
               const current = index === completedCount;
               return (
-                <button
-                  key={label}
-                  type="button"
-                  className={`${styles.sectionRow} ${current ? styles.sectionCurrent : ""}`}
-                  onClick={continueSetup}
-                >
+                <div key={label} className={`${styles.sectionRow} ${current ? styles.sectionCurrent : ""}`}>
                   <span className={`${styles.sectionState} ${complete ? styles.sectionDone : ""}`}>
                     {complete ? <Check size={18} strokeWidth={2.5} aria-hidden="true" /> : null}
                   </span>
                   <span className={styles.sectionLabel}>{label}</span>
                   <ChevronRight size={20} strokeWidth={1.8} aria-hidden="true" />
-                </button>
+                </div>
               );
             })}
           </div>
