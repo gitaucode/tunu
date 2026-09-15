@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Camera, LockKeyhole } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
@@ -142,7 +143,7 @@ export default async function ProfilePage() {
       <section className={styles.profileHero}>
         <div className={styles.heroPhoto}>
           {profile.photo_id ? <img src={`/api/photos/${profile.photo_id}`} alt="" style={{ objectFit: "cover", objectPosition: "center center" }} /> : <span>{profile.display_name.charAt(0)}</span>}
-          <a href="#photos" className={styles.cameraBadge} aria-label="Manage profile photos"><Camera size={15} strokeWidth={1.8} /></a>
+          <Link href="/app/profile/photos" className={styles.cameraBadge} aria-label="Manage profile photos"><Camera size={15} strokeWidth={1.8} /></Link>
         </div>
         <div className={styles.heroCopy}>
           <span className={styles.completion}>{completion}% complete</span>
@@ -152,7 +153,7 @@ export default async function ProfilePage() {
       </section>
 
       <nav className={styles.sectionNav} aria-label="Profile sections">
-        <a href="#photos">Photos</a>
+        <Link href="/app/profile/photos">Photos</Link>
         <a href="#about">About</a>
         <a href="#interests">Interests</a>
         <a href="#prompts">Prompts</a>

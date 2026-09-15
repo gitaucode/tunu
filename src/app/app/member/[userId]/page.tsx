@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import OfficialBadge from "@/components/official-badge";
-import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getCurrentSession } from "@/lib/session";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import SafetyMenu from "../../safety-menu";
 import LikeBackButton from "../../likes/like-back-button";
@@ -76,8 +75,7 @@ function backDestination(from: string | undefined) {
 }
 
 export default async function MemberProfilePage({ params, searchParams }: { params: PageParams; searchParams: SearchParams }) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const { userId } = await params;

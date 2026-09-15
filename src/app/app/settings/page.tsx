@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getCurrentSession } from "@/lib/session";
 import ChangePassword from "./change-password";
 import NotificationSettings from "./notification-settings";
 import SignOutButton from "./sign-out-button";
@@ -15,8 +14,7 @@ function privacyLabel(value: string | null) {
 }
 
 export default async function SettingsPage() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
