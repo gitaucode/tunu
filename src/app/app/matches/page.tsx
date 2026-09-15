@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ChevronRight, Heart, Inbox, Send } from "lucide-react";
-import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getCurrentSession } from "@/lib/session";
 import SafetyMenu from "../safety-menu";
 import LikeBackButton from "../likes/like-back-button";
 import WithdrawInterestButton from "../likes/withdraw-interest-button";
@@ -101,8 +100,7 @@ const OUTGOING_LIST_SQL = `
 `;
 
 export default async function MatchesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const params = await searchParams;
