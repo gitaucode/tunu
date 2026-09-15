@@ -19,6 +19,7 @@ type Props = {
   targetUserId: string;
   displayName: string;
   allowIntroductions: boolean;
+  isSeeded?: boolean;
   viewerPhotoId?: string | null;
   targetPhotoId?: string | null;
 };
@@ -69,7 +70,7 @@ function writeRewindEntry(entry: RewindEntry | null) {
   } catch {}
 }
 
-export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, viewerPhotoId, targetPhotoId }: Props) {
+export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, isSeeded = false, viewerPhotoId, targetPhotoId }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | "intro" | "rewind" | null>(null);
   const [matched, setMatched] = useState(false);
@@ -113,7 +114,12 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetUserId, action, templateKey }),
     });
-    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean; conversationId?: string };
+    const data = await response.json().catch(() => ({})) as {
+      error?: string;
+      matched?: boolean;
+      conversationId?: string;
+      seeded?: boolean;
+    };
     setLoading(null);
 
     if (!response.ok) {
@@ -125,6 +131,16 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     const remainingDelay = refreshDelay > 0
       ? Math.max(0, refreshDelay - (performance.now() - startedAt))
       : 0;
+
+    if (data.seeded) {
+      // Seeded beta profiles mimic normal swipe behavior, but they never enter
+      // the real social graph. Do not create a rewind entry that would call the
+      // real likes/passes rewind endpoint.
+      clearRewind();
+      if (remainingDelay > 0) window.setTimeout(() => router.refresh(), remainingDelay);
+      else router.refresh();
+      return;
+    }
 
     if (data.matched) {
       clearRewind();
@@ -195,6 +211,10 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
   function openMessage() {
     setError("");
+    if (isSeeded) {
+      setNotice("Messaging isn’t available for beta test profiles. You’ll be able to message real members when you match.");
+      return;
+    }
     if (!allowIntroductions) {
       setNotice(`${displayName} accepts messages after matching.`);
       return;
@@ -209,6 +229,8 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     swipePreview === "pass" ? styles.gesturePass : "",
     swipePreview === "interest" ? styles.gestureInterest : "",
   ].filter(Boolean).join(" ");
+
+  const messageUnavailable = isSeeded || !allowIntroductions;
 
   return (
     <div className={styles.area}>
@@ -280,12 +302,12 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
         <button
           type="button"
-          className={`${styles.secondaryAction} ${styles.messageTrigger} ${allowIntroductions ? "" : styles.messageUnavailable}`}
+          className={`${styles.secondaryAction} ${styles.messageTrigger} ${messageUnavailable ? styles.messageUnavailable : ""}`}
           onClick={openMessage}
           disabled={Boolean(loading)}
-          aria-label={allowIntroductions ? `Message ${displayName}` : `${displayName} accepts messages after matching`}
-          aria-disabled={!allowIntroductions}
-          title={allowIntroductions ? `Message ${displayName}` : "Messages available after matching"}
+          aria-label={isSeeded ? "Messaging is unavailable for beta test profiles" : allowIntroductions ? `Message ${displayName}` : `${displayName} accepts messages after matching`}
+          aria-disabled={messageUnavailable}
+          title={isSeeded ? "Messaging unavailable for beta test profiles" : allowIntroductions ? `Message ${displayName}` : "Messages available after matching"}
         >
           <Send {...iconProps} />
           <span>Message</span>
