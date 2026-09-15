@@ -17,7 +17,17 @@ function photoSrc(id: string) {
   return `/api/photos/${id}`;
 }
 
-export default function DiscoverPhotoCarousel({ photos, displayName, preloadNext = true }: { photos: Photo[]; displayName: string; preloadNext?: boolean }) {
+export default function DiscoverPhotoCarousel({
+  photos,
+  displayName,
+  preloadNext = true,
+  priority = false,
+}: {
+  photos: Photo[];
+  displayName: string;
+  preloadNext?: boolean;
+  priority?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
   const tapStart = useRef<TapStart | null>(null);
@@ -152,6 +162,8 @@ export default function DiscoverPhotoCarousel({ photos, displayName, preloadNext
         alt={`${displayName}'s profile photo ${index + 1}`}
         draggable={false}
         decoding="async"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "low"}
         onLoad={() => readyPhotos.current.add(active.id)}
       />
       <div className={styles.photoTop}>
