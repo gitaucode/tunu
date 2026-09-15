@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 
 const ROOT = process.cwd();
 const DEFINITIONS_PATH = resolve(ROOT, "seed-assets/profiles/profiles.json");
+const WRANGLER_CLI = resolve(ROOT, "node_modules/wrangler/bin/wrangler.js");
 const BUCKET = "violet-profile-photos";
 const DATABASE = "violet-db";
 const requestedSlug = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : null;
@@ -17,8 +18,11 @@ function sql(value) {
 }
 
 function wrangler(args) {
-  const executable = process.platform === "win32" ? "npx.cmd" : "npx";
-  const result = spawnSync(executable, ["wrangler", ...args], {
+  if (!existsSync(WRANGLER_CLI)) {
+    throw new Error(`Wrangler CLI not found at ${WRANGLER_CLI}. Run npm install first.`);
+  }
+
+  const result = spawnSync(process.execPath, [WRANGLER_CLI, ...args], {
     cwd: ROOT,
     stdio: "inherit",
     shell: false,
