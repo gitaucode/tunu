@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  ArrowUpRight,
+  ArrowRight,
   BookOpen,
   Coffee,
   Heart,
@@ -152,18 +152,19 @@ export default async function DiscoverHubPage() {
           <h1>Find people by what <em>pulls you in.</em></h1>
           <p>Browse by intent, interests and the kind of plans you actually want to make.</p>
         </div>
-        <Link href="/app/swipe" className={styles.swipeLink}>Open Swipe <ArrowUpRight size={16} strokeWidth={1.8} /></Link>
+        <Link href="/app/swipe" className={styles.swipeLink}>Open Swipe <ArrowRight size={18} strokeWidth={1.9} /></Link>
       </header>
 
       <section className={styles.grid} aria-label="Discover categories">
         {categories.map((category, index) => {
           const Icon = category.icon;
           const stats = categoryStats.get(category.key)!;
+          const featured = index === 0;
           return (
             <Link
               key={category.key}
               href={`/app/swipe?discover=${encodeURIComponent(category.key)}`}
-              className={`${styles.card} ${styles[category.tone]} ${index === 0 ? styles.featured : ""}`}
+              className={`${styles.card} ${styles[category.tone]} ${featured ? styles.featured : ""}`}
             >
               <span className={styles.icon}><Icon size={24} strokeWidth={1.8} /></span>
               <span className={styles.cardCopy}>
@@ -171,11 +172,11 @@ export default async function DiscoverHubPage() {
                 <strong>{category.title}</strong>
                 <p>{category.description}</p>
                 <span className={styles.memberRow}>
-                  {stats.previewPhotoIds.length ? (
+                  {featured && stats.previewPhotoIds.length ? (
                     <span className={styles.avatars} aria-hidden="true">
                       {stats.previewPhotoIds.map((photoId) => <img key={photoId} src={`/api/photos/${photoId}`} alt="" />)}
                     </span>
-                  ) : <span className={styles.avatarPlaceholder} aria-hidden="true"><Icon size={14} strokeWidth={1.8} /></span>}
+                  ) : <span className={styles.avatarPlaceholder} aria-hidden="true"><Icon size={15} strokeWidth={1.8} /></span>}
                   <span className={styles.count}>{stats.count ? `${stats.count} ${stats.count === 1 ? "person" : "people"}` : "Explore"}</span>
                 </span>
               </span>
