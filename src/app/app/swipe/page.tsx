@@ -72,6 +72,7 @@ type Candidate = {
   updated_at: number;
   profile_completed_at: number | null;
   is_seeded: number;
+  is_verified: number;
   allow_introductions: number;
   photo_id: string | null;
   visibility: "public" | "after_match" | "approval_required" | null;
@@ -124,7 +125,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     env.DB.prepare("SELECT interest_id FROM profile_interests WHERE user_id = ?")
       .bind(session.user.id).all<{ interest_id: string }>(),
     env.DB.prepare(`
-      SELECT p.user_id,p.display_name,p.date_of_birth,p.city,p.country_code,p.latitude,p.longitude,p.show_distance,p.bio,p.dating_intention,p.updated_at,p.profile_completed_at,p.is_seeded,
+      SELECT p.user_id,p.display_name,p.date_of_birth,p.city,p.country_code,p.latitude,p.longitude,p.show_distance,p.bio,p.dating_intention,p.updated_at,p.profile_completed_at,p.is_seeded,p.is_verified,
         COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id),0) AS allow_introductions,
         pp.id AS photo_id,pp.visibility,
         (SELECT GROUP_CONCAT(i.label,'||') FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = p.user_id) AS interest_labels,
@@ -172,8 +173,6 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
       return b.updated_at - a.updated_at;
     });
 
-  // Real members always come first. Seeded beta profiles only fill the deck
-  // until there are enough real candidates to make discovery feel populated.
   const realCandidates = eligible.filter((candidate) => !candidate.is_seeded);
   const seededCandidates = eligible.filter((candidate) => Boolean(candidate.is_seeded));
   const seededSlots = Math.max(0, TARGET_DISCOVERY_POOL - realCandidates.length);
