@@ -24,7 +24,7 @@ export default function RestrictedSignOutButton() {
     } finally {
       setLoading(false);
     }
-    window.location.assign("/");
+    window.location.replace("/login");
   }
 
   return (

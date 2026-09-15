@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -37,7 +37,6 @@ export function Icon({ name }: { name: NavItem["icon"] }) {
 
 export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages, unreadNotifications }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number; unreadNotifications: number }) {
   const pathname = usePathname();
-  const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -50,7 +49,6 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
     { label: "Profile", href: "/app/profile", icon: "profile" },
   ];
   const showMobileSettings = pathname.startsWith("/app/profile") || pathname.startsWith("/app/settings");
-  const showMobileOverflow = pathname.startsWith("/app/likes") || pathname.startsWith("/app/matches") || pathname.startsWith("/app/messages");
 
   useEffect(() => setNotificationBadge(unreadNotifications), [unreadNotifications]);
 
@@ -82,9 +80,16 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
   async function signOut() {
     if (signingOut) return;
     setSigningOut(true);
-    await authClient.signOut();
-    router.push("/");
-    router.refresh();
+    try {
+      const result = await authClient.signOut();
+      if (result.error) {
+        setSigningOut(false);
+        return;
+      }
+      window.location.replace("/login");
+    } catch {
+      setSigningOut(false);
+    }
   }
 
   return (
@@ -112,7 +117,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
         {showMobileSettings ? <Link href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link> : null}
 
         <div
-          className={`${styles.accountMenu} ${showMobileOverflow ? styles.accountMenuMobileVisible : ""}`}
+          className={`${styles.accountMenu} ${styles.accountMenuMobileVisible}`}
           ref={menuRef}
           onMouseEnter={() => setMenuOpen(true)}
           onMouseLeave={() => setMenuOpen(false)}

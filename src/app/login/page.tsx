@@ -5,9 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "@/components/password-input";
-import { ArrowLeftIcon } from "@/components/directional-icons";
 import { GoogleIcon } from "@/components/social-auth-icons";
-import { MARKETING_URL } from "@/lib/public-urls";
 import styles from "../auth.module.css";
 
 export default function LoginPage() {
@@ -109,8 +107,7 @@ export default function LoginPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <a href={MARKETING_URL} className={styles.logo}>tunu<span>✳</span></a>
-          <a href={MARKETING_URL} className={styles.back}><ArrowLeftIcon size={13} /> Back to home</a>
+          <Link href="/login" className={styles.logo}>tunu<span>✳</span></Link>
         </header>
 
         <section className={styles.card}>
