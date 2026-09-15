@@ -123,6 +123,7 @@ for (const profile of profiles) {
       wrangler([
         "r2", "object", "put", `${BUCKET}/${r2Key}`,
         "--remote",
+        "--force",
         `--file=${localPath}`,
         `--content-type=${contentType(filename)}`,
       ]);
