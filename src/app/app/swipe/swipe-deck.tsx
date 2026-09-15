@@ -31,9 +31,15 @@ type CardData = {
   photos: Photo[];
 };
 
-type SwipeRequest = {
+/**
+ * Fired by DiscoverActions (in deck mode) after the API confirms a successful
+ * non-match like/pass/intro. SwipeDeck listens here instead of tunu:swipe-action
+ * so the card is never removed before the server persists the action.
+ */
+type SwipeCommitted = {
   targetUserId: string;
-  duration?: number;
+  /** Remaining ms of the exit animation. SwipeDeck waits this long before popping. */
+  duration: number;
 };
 
 type Props = {
@@ -41,31 +47,43 @@ type Props = {
   viewerPhotoId?: string | null;
 };
 
-// How many cards must be left in the queue before we kick off a server refresh
-// to replenish. Set to 1 so the refresh happens in the background while the
-// user is still looking at the last card.
+// How many cards must be left in the queue before a background server refresh
+// fires to replenish. Set to 1 so the refresh happens while the user is still
+// viewing the last card — they never see a blank screen.
 const REFILL_THRESHOLD = 1;
 
 export default function SwipeDeck({ cards: initialCards, viewerPhotoId }: Props) {
   const router = useRouter();
-  // The local queue of cards. The server pre-fetches up to 8; we drain it
-  // client-side so each swipe is instant with no round-trip.
+
+  // Client-side card queue. The server pre-fetches up to DECK_SIZE (8) cards;
+  // we drain it locally so each swipe is instant with no round-trip.
   const [queue, setQueue] = useState<CardData[]>(initialCards);
-  // Whether we've already fired a background refresh for this batch.
+
+  // Guards against firing router.refresh() multiple times for the same batch.
   const refreshPending = useRef(false);
 
-  // Keep the queue in sync when the server re-renders with a fresh batch
-  // (after router.refresh() completes).
+  // Pending commit timers — cleared on unmount to avoid acting on stale state.
+  const commitTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  // Keep the queue in sync when the server delivers a fresh batch
+  // (triggered by router.refresh() when the buffer runs low, or after a match).
   useEffect(() => {
     setQueue(initialCards);
     refreshPending.current = false;
   }, [initialCards]);
 
+  // Clean up any outstanding timers when the component unmounts.
+  useEffect(() => {
+    return () => {
+      commitTimers.current.forEach(clearTimeout);
+    };
+  }, []);
+
   const popCard = useCallback((targetUserId: string) => {
     setQueue((prev) => {
       const next = prev.filter((c) => c.profile.user_id !== targetUserId);
       // Trigger a background server refresh when the buffer runs low so the
-      // next batch is ready before the user finishes the current deck.
+      // next batch lands before the user finishes the current deck.
       if (next.length <= REFILL_THRESHOLD && !refreshPending.current) {
         refreshPending.current = true;
         router.refresh();
@@ -75,16 +93,26 @@ export default function SwipeDeck({ cards: initialCards, viewerPhotoId }: Props)
   }, [router]);
 
   useEffect(() => {
-    function handleSwipe(event: Event) {
-      const detail = (event as CustomEvent<SwipeRequest>).detail;
+    function handleCommitted(event: Event) {
+      const detail = (event as CustomEvent<SwipeCommitted>).detail;
       if (!detail) return;
-      const duration = Math.max(180, detail.duration || 300);
-      // Wait for the exit animation to finish, then pop the card.
-      setTimeout(() => popCard(detail.targetUserId), Math.max(160, duration - 20));
+
+      const { targetUserId, duration } = detail;
+      const delay = Math.max(0, duration ?? 0);
+
+      if (delay > 0) {
+        // Wait for the exit animation to complete before removing the card from
+        // the queue so the departing card's DOM node is still present during
+        // the transition (prevents a layout jump).
+        const timer = setTimeout(() => popCard(targetUserId), delay);
+        commitTimers.current.push(timer);
+      } else {
+        popCard(targetUserId);
+      }
     }
 
-    window.addEventListener("tunu:swipe-action", handleSwipe);
-    return () => window.removeEventListener("tunu:swipe-action", handleSwipe);
+    window.addEventListener("tunu:swipe-committed", handleCommitted);
+    return () => window.removeEventListener("tunu:swipe-committed", handleCommitted);
   }, [popCard]);
 
   const current = queue[0] ?? null;
@@ -96,12 +124,15 @@ export default function SwipeDeck({ cards: initialCards, viewerPhotoId }: Props)
     <div className={polish.stack}>
       {next ? (
         <div className={polish.backCard} aria-hidden="true">
+          {/* Back card: no actions, no deckMode needed — pointer-events:none via CSS */}
           <ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewerPhotoId || null} showActions={false} />
         </div>
       ) : null}
       <div className={polish.frontCard}>
         <SwipeableCard key={current.profile.user_id} targetUserId={current.profile.user_id}>
-          <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto />
+          {/* deckMode={true} tells DiscoverActions to fire tunu:swipe-committed
+              instead of router.refresh() on success, so the queue drains locally. */}
+          <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto deckMode />
         </SwipeableCard>
       </div>
     </div>
