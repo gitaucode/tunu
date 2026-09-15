@@ -42,6 +42,8 @@ async function createBlurredPreview(file: File) {
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 const ALLOWED_UPLOAD_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_UPLOAD_SIZE = 8 * 1024 * 1024;
+const LONG_PRESS_MS = 550;
+const LONG_PRESS_MOVE_TOLERANCE = 12;
 
 function normalizeOrder(photos: Photo[]) {
   return photos.map((photo, index) => ({
@@ -60,6 +62,8 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
   const lastTargetRef = useRef<string | null>(null);
   const dropCommittedRef = useRef(false);
   const touchDragIdRef = useRef<string | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const [orderedPhotos, setOrderedPhotos] = useState<Photo[]>(normalizeOrder(photos));
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -74,6 +78,16 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
     setOrderedPhotos(next);
     orderRef.current = next;
   }, [photos]);
+
+  useEffect(() => () => {
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+  }, []);
+
+  function cancelLongPress() {
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = null;
+    longPressStartRef.current = null;
+  }
 
   async function buildPhotoForm(file: File) {
     if (!ALLOWED_UPLOAD_TYPES.has(file.type)) throw new Error("Use a JPG, PNG or WebP photo.");
@@ -244,10 +258,27 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLElement>, id: string) {
-    if (event.pointerType === "mouse" || !managing || busyId || orderedPhotos.length < 2) return;
+    if (event.pointerType === "mouse" || busyId) return;
     if ((event.target as HTMLElement).closest("button")) return;
 
+    if (!managing) {
+      if (orderedPhotos.length <= 1) return;
+      cancelLongPress();
+      longPressStartRef.current = { id, x: event.clientX, y: event.clientY };
+      longPressTimerRef.current = setTimeout(() => {
+        const active = longPressStartRef.current;
+        if (!active || active.id !== id) return;
+        longPressTimerRef.current = null;
+        longPressStartRef.current = null;
+        if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(18);
+        requestRemove(id);
+      }, LONG_PRESS_MS);
+      return;
+    }
+
+    if (orderedPhotos.length < 2) return;
     event.preventDefault();
+    cancelLongPress();
     dragStartOrderRef.current = orderRef.current;
     touchDragIdRef.current = id;
     lastTargetRef.current = null;
@@ -256,6 +287,14 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
+    const pressStart = longPressStartRef.current;
+    if (pressStart && longPressTimerRef.current) {
+      const dx = event.clientX - pressStart.x;
+      const dy = event.clientY - pressStart.y;
+      if (Math.hypot(dx, dy) > LONG_PRESS_MOVE_TOLERANCE) cancelLongPress();
+      return;
+    }
+
     const sourceId = touchDragIdRef.current;
     if (!sourceId) return;
     event.preventDefault();
@@ -270,6 +309,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
   }
 
   function handlePointerUp() {
+    cancelLongPress();
     if (!touchDragIdRef.current) return;
     touchDragIdRef.current = null;
     setDraggingId(null);
@@ -279,6 +319,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
   }
 
   function handlePointerCancel() {
+    cancelLongPress();
     if (!touchDragIdRef.current) return;
     touchDragIdRef.current = null;
     orderRef.current = dragStartOrderRef.current;
@@ -309,6 +350,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerCancel}
+            onContextMenu={(event) => event.preventDefault()}
             title={orderedPhotos.length > 1 ? "Drag to rearrange" : undefined}
           >
             <div className={gallery.image}>
@@ -358,7 +400,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       </div>
 
       <div className={gallery.footer}>
-        <p>{orderedPhotos.length > 1 ? "Drag photos to rearrange them. The first photo is your main Discover photo." : "Your first photo is your main Discover photo. Add up to six photos."}</p>
+        <p>{orderedPhotos.length > 1 ? "Drag photos to rearrange them. On mobile, press and hold a photo to remove it." : "Your first photo is your main Discover photo. Add up to six photos."}</p>
         {orderedPhotos.length > 1 ? <button type="button" onClick={() => setManaging((value) => !value)}>{managing ? "Done" : "Manage photos"}</button> : null}
       </div>
 
