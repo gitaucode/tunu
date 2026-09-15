@@ -17,7 +17,7 @@ function photoSrc(id: string) {
   return `/api/photos/${id}`;
 }
 
-export default function DiscoverPhotoCarousel({ photos, displayName }: { photos: Photo[]; displayName: string }) {
+export default function DiscoverPhotoCarousel({ photos, displayName, priority = false }: { photos: Photo[]; displayName: string; priority?: boolean }) {
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
   const tapStart = useRef<TapStart | null>(null);
@@ -36,8 +36,8 @@ export default function DiscoverPhotoCarousel({ photos, displayName }: { photos:
     preloaders.current.clear();
 
     const created: HTMLImageElement[] = [];
-
-    photos.forEach((photo) => {
+    const preload = (photo: Photo | undefined) => {
+      if (!photo || preloaders.current.has(photo.id)) return;
       const image = new Image();
       image.decoding = "async";
       image.src = photoSrc(photo.id);
@@ -46,7 +46,12 @@ export default function DiscoverPhotoCarousel({ photos, displayName }: { photos:
       if (image.complete && image.naturalWidth > 0) markReady();
       preloaders.current.set(photo.id, image);
       created.push(image);
-    });
+    };
+
+    // The current image is fetched by the rendered <img>. Warm only its two
+    // neighbours instead of downloading an entire six-photo profile at once.
+    if (photos.length > 1) preload(photos[1]);
+    if (photos.length > 2) preload(photos.at(-1));
 
     return () => {
       navigationToken.current += 1;
@@ -156,6 +161,8 @@ export default function DiscoverPhotoCarousel({ photos, displayName }: { photos:
         alt={`${displayName}'s profile photo ${index + 1}`}
         draggable={false}
         decoding="async"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "low"}
         onLoad={() => readyPhotos.current.add(active.id)}
       />
       <div className={styles.photoTop}>

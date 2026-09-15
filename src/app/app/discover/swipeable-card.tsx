@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./swipeable-card.module.css";
 
 type SwipeAction = "interest" | "pass";
@@ -36,14 +36,24 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const didDrag = useRef(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [x, setX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [exiting, setExiting] = useState(false);
-  const [transitionMs, setTransitionMs] = useState(0);
 
-  function moveTo(nextX: number) {
+  function moveTo(nextX: number, transitionMs = 0) {
     xRef.current = nextX;
-    setX(nextX);
+    const root = rootRef.current;
+    if (!root) return;
+
+    const width = root.getBoundingClientRect().width || 360;
+    const progress = Math.min(1, Math.abs(nextX) / Math.max(105, width * 0.29));
+    const rotation = Math.max(-7, Math.min(7, (nextX / width) * 9));
+    root.style.transform = `translate3d(${nextX}px,0,0) rotate(${rotation}deg)`;
+    root.style.transition = transitionMs
+      ? `transform ${transitionMs}ms cubic-bezier(.18,.78,.24,1)`
+      : "none";
+    root.style.setProperty("--tunu-swipe-progress", String(progress));
+    if (Math.abs(nextX) < 1) delete root.dataset.swipeAction;
+    else root.dataset.swipeAction = nextX > 0 ? "interest" : "pass";
   }
 
   function setSwipePreview(action: SwipeAction | null) {
@@ -56,8 +66,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   function settleBack() {
     setSwipePreview(null);
     setDragging(false);
-    setTransitionMs(280);
-    moveTo(0);
+    moveTo(0, 280);
   }
 
   useEffect(() => {
@@ -71,8 +80,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       setSwipePreview(null);
       setExiting(false);
       setDragging(false);
-      setTransitionMs(260);
-      moveTo(0);
+      moveTo(0, 260);
     }
     window.addEventListener("tunu:swipe-reset", reset);
     return () => {
@@ -98,7 +106,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     velocityX.current = 0;
     didDrag.current = false;
     setSwipePreview(null);
-    setTransitionMs(0);
+    if (rootRef.current) rootRef.current.style.transition = "none";
 
     // Do not capture the pointer yet. A simple tap must remain targeted at the
     // photo carousel so its left/right tap zones can change photos. Capture is
@@ -186,8 +194,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     setSwipePreview(action);
     setDragging(false);
     setExiting(true);
-    setTransitionMs(duration);
-    moveTo(destination);
+    moveTo(destination, duration);
 
     const detail: SwipeRequest = { targetUserId, action, duration };
     window.dispatchEvent(new CustomEvent<SwipeRequest>("tunu:swipe-action", { detail }));
@@ -205,22 +212,10 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     }
   }
 
-  const width = rootRef.current?.getBoundingClientRect().width || 360;
-  const progress = Math.min(1, Math.abs(x) / Math.max(105, width * 0.29));
-  const rotation = Math.max(-7, Math.min(7, (x / width) * 9));
-  const visualAction: SwipeAction | undefined = Math.abs(x) >= 1 ? (x > 0 ? "interest" : "pass") : undefined;
-  const swipeStyle = {
-    transform: `translate3d(${x}px,0,0) rotate(${rotation}deg)`,
-    transition: transitionMs ? `transform ${transitionMs}ms cubic-bezier(.18,.78,.24,1)` : "none",
-    "--tunu-swipe-progress": progress,
-  } as CSSProperties;
-
   return (
     <div
       ref={rootRef}
       className={`${styles.shell} ${dragging ? styles.dragging : ""} ${exiting ? styles.exiting : ""}`}
-      data-swipe-action={visualAction}
-      style={swipeStyle}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
@@ -232,8 +227,8 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
         resetTimer.current = setTimeout(() => { didDrag.current = false; }, 0);
       }}
     >
-      <div className={`${styles.stamp} ${styles.like}`} style={{ opacity: x > 0 ? progress : 0 }}>LIKE</div>
-      <div className={`${styles.stamp} ${styles.pass}`} style={{ opacity: x < 0 ? progress : 0 }}>PASS</div>
+      <div className={`${styles.stamp} ${styles.like}`}>LIKE</div>
+      <div className={`${styles.stamp} ${styles.pass}`}>PASS</div>
       {children}
     </div>
   );

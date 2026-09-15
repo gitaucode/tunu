@@ -16,7 +16,12 @@
     "db:migrate:remote": "wrangler d1 migrations apply violet-db --remote",
     "seed:beta": "node scripts/seed-beta-profile.mjs",
     "seed:beta:amina": "node scripts/seed-beta-profile.mjs amina",
-    "prebuild": "npm run clean:next && npm run cf-typegen"
+    "prepare:deployment": "node scripts/prepare-deployment.mjs",
+    "prebuild": "npm run prepare:deployment && npm run clean:next && npm run cf-typegen",
+    "prepreview": "npm run prepare:deployment",
+    "predeploy": "npm run prepare:deployment",
+    "predeploy:app": "npm run prepare:deployment",
+    "predeploy:marketing": "npm run prepare:deployment"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "latest",

@@ -8,6 +8,7 @@ node_modules/
 worker-configuration.d.ts
 .DS_Store
 .qa/
+.deployment-id
 
 *.tsbuildinfo
 

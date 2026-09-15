@@ -1,5 +1,8 @@
-const MAX_PROFILE_DIMENSION = 2400;
-const JPEG_QUALITY = 0.9;
+// A phone-sized card never benefits from a 2400px source. Keeping uploads at
+// 1600px and a visually lossless mobile quality substantially reduces decode,
+// transfer, and storage cost for the app's hottest screen.
+const MAX_PROFILE_DIMENSION = 1600;
+const JPEG_QUALITY = 0.82;
 
 function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob>((resolve, reject) => {

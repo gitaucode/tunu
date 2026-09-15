@@ -57,9 +57,27 @@ export default function PwaBootstrap() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
-    }
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let reloading = false;
 
+      function handleControllerChange() {
+        if (!hadController || reloading) return;
+        reloading = true;
+        window.location.reload();
+      }
+
+      navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+
+      navigator.serviceWorker.register("/sw.js", {
+        scope: "/",
+        updateViaCache: "none",
+      }).then((registration) => registration.update()).catch(() => undefined);
+
+      return () => navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+    }
+  }, []);
+
+  useEffect(() => {
     if (isStandalone()) {
       markInstalled();
       return;

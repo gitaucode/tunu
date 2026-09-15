@@ -6,9 +6,16 @@
   "start_url": "/app/swipe",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#fff8f3",
   "theme_color": "#fff8f3",
   "prefer_related_applications": false,
+  "categories": ["social", "lifestyle"],
+  "shortcuts": [
+    { "name": "Swipe", "short_name": "Swipe", "url": "/app/swipe", "icons": [{ "src": "/pwa/tunu-192.png", "sizes": "192x192" }] },
+    { "name": "Messages", "short_name": "Messages", "url": "/app/messages", "icons": [{ "src": "/pwa/tunu-192.png", "sizes": "192x192" }] }
+  ],
   "icons": [
     {
       "src": "/pwa/tunu-192.png",

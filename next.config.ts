@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+import { readFileSync } from "node:fs";
+
+function readDeploymentId() {
+  try {
+    return readFileSync(".deployment-id", "utf8").trim() || undefined;
+  } catch {
+    return process.env.DEPLOYMENT_VERSION?.trim() || undefined;
+  }
+}
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -30,6 +39,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // A unique ID lets an already-open PWA detect a new worker deployment and
+  // hard-navigate instead of trying to render new RSC data with old assets.
+  deploymentId: readDeploymentId(),
   images: {
     remotePatterns: [
       {

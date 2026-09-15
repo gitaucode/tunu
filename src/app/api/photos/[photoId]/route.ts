@@ -82,7 +82,7 @@ export async function GET(
   if (object.httpEtag) responseHeaders.set("ETag", object.httpEtag);
 
   if (photo.visibility === "public" && canSeeOriginal) {
-    responseHeaders.set("Cache-Control", "private, max-age=60, must-revalidate");
+    responseHeaders.set("Cache-Control", "private, max-age=600, stale-while-revalidate=86400");
     if (object.httpEtag && request.headers.get("if-none-match") === object.httpEtag) {
       return new Response(null, { status: 304, headers: responseHeaders });
     }
