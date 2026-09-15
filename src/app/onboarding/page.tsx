@@ -11,7 +11,6 @@ export default async function OnboardingPage({
 }: {
   searchParams: Promise<{
     edit?: string | string[];
-    new?: string | string[];
     continue?: string | string[];
     resume?: string | string[];
   }>;
@@ -56,11 +55,10 @@ export default async function OnboardingPage({
 
   const params = await searchParams;
   const edit = params.edit === "1";
-  const isNew = params.new === "1";
   const continueSetup = params.continue === "1";
   const resumeRequested = params.resume === "1";
 
-  if (!edit && !isNew && !continueSetup && (resumeRequested || !params.new)) {
+  if (resumeRequested && !edit && !continueSetup) {
     return (
       <ResumeHandoff
         userId={session.user.id}
