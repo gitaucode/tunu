@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Plus, Trash2, X } from "lucide-react";
+import { Camera, Plus, X } from "lucide-react";
 import { prepareProfilePhoto } from "@/lib/client-image";
 import styles from "./profile.module.css";
 import gallery from "./photo-gallery.module.css";
@@ -355,7 +355,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
               event.preventDefault();
               if (!managing) requestRemove(photo.id);
             }}
-            title={orderedPhotos.length > 1 ? (managing ? "Drag to rearrange" : "Press and hold to remove") : undefined}
+            title={orderedPhotos.length > 1 ? (managing ? "Drag to rearrange" : "Remove or change photo") : "Change photo"}
           >
             <div className={gallery.image}>
               <img src={`/api/photos/${photo.id}`} alt={`Profile photo ${index + 1}`} draggable={false} />
@@ -373,7 +373,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
                 <Camera size={17} {...iconProps} />
               </button>
 
-              {managing && orderedPhotos.length > 1 ? (
+              {orderedPhotos.length > 1 ? (
                 <button
                   type="button"
                   className={gallery.remove}
@@ -383,7 +383,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
                   aria-label={`Remove profile photo ${index + 1}`}
                   title="Remove photo"
                 >
-                  <Trash2 size={16} {...iconProps} />
+                  <X size={16} {...iconProps} />
                 </button>
               ) : null}
             </div>
@@ -404,8 +404,8 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       </div>
 
       <div className={gallery.footer}>
-        <p>{orderedPhotos.length > 1 ? "Drag photos to rearrange them. On mobile, press and hold a photo to remove it." : "Your first photo is your main Discover photo. Add up to six photos."}</p>
-        {orderedPhotos.length > 1 ? <button type="button" onClick={() => setManaging((value) => !value)}>{managing ? "Done" : "Manage photos"}</button> : null}
+        <p>{orderedPhotos.length > 1 ? (managing ? "Drag photos into the order you want. The first photo becomes your main Discover photo." : "Use × to remove a photo. Reorder to choose which photo appears first.") : "Your first photo is your main Discover photo. Add up to six photos."}</p>
+        {orderedPhotos.length > 1 ? <button type="button" onClick={() => setManaging((value) => !value)}>{managing ? "Done" : "Reorder"}</button> : null}
       </div>
 
       {pendingDeleteId ? (
