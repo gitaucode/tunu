@@ -1,4 +1,4 @@
-const CACHE_NAME = "tunu-shell-v3";
+const CACHE_NAME = "tunu-shell-v4";
 const STATIC_ASSETS = [
   "/offline.html",
   "/pwa/tunu-180.png",
@@ -55,10 +55,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const cacheableAsset = url.pathname.startsWith("/_next/static/")
-    || url.pathname.startsWith("/pwa/");
+  // Let Next.js JavaScript and CSS use the browser/CDN cache directly.
+  // Caching these URLs in the service worker can pin an older app build when
+  // a generated chunk keeps the same pathname across deployments.
+  if (url.pathname.startsWith("/_next/static/")) return;
 
-  if (!cacheableAsset) return;
+  if (!url.pathname.startsWith("/pwa/")) return;
 
   event.respondWith((async () => {
     const cached = await caches.match(request);
