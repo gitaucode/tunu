@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MailCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { MARKETING_URL } from "@/lib/public-urls";
 import styles from "../auth.module.css";
 
 export default function VerifyEmailPage() {
@@ -52,12 +51,12 @@ export default function VerifyEmailPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <a href={MARKETING_URL} className={styles.logo}>tunu<span>✳</span></a>
+          <Link href="/login" className={styles.logo}>tunu<span>✳</span></Link>
           <Link href="/login" className={styles.back}>Already verified? Log in</Link>
         </header>
 
         <section className={styles.card}>
-          <div className={styles.authIcon}><MailCheck size={26} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /></div>
+          <div className={styles.authIcon}><MailCheck size={27} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /></div>
           <p className={styles.eyebrow}>CHECK YOUR EMAIL</p>
           <h1>One quick check.</h1>
           <p className={styles.intro}>
