@@ -2,8 +2,8 @@ const dialog = document.querySelector('#info-dialog');
 const content = {
   privacy: ['Your privacy matters.', 'TUNU stores account and profile information, photos and messages to provide the dating service. You can control profile visibility and photo access. Fonts load from Google Fonts and homepage photos load from Pexels. A full privacy policy is still being prepared for launch.'],
   terms: ['A thoughtful beginning.', 'TUNU is intended for adults aged 18 and over. TUNU is in development. Full service terms are still being prepared for public launch.'],
-  guidelines: ['Room for you. Respect for everyone.', 'Our starting point is simple: be honest about who you are, respect other people’s boundaries, and treat every connection with care. Harassment, hate, impersonation, and pressure have no place here. Full community guidelines will be available at launch.'],
-  support: ['We’re still getting ready.', 'Member support will be available when TUNU launches. For now, explore the Safety section to see the safeguards we’re building into the experience.']
+  guidelines: ['Room for you. Respect for everyone.', 'Our starting point is simple: be honest about who you are, respect other people\'s boundaries, and treat every connection with care. Harassment, hate, impersonation, and pressure have no place here. Full community guidelines will be available at launch.'],
+  support: ['We\'re still getting ready.', 'Member support will be available when TUNU launches. For now, explore the Safety section to see the safeguards we\'re building into the experience.']
 };
 
 document.querySelectorAll('[data-dialog]').forEach(button => button.addEventListener('click', () => {
@@ -44,14 +44,6 @@ nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
 
 const year = document.querySelector('#year');
 if (year) year.textContent = String(new Date().getFullYear());
-
-// Keep every public-facing TUNU link on the canonical jointunu.com origin.
-document.querySelectorAll('a[href^="https://app.jointunu.com"]').forEach(link => {
-  try {
-    const target = new URL(link.href);
-    link.href = `${location.origin}${target.pathname}${target.search}${target.hash}`;
-  } catch {}
-});
 
 // PWA metadata is injected here so the static marketing site and the app share
 // one install origin without coupling the Pages build to Next.js.
@@ -111,8 +103,8 @@ function recentlyDismissed() {
   const value = Number(localStorage.getItem(DISMISSED_KEY) || 0);
   return value && Date.now() - value < REMIND_AFTER;
 }
-function showInstall() {
-  if (isStandalone() || recentlyDismissed()) return;
+function showInstallCard() {
+  if (isStandalone()) return;
   installCard.hidden = false;
 }
 function hideInstall(remember = false) {
@@ -120,11 +112,56 @@ function hideInstall(remember = false) {
   installCard.querySelector('.tunu-ios-steps')?.remove();
   if (remember) localStorage.setItem(DISMISSED_KEY, String(Date.now()));
 }
+function showIOSSteps() {
+  if (!installCard.querySelector('.tunu-ios-steps')) {
+    const steps = document.createElement('div');
+    steps.className = 'tunu-ios-steps';
+    steps.innerHTML = 'On iPhone or iPad: tap <b>Share</b> ↑, choose <b>Add to Home Screen</b>, then tap <b>Add</b>.';
+    installCard.append(steps);
+  }
+}
+function showAndroidFallback() {
+  if (!installCard.querySelector('.tunu-ios-steps')) {
+    const steps = document.createElement('div');
+    steps.className = 'tunu-ios-steps';
+    steps.innerHTML = 'Open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.';
+    installCard.append(steps);
+  }
+}
+
+// Called by every [data-install-tunu] button click.
+// Ignores the 7-day dismissal guard — explicit intent always responds.
+async function handleInstallClick() {
+  if (isStandalone()) return;
+  if (installPrompt) {
+    showInstallCard();
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    installPrompt = null;
+    if (choice.outcome === 'accepted') {
+      hideInstall();
+    } else {
+      hideInstall(true);
+    }
+    return;
+  }
+  if (isIOS()) {
+    showInstallCard();
+    showIOSSteps();
+    return;
+  }
+  // Android/Chrome without beforeinstallprompt (already installed, or not yet eligible)
+  showInstallCard();
+  showAndroidFallback();
+}
 
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
-  window.setTimeout(showInstall, 600);
+  // Auto-show: respect the 7-day dismissal timer.
+  window.setTimeout(() => {
+    if (!recentlyDismissed()) showInstallCard();
+  }, 600);
 });
 window.addEventListener('appinstalled', () => {
   installPrompt = null;
@@ -133,23 +170,17 @@ window.addEventListener('appinstalled', () => {
 });
 
 installCard.querySelector('.tunu-install-close')?.addEventListener('click', () => hideInstall(true));
-installCard.querySelector('.tunu-install-action')?.addEventListener('click', async () => {
-  if (installPrompt) {
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    installPrompt = null;
-    if (choice.outcome === 'accepted') hideInstall();
-    else hideInstall(true);
-    return;
-  }
-  if (isIOS()) {
-    if (!installCard.querySelector('.tunu-ios-steps')) {
-      const steps = document.createElement('div');
-      steps.className = 'tunu-ios-steps';
-      steps.innerHTML = 'On iPhone: tap <b>Share</b>, choose <b>Add to Home Screen</b>, then tap <b>Add</b>.';
-      installCard.append(steps);
-    }
-  }
+// The install card's own Install button also goes through handleInstallClick.
+installCard.querySelector('.tunu-install-action')?.addEventListener('click', handleInstallClick);
+
+// Wire every [data-install-tunu] CTA on the page.
+document.querySelectorAll('[data-install-tunu]').forEach(btn => {
+  btn.addEventListener('click', handleInstallClick);
 });
 
-if (isIOS() && !isStandalone()) window.setTimeout(showInstall, 1200);
+// Auto-show for iOS (no beforeinstallprompt): respect the 7-day guard.
+if (isIOS() && !isStandalone()) {
+  window.setTimeout(() => {
+    if (!recentlyDismissed()) showInstallCard();
+  }, 1200);
+}
