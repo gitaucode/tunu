@@ -14,6 +14,8 @@
     "clean:next": "node -e \"require('fs').rmSync('.next',{recursive:true,force:true})\"",
     "db:migrate:local": "wrangler d1 migrations apply violet-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply violet-db --remote",
+    "seed:beta": "node scripts/seed-beta-profile.mjs",
+    "seed:beta:amina": "node scripts/seed-beta-profile.mjs amina",
     "prebuild": "npm run clean:next && npm run cf-typegen"
   },
   "dependencies": {
