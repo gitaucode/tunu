@@ -22,6 +22,7 @@ type Profile = {
   allow_introductions: number;
   photo_id: string | null;
   is_seeded: number;
+  is_verified: number;
 };
 
 type CardData = {
