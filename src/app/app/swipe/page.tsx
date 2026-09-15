@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { UsersRound } from "lucide-react";
-import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getCurrentSession } from "@/lib/session";
 import { ArrowUpRightIcon } from "@/components/directional-icons";
 import DiscoverPreferences from "../discover/discover-preferences";
 import SwipeDeck from "./swipe-deck";
@@ -106,8 +105,7 @@ function matchesDiscovery(candidate: RankedCandidate, key: DiscoveryKey, viewerC
 }
 
 export default async function SwipePage({ searchParams }: { searchParams: Promise<{ discover?: string }> }) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const params = await searchParams;
