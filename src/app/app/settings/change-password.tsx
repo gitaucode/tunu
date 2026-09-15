@@ -36,12 +36,19 @@ export default function ChangePassword() {
     }
 
     setLoading(true);
-    const result = await authClient.changePassword({
-      currentPassword,
-      newPassword,
-      revokeOtherSessions: true,
-    });
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof authClient.changePassword>>;
+    try {
+      result = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: true,
+      });
+    } catch {
+      setError("We couldn’t connect to TUNU. Check your connection and try again.");
+      return;
+    } finally {
+      setLoading(false);
+    }
 
     if (result.error) {
       const status = Number(result.error.status || 0);

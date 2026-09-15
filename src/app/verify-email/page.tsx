@@ -23,14 +23,24 @@ export default function VerifyEmailPage() {
     if (!email || loading) return;
     setLoading(true);
     setError("");
-    const result = await authClient.sendVerificationEmail({
-      email,
-      callbackURL: "/verify-email/success",
-    });
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof authClient.sendVerificationEmail>>;
+    try {
+      result = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: "/verify-email/success",
+      });
+    } catch {
+      setError("We couldn’t connect to TUNU. Check your connection and try again.");
+      return;
+    } finally {
+      setLoading(false);
+    }
 
     if (result.error) {
-      setError(result.error.message || "We could not send another verification email.");
+      const status = Number(result.error.status || 0);
+      setError(status === 429
+        ? "Too many verification requests. Wait a few minutes before trying again."
+        : "We could not send another verification email right now. Please try again.");
       return;
     }
     setResent(true);

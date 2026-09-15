@@ -20,11 +20,18 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
     setError("");
-    const result = await authClient.requestPasswordReset({
-      email,
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof authClient.requestPasswordReset>>;
+    try {
+      result = await authClient.requestPasswordReset({
+        email,
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+    } catch {
+      setError("We couldn’t connect to TUNU. Check your connection and try again.");
+      return;
+    } finally {
+      setLoading(false);
+    }
 
     if (result.error) {
       const status = Number(result.error.status || 0);

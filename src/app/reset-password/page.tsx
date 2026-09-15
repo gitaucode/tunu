@@ -42,12 +42,19 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     setError("");
-    const result = await authClient.resetPassword({ newPassword: password, token });
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof authClient.resetPassword>>;
+    try {
+      result = await authClient.resetPassword({ newPassword: password, token });
+    } catch {
+      setError("We couldn’t connect to TUNU. Check your connection and try again.");
+      return;
+    } finally {
+      setLoading(false);
+    }
 
     if (result.error) {
       const status = Number(result.error.status || 0);
-      setError(status === 429 ? "Too many attempts. Wait a moment and try again." : result.error.message || "This reset link is no longer valid. Request a new one.");
+      setError(status === 429 ? "Too many attempts. Wait a moment and try again." : "This reset link is no longer valid. Request a new one.");
       return;
     }
 
