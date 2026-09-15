@@ -4,7 +4,7 @@ import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "
 import styles from "./swipeable-card.module.css";
 
 type SwipeAction = "interest" | "pass";
-type GestureIntent = "horizontal" | "vertical-up" | null;
+type GestureIntent = "horizontal" | null;
 
 type Props = {
   targetUserId: string;
@@ -28,8 +28,6 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const passStampRef = useRef<HTMLDivElement>(null);
   const pointerId = useRef<number | null>(null);
   const start = useRef({ x: 0, y: 0 });
-  const startSide = useRef<1 | -1>(1);
-  const verticalDirection = useRef<1 | -1>(1);
   const last = useRef({ x: 0, time: 0 });
   const gestureIntent = useRef<GestureIntent>(null);
   const velocityX = useRef(0);
@@ -38,6 +36,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const transitionMsRef = useRef(0);
   const previewAction = useRef<SwipeAction | null>(null);
   const didDrag = useRef(false);
+  const crossedThreshold = useRef(false);
   const visualFrame = useRef<number | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -51,16 +50,17 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
 
     const x = xRef.current;
     const width = Math.max(1, cardWidth.current);
-    const progress = Math.min(1, Math.abs(x) / Math.max(105, width * 0.29));
-    const rotation = Math.max(-7, Math.min(7, (x / width) * 9));
+    const threshold = Math.min(142, Math.max(112, width * 0.32));
+    const progress = Math.min(1, Math.abs(x) / threshold);
+    const rotation = Math.sign(x) * 6.5 * Math.pow(progress, 1.35);
 
     root.style.transform = `translate3d(${x}px,0,0) rotate(${rotation}deg)`;
     root.style.transition = transitionMsRef.current
-      ? `transform ${transitionMsRef.current}ms cubic-bezier(.18,.78,.24,1)`
+      ? `transform ${transitionMsRef.current}ms cubic-bezier(.2,.78,.22,1)`
       : "none";
     root.style.setProperty("--tunu-swipe-progress", String(progress));
 
-    if (Math.abs(x) >= 1) root.dataset.swipeAction = x > 0 ? "interest" : "pass";
+    if (Math.abs(x) >= 16) root.dataset.swipeAction = x > 0 ? "interest" : "pass";
     else delete root.dataset.swipeAction;
 
     if (likeStampRef.current) likeStampRef.current.style.opacity = x > 0 ? String(progress) : "0";
@@ -79,7 +79,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     const root = rootRef.current;
     if (root) {
       root.style.transition = duration
-        ? `transform ${duration}ms cubic-bezier(.18,.78,.24,1)`
+        ? `transform ${duration}ms cubic-bezier(.2,.78,.22,1)`
         : "none";
     }
   }
@@ -94,7 +94,8 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   function settleBack() {
     setSwipePreview(null);
     setDragging(false);
-    setTransition(280);
+    crossedThreshold.current = false;
+    setTransition(230);
     moveTo(0);
   }
 
@@ -105,11 +106,12 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       pointerId.current = null;
       gestureIntent.current = null;
       didDrag.current = false;
+      crossedThreshold.current = false;
       velocityX.current = 0;
       setSwipePreview(null);
       setExiting(false);
       setDragging(false);
-      setTransition(260);
+      setTransition(230);
       moveTo(0);
     }
     window.addEventListener("tunu:swipe-reset", reset);
@@ -131,18 +133,16 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     cardWidth.current = rect?.width || 360;
     pointerId.current = event.pointerId;
     start.current = { x: event.clientX, y: event.clientY };
-    startSide.current = rect && event.clientX < rect.left + rect.width / 2 ? -1 : 1;
-    verticalDirection.current = startSide.current;
     last.current = { x: 0, time: performance.now() };
     gestureIntent.current = null;
     velocityX.current = 0;
     didDrag.current = false;
+    crossedThreshold.current = false;
     setSwipePreview(null);
     setTransition(0);
 
-    // Do not capture the pointer yet. A simple tap must remain targeted at the
-    // photo carousel so its left/right tap zones can change photos. Capture is
-    // only needed once we know the user is actually swiping the card.
+    // Keep taps available to the photo carousel. Capture only after the gesture
+    // has clearly declared horizontal intent.
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -154,17 +154,13 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     const absY = Math.abs(dy);
 
     if (!gestureIntent.current) {
-      if (Math.max(absX, absY) < 5) return;
+      if (Math.max(absX, absY) < 8) return;
 
-      if (absX >= 7 && absX >= absY * 0.62) {
-        gestureIntent.current = "horizontal";
-      } else if (dy <= -14 && absY >= 14) {
-        gestureIntent.current = "vertical-up";
-        verticalDirection.current = absX >= 4 ? (dx >= 0 ? 1 : -1) : startSide.current;
-      } else {
-        return;
-      }
+      // A like/pass should only come from a deliberate sideways gesture.
+      // Vertical movement, including an upward flick, never converts to a swipe.
+      if (absX < 10 || absX < absY * 1.15) return;
 
+      gestureIntent.current = "horizontal";
       try {
         rootRef.current?.setPointerCapture(event.pointerId);
       } catch {}
@@ -175,17 +171,25 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     didDrag.current = true;
 
     const width = cardWidth.current;
-    const nextX = gestureIntent.current === "vertical-up"
-      ? verticalDirection.current * Math.min(width * 0.82, Math.max(absX * 1.35, Math.max(0, absY - 8) * 0.62))
-      : dx;
-
+    const threshold = Math.min(142, Math.max(112, width * 0.32));
+    const nextX = dx;
     const now = performance.now();
     const dt = Math.max(1, now - last.current.time);
     const instantVelocity = (nextX - last.current.x) / dt;
-    velocityX.current = velocityX.current * 0.64 + instantVelocity * 0.36;
+    velocityX.current = velocityX.current * 0.68 + instantVelocity * 0.32;
     last.current = { x: nextX, time: now };
     moveTo(nextX);
-    setSwipePreview(nextX >= 0 ? "interest" : "pass");
+
+    if (Math.abs(nextX) >= 16) setSwipePreview(nextX > 0 ? "interest" : "pass");
+    else setSwipePreview(null);
+
+    const overThreshold = Math.abs(nextX) >= threshold;
+    if (overThreshold && !crossedThreshold.current) {
+      crossedThreshold.current = true;
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(8);
+    } else if (!overThreshold && crossedThreshold.current) {
+      crossedThreshold.current = false;
+    }
   }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
@@ -206,9 +210,12 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
 
     const currentX = xRef.current;
     const width = cardWidth.current;
-    const threshold = Math.min(118, width * 0.25);
-    const projected = currentX + velocityX.current * 180;
-    const commit = Math.abs(currentX) >= threshold || (Math.abs(currentX) > 34 && Math.abs(projected) >= threshold);
+    const threshold = Math.min(142, Math.max(112, width * 0.32));
+    const projected = currentX + velocityX.current * 150;
+    const deliberateFlick = Math.abs(currentX) >= Math.min(82, threshold * 0.68)
+      && Math.abs(velocityX.current) >= 0.72
+      && Math.abs(projected) >= threshold * 1.08;
+    const commit = Math.abs(currentX) >= threshold || deliberateFlick;
 
     if (!commit) {
       gestureIntent.current = null;
@@ -218,10 +225,10 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
 
     const direction = (Math.abs(projected) > Math.abs(currentX) ? projected : currentX) >= 0 ? 1 : -1;
     const action: SwipeAction = direction > 0 ? "interest" : "pass";
-    const destination = direction * (window.innerWidth + width * 0.85);
+    const destination = direction * (window.innerWidth + width * 0.9);
     const remaining = Math.max(180, Math.abs(destination - currentX));
-    const speed = Math.max(0.85, Math.abs(velocityX.current));
-    const duration = Math.round(Math.max(240, Math.min(500, remaining / speed)));
+    const speed = Math.max(1.1, Math.abs(velocityX.current));
+    const duration = Math.round(Math.max(210, Math.min(360, remaining / speed)));
 
     setSwipePreview(action);
     setDragging(false);
@@ -238,6 +245,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     pointerId.current = null;
     gestureIntent.current = null;
     velocityX.current = 0;
+    crossedThreshold.current = false;
     if (didDrag.current) settleBack();
     else {
       setSwipePreview(null);
