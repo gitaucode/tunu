@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Inbox, MessageCircle } from "lucide-react";
-import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getCurrentSession } from "@/lib/session";
 import { ArrowLeftIcon } from "@/components/directional-icons";
 import OfficialBadge from "@/components/official-badge";
 import SafetyMenu from "../safety-menu";
@@ -28,8 +27,7 @@ type ConversationRow = {
 };
 
 export default async function MessagesPage({ searchParams }: { searchParams: SearchParams }) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();

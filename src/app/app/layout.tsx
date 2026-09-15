@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getCurrentSession } from "@/lib/session";
+import AppPrefetch from "./app-prefetch";
 import AppRefresh from "./app-refresh";
 import AppNav from "./app-nav";
 import MobileNav from "./mobile-nav";
@@ -10,9 +10,19 @@ import styles from "./shell.module.css";
 
 const RESTRICTED_STATUSES = new Set(["suspended", "banned", "deleted"]);
 
+type ShellState = {
+  email_verified: number | boolean | null;
+  display_name: string | null;
+  profile_completed_at: number | null;
+  photo_id: string | null;
+  status: string | null;
+  likes_count: number;
+  unread_messages: number;
+  unread_notifications: number;
+};
+
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
@@ -20,72 +30,86 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim(),
   );
 
-  if (emailVerificationRequired) {
-    const authUser = await env.DB.prepare(
-      'SELECT "emailVerified" AS email_verified FROM "user" WHERE id = ? LIMIT 1',
-    )
-      .bind(session.user.id)
-      .first<{ email_verified: number | boolean | null }>();
+  const shell = await env.DB.prepare(`
+    SELECT
+      au."emailVerified" AS email_verified,
+      p.display_name,
+      p.profile_completed_at,
+      (
+        SELECT pp.id
+        FROM profile_photos pp
+        WHERE pp.user_id = au.id AND pp.is_primary = 1
+        ORDER BY pp.position ASC
+        LIMIT 1
+      ) AS photo_id,
+      u.status,
+      (
+        SELECT COUNT(*)
+        FROM likes l
+        WHERE l.recipient_id = au.id
+          AND NOT EXISTS (
+            SELECT 1 FROM likes mine
+            WHERE mine.sender_id = au.id AND mine.recipient_id = l.sender_id
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM passes ps
+            WHERE ps.sender_id = au.id AND ps.recipient_id = l.sender_id
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            WHERE (b.blocker_id = au.id AND b.blocked_id = l.sender_id)
+               OR (b.blocker_id = l.sender_id AND b.blocked_id = au.id)
+          )
+      ) AS likes_count,
+      (
+        SELECT COUNT(*)
+        FROM messages msg
+        JOIN conversations c ON c.id = msg.conversation_id
+        JOIN matches m ON m.id = c.match_id
+        WHERE msg.sender_id <> au.id
+          AND msg.read_at IS NULL
+          AND msg.deleted_at IS NULL
+          AND m.unmatched_at IS NULL
+          AND (m.user_a_id = au.id OR m.user_b_id = au.id)
+      ) AS unread_messages,
+      (
+        SELECT COUNT(*)
+        FROM notifications n
+        WHERE n.user_id = au.id AND n.read_at IS NULL
+      ) AS unread_notifications
+    FROM "user" au
+    LEFT JOIN profiles p ON p.user_id = au.id
+    LEFT JOIN users u ON u.id = au.id
+    WHERE au.id = ?
+    LIMIT 1
+  `).bind(session.user.id).first<ShellState>();
 
-    const emailVerified = authUser?.email_verified === 1 || authUser?.email_verified === true;
+  if (!shell) redirect("/login");
+
+  if (emailVerificationRequired) {
+    const emailVerified = shell.email_verified === 1 || shell.email_verified === true;
     if (!emailVerified) {
       redirect(`/verify-email?email=${encodeURIComponent(session.user.email)}&sent=1`);
     }
   }
 
-  const [profile, likesCount, unreadCount, notificationCount] = await Promise.all([
-    env.DB.prepare(`
-      SELECT p.display_name, p.profile_completed_at, pp.id AS photo_id, u.status
-      FROM profiles p
-      JOIN users u ON u.id = p.user_id
-      LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-      WHERE p.user_id = ?
-      LIMIT 1
-    `).bind(session.user.id).first<{ display_name: string; profile_completed_at: number | null; photo_id: string | null; status: string }>(),
-    env.DB.prepare(`
-      SELECT COUNT(*) AS count
-      FROM likes l
-      WHERE l.recipient_id = ?
-        AND NOT EXISTS (SELECT 1 FROM likes mine WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id)
-        AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = l.sender_id)
-        AND NOT EXISTS (
-          SELECT 1 FROM blocks b
-          WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
-             OR (b.blocker_id = l.sender_id AND b.blocked_id = ?)
-        )
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
-    env.DB.prepare(`
-      SELECT COUNT(*) AS count
-      FROM messages msg
-      JOIN conversations c ON c.id = msg.conversation_id
-      JOIN matches m ON m.id = c.match_id
-      WHERE msg.sender_id <> ?
-        AND msg.read_at IS NULL
-        AND msg.deleted_at IS NULL
-        AND m.unmatched_at IS NULL
-        AND (m.user_a_id = ? OR m.user_b_id = ?)
-    `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM notifications WHERE user_id = ? AND read_at IS NULL")
-      .bind(session.user.id)
-      .first<{ count: number }>(),
-  ]);
+  if (shell.status && RESTRICTED_STATUSES.has(shell.status)) redirect("/account-restricted");
+  if (!shell.profile_completed_at) redirect("/onboarding?resume=1");
 
-  if (profile?.status && RESTRICTED_STATUSES.has(profile.status)) redirect("/account-restricted");
-  if (!profile?.profile_completed_at) redirect("/onboarding?resume=1");
-
-  const incomingLikes = Number(likesCount?.count || 0);
-  const unreadMessages = Number(unreadCount?.count || 0);
-  const unreadNotifications = Number(notificationCount?.count || 0);
+  const incomingLikes = Number(shell.likes_count || 0);
+  const unreadMessages = Number(shell.unread_messages || 0);
+  const unreadNotifications = Number(shell.unread_notifications || 0);
 
   return (
     <div className={styles.shell}>
       <AppRefresh />
+      <AppPrefetch />
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
         <Link href="/app/swipe" className={styles.logo}>tunu<span>✳</span></Link>
         <AppNav
-          displayName={profile.display_name || session.user.name || "TUNU member"}
-          photoId={profile.photo_id}
+          displayName={shell.display_name || session.user.name || "TUNU member"}
+          photoId={shell.photo_id}
           incomingLikes={incomingLikes}
           unreadMessages={unreadMessages}
           unreadNotifications={unreadNotifications}

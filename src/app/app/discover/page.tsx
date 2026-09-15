@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   ArrowUpRight,
@@ -13,8 +12,8 @@ import {
   Plane,
   Sparkles,
 } from "lucide-react";
-import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getCurrentSession } from "@/lib/session";
 import styles from "./discover-hub.module.css";
 
 function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
@@ -84,8 +83,7 @@ function matchesCategory(candidate: Candidate & { distance: number | null }, key
 }
 
 export default async function DiscoverHubPage() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();

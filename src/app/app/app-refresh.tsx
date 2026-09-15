@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
-const STALE_AFTER_MS = 2 * 60 * 1000;
+const STALE_AFTER_MS = 5 * 60 * 1000;
 
 export default function AppRefresh() {
   const router = useRouter();
