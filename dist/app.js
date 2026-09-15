@@ -85,6 +85,8 @@ function renderInstallButtons() {
     const replacement = button.cloneNode(false);
     replacement.className = button.className;
     replacement.type = 'button';
+    replacement.disabled = false;
+    replacement.removeAttribute('aria-label');
     replacement.setAttribute('data-install-tunu', '');
 
     if (installed) {
