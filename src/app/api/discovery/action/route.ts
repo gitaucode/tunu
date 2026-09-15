@@ -37,6 +37,7 @@ export async function POST(request: Request) {
   const target = await env.DB.prepare(`
     SELECT
       p.user_id,
+      p.is_seeded,
       COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions
     FROM profiles p
     JOIN users u ON u.id = p.user_id
@@ -50,11 +51,29 @@ export async function POST(request: Request) {
            OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
       )
     LIMIT 1
-  `).bind(targetUserId, session.user.id, session.user.id).first<{ user_id: string; allow_introductions: number }>();
+  `).bind(targetUserId, session.user.id, session.user.id).first<{ user_id: string; is_seeded: number; allow_introductions: number }>();
 
   if (!target) return NextResponse.json({ error: "This profile is no longer available." }, { status: 404 });
 
   const now = Math.floor(Date.now() / 1000);
+
+  if (target.is_seeded) {
+    if (action === "intro") {
+      return NextResponse.json({
+        error: "Messaging isn’t available for beta test profiles. You’ll be able to message real members when you match.",
+        seeded: true,
+      }, { status: 403 });
+    }
+
+    await env.DB.prepare(`
+      INSERT INTO seeded_profile_actions (viewer_user_id, seeded_user_id, action, created_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(viewer_user_id, seeded_user_id)
+      DO UPDATE SET action = excluded.action, created_at = excluded.created_at
+    `).bind(session.user.id, targetUserId, action, now).run();
+
+    return NextResponse.json({ ok: true, matched: false, seeded: true });
+  }
 
   if (action === "pass") {
     await env.DB.prepare(`
