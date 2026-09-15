@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { BadgeCheck, Inbox, MessageCircle } from "lucide-react";
+import { Inbox, MessageCircle } from "lucide-react";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { ArrowLeftIcon } from "@/components/directional-icons";
+import OfficialBadge from "@/components/official-badge";
 import SafetyMenu from "../safety-menu";
 import ConversationList from "./conversation-list";
 import MessageReadState from "./message-read-state";
@@ -123,14 +124,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                   <img src="/pwa/tunu-192.png" alt="" />
                 </div>
                 <div className={systemStyles.threadIdentity}>
-                  <strong className={systemStyles.officialName}>TUNU Team <span className={systemStyles.officialBadge} aria-label="Official TUNU account" title="Official TUNU account"><BadgeCheck size={15} strokeWidth={2.2} /></span></strong>
+                  <strong className={systemStyles.officialName}>TUNU Team <span className={systemStyles.officialBadge} aria-label="Official TUNU account" title="Official TUNU account"><OfficialBadge size={15} /></span></strong>
                   <span>Official TUNU account</span>
                 </div>
               </header>
 
               <div className={`${styles.messages} ${systemStyles.systemMessages}`}>
                 <article className={systemStyles.systemMessageCard}>
-                  <div className={systemStyles.systemMessageLabel}><BadgeCheck size={15} strokeWidth={2.2} aria-hidden="true" /> Official TUNU message</div>
+                  <div className={systemStyles.systemMessageLabel}><OfficialBadge size={15} /> Official TUNU message</div>
                   <h2>Welcome to TUNU.</h2>
                   <p>This is your official TUNU inbox. We’ll use this thread to share useful tips, safety reminders and important updates as you use the app.</p>
                   <div className={systemStyles.systemActions}>
