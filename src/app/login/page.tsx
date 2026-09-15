@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { LockKeyhole, Mail } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "@/components/password-input";
 import { GoogleIcon } from "@/components/social-auth-icons";
@@ -117,28 +118,36 @@ export default function LoginPage() {
 
           <div className={styles.socialAuth}>
             <button type="button" className={styles.socialButton} onClick={() => void handleGoogle()} disabled={busy}>
-              <span className={styles.providerMark}><GoogleIcon size={18} /></span>
+              <span className={styles.providerMark}><GoogleIcon size={20} /></span>
               <span className={styles.socialButtonLabel}>{socialLoading ? "Connecting…" : "Continue with Google"}</span>
               <span className={styles.socialButtonMeta} aria-hidden="true" />
             </button>
           </div>
 
-          <div className={styles.divider}><span>or use email</span></div>
+          <div className={styles.divider}><span>or log in with email</span></div>
 
           <form onSubmit={handleSubmit} className={styles.form}>
             <label>
               Email
-              <input name="email" type="email" autoComplete="email" required />
+              <span className={styles.fieldControl}>
+                <span className={styles.fieldIcon}><Mail aria-hidden="true" /></span>
+                <input className={styles.inputWithIcon} name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+              </span>
             </label>
             <label>
-              <span className={styles.labelRow}>Password <Link href="/forgot-password">Forgot password?</Link></span>
+              Password
               <PasswordInput
                 name="password"
                 autoComplete="current-password"
+                placeholder="Enter your password"
+                className={styles.inputWithIcon}
                 wrapperClassName={styles.passwordWrap}
                 buttonClassName={styles.visibilityButton}
+                leadingIcon={<LockKeyhole aria-hidden="true" />}
+                leadingIconClassName={styles.fieldIcon}
               />
             </label>
+            <div className={styles.passwordMeta}><Link href="/forgot-password">Forgot password?</Link></div>
             {error ? (
               <div className={styles.error} role="alert">
                 <span>{error}</span>
@@ -148,7 +157,13 @@ export default function LoginPage() {
             <button type="submit" disabled={busy}>{loading ? "Logging in…" : "Log in"}</button>
           </form>
 
-          <p className={styles.switch}>New to TUNU? <Link href="/signup">Create an account</Link></p>
+          <div className={styles.authSwitchPanel}>
+            <div className={styles.authSwitchCopy}>
+              <strong>New to TUNU?</strong>
+              <span>It’s quick and easy to get started.</span>
+            </div>
+            <Link href="/signup" className={styles.authSwitchAction}>Create an account</Link>
+          </div>
         </section>
       </div>
     </main>
