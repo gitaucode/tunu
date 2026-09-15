@@ -10,6 +10,7 @@ type InstallPromptEvent = Event & {
 };
 
 const DISMISSED_KEY = "tunu:pwa-install-dismissed-at";
+const INSTALLED_KEY = "tunu:pwa-installed";
 const REMIND_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 function isStandalone() {
@@ -36,6 +37,17 @@ function wasRecentlyDismissed() {
   }
 }
 
+function markInstalled() {
+  try {
+    window.localStorage.setItem(INSTALLED_KEY, "1");
+    window.localStorage.removeItem(DISMISSED_KEY);
+  } catch {}
+}
+
+function clearInstalledFlag() {
+  try { window.localStorage.removeItem(INSTALLED_KEY); } catch {}
+}
+
 export default function PwaBootstrap() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
@@ -48,7 +60,11 @@ export default function PwaBootstrap() {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
     }
 
-    if (isStandalone() || !isMobileDevice()) return;
+    if (isStandalone()) {
+      markInstalled();
+      return;
+    }
+    if (!isMobileDevice()) return;
 
     const iosDevice = isIOSDevice();
     setIOS(iosDevice);
@@ -62,17 +78,18 @@ export default function PwaBootstrap() {
 
     function handleBeforeInstallPrompt(event: Event) {
       event.preventDefault();
+      clearInstalledFlag();
       setInstallPrompt(event as InstallPromptEvent);
       setShowManualSteps(false);
       scheduleShow();
     }
 
     function handleInstalled() {
+      markInstalled();
       setVisible(false);
       setInstallPrompt(null);
       setShowIOSSteps(false);
       setShowManualSteps(false);
-      try { window.localStorage.removeItem(DISMISSED_KEY); } catch {}
     }
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
@@ -89,7 +106,10 @@ export default function PwaBootstrap() {
 
   useEffect(() => {
     function handleInstallRequest() {
-      if (isStandalone()) return;
+      if (isStandalone()) {
+        markInstalled();
+        return;
+      }
 
       const iosDevice = isIOSDevice();
       setIOS(iosDevice);
