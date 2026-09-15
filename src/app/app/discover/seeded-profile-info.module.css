@@ -1,0 +1,11 @@
+.infoButton{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.72);border-radius:50%;background:rgba(255,250,247,.92);color:#49364f;box-shadow:0 8px 22px rgba(24,14,28,.18);backdrop-filter:blur(12px)}
+.backdrop{position:fixed;z-index:220;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:18px;background:rgba(28,18,31,.38);backdrop-filter:blur(6px)}
+.sheet{position:relative;width:min(100%,430px);padding:26px 22px 20px;border-radius:26px;background:#fffaf7;color:#33203a;box-shadow:0 24px 70px rgba(28,18,31,.28)}
+.close{position:absolute;top:14px;right:14px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:#f3eaf4;color:#4d3b52}
+.icon{width:48px;height:48px;display:grid;place-items:center;margin-bottom:16px;border-radius:50%;background:#f2e7f6;color:#7650a8}
+.sheet small{display:block;margin-bottom:7px;color:#a55c4e;font-size:9px;font-weight:900;letter-spacing:1.35px}
+.sheet h2{margin:0;font-size:28px;line-height:1.08;letter-spacing:-1px}
+.sheet p{margin:13px 0 0;color:#6b5d6c;font-size:13px;line-height:1.65}
+.sheet .note{font-weight:800;color:#4e3b52}
+.gotIt{width:100%;min-height:48px;margin-top:20px;border:0;border-radius:999px;background:#33203a;color:#fff;font-size:13px;font-weight:900}
+@media(min-width:761px){.backdrop{align-items:center}.sheet{padding:30px 26px 24px}.infoButton:hover{transform:translateY(-1px)}}
