@@ -40,15 +40,16 @@ function contentType(filename) {
 
 function buildSql(profile) {
   const lines = [];
+  const verified = profile.verified ? 1 : 0;
   lines.push("PRAGMA foreign_keys = ON;");
   lines.push(`INSERT INTO users (id,email,status,email_verified_at,created_at,updated_at)
 VALUES (${sql(profile.userId)},${sql(profile.email)},'active',unixepoch(),unixepoch(),unixepoch())
 ON CONFLICT(id) DO UPDATE SET email=excluded.email,status='active',email_verified_at=COALESCE(users.email_verified_at,unixepoch()),updated_at=unixepoch();`);
 
   lines.push(`INSERT INTO profiles (
-  user_id,display_name,date_of_birth,city,country_code,latitude,longitude,show_distance,bio,dating_intention,is_discoverable,profile_completed_at,created_at,updated_at,is_seeded
+  user_id,display_name,date_of_birth,city,country_code,latitude,longitude,show_distance,bio,dating_intention,is_discoverable,profile_completed_at,created_at,updated_at,is_seeded,is_verified
 ) VALUES (
-  ${sql(profile.userId)},${sql(profile.displayName)},${sql(profile.dateOfBirth)},${sql(profile.city)},${sql(profile.countryCode)},NULL,NULL,0,${sql(profile.bio)},${sql(profile.datingIntention)},1,unixepoch(),unixepoch(),unixepoch(),1
+  ${sql(profile.userId)},${sql(profile.displayName)},${sql(profile.dateOfBirth)},${sql(profile.city)},${sql(profile.countryCode)},NULL,NULL,0,${sql(profile.bio)},${sql(profile.datingIntention)},1,unixepoch(),unixepoch(),unixepoch(),1,${verified}
 )
 ON CONFLICT(user_id) DO UPDATE SET
   display_name=excluded.display_name,
@@ -63,7 +64,8 @@ ON CONFLICT(user_id) DO UPDATE SET
   is_discoverable=1,
   profile_completed_at=unixepoch(),
   updated_at=unixepoch(),
-  is_seeded=1;`);
+  is_seeded=1,
+  is_verified=${verified};`);
 
   lines.push(`INSERT INTO user_settings (user_id,allow_introductions,updated_at)
 VALUES (${sql(profile.userId)},0,unixepoch())
