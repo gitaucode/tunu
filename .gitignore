@@ -12,3 +12,9 @@ worker-configuration.d.ts
 *.tsbuildinfo
 
 oktowatch-staging-backup.sql
+
+# Local beta profile photos are uploaded directly to R2.
+seed-assets/profiles/*/*.jpg
+seed-assets/profiles/*/*.jpeg
+seed-assets/profiles/*/*.png
+seed-assets/profiles/*/*.webp
