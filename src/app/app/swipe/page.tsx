@@ -10,6 +10,8 @@ import SwipeDeck from "./swipe-deck";
 import styles from "../discover/discover.module.css";
 import polish from "../discover/discover-card-polish.module.css";
 
+const TARGET_DISCOVERY_POOL = 20;
+
 function getAge(dateOfBirth: string) {
   const today = new Date();
   const birth = new Date(`${dateOfBirth}T00:00:00`);
@@ -70,6 +72,7 @@ type Candidate = {
   dating_intention: string | null;
   updated_at: number;
   profile_completed_at: number | null;
+  is_seeded: number;
   allow_introductions: number;
   photo_id: string | null;
   visibility: "public" | "after_match" | "approval_required" | null;
@@ -96,7 +99,7 @@ function matchesDiscovery(candidate: RankedCandidate, key: DiscoveryKey, viewerC
     return Boolean(viewerCity && candidate.city && candidate.city.toLowerCase() === viewerCity.toLowerCase());
   }
   if (key === "new-here") {
-    if (!candidate.profile_completed_at) return false;
+    if (candidate.is_seeded || !candidate.profile_completed_at) return false;
     return candidate.profile_completed_at >= Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
   }
   return true;
@@ -123,7 +126,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     env.DB.prepare("SELECT interest_id FROM profile_interests WHERE user_id = ?")
       .bind(session.user.id).all<{ interest_id: string }>(),
     env.DB.prepare(`
-      SELECT p.user_id,p.display_name,p.date_of_birth,p.city,p.country_code,p.latitude,p.longitude,p.show_distance,p.bio,p.dating_intention,p.updated_at,p.profile_completed_at,
+      SELECT p.user_id,p.display_name,p.date_of_birth,p.city,p.country_code,p.latitude,p.longitude,p.show_distance,p.bio,p.dating_intention,p.updated_at,p.profile_completed_at,p.is_seeded,
         COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id),0) AS allow_introductions,
         pp.id AS photo_id,pp.visibility,
         (SELECT GROUP_CONCAT(i.label,'||') FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = p.user_id) AS interest_labels,
@@ -137,8 +140,9 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id) OR (b.blocker_id = p.user_id AND b.blocked_id = ?))
         AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.user_id)
         AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = p.user_id)
-      ORDER BY p.updated_at DESC LIMIT 80
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
+        AND NOT EXISTS (SELECT 1 FROM seeded_profile_actions spa WHERE spa.viewer_user_id = ? AND spa.seeded_user_id = p.user_id)
+      ORDER BY p.updated_at DESC LIMIT 120
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
   ]);
 
   const minAge = preferences?.min_age ?? 21;
@@ -148,7 +152,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
   const hasPreciseLocation = viewer?.latitude != null && viewer?.longitude != null;
   const myInterests = new Set(viewerInterests.results.map((item) => item.interest_id));
 
-  const ranked = candidates.results.map((candidate) => {
+  const eligible = candidates.results.map((candidate) => {
     const age = getAge(candidate.date_of_birth);
     const distance = hasPreciseLocation && candidate.latitude != null && candidate.longitude != null
       ? distanceKm(viewer!.latitude!, viewer!.longitude!, candidate.latitude, candidate.longitude)
@@ -169,6 +173,15 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
       if (a.distance == null && b.distance != null) return 1;
       return b.updated_at - a.updated_at;
     });
+
+  // Real members always come first. Seeded beta profiles only fill the deck
+  // until there are enough real candidates to make discovery feel populated.
+  const realCandidates = eligible.filter((candidate) => !candidate.is_seeded);
+  const seededCandidates = eligible.filter((candidate) => Boolean(candidate.is_seeded));
+  const seededSlots = Math.max(0, TARGET_DISCOVERY_POOL - realCandidates.length);
+  const ranked = seededSlots > 0
+    ? [...realCandidates, ...seededCandidates.slice(0, seededSlots)]
+    : realCandidates;
 
   const visibleProfiles = ranked.slice(0, 2);
   const photoRows = await Promise.all(visibleProfiles.map(async (profile) => {
