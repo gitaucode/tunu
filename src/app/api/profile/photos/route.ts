@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { ALLOWED_IMAGE_TYPES, imageMimeMatchesBytes } from "@/lib/image-upload";
-import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_PREVIEW_SIZE = 2 * 1024 * 1024;
@@ -18,6 +18,9 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return restricted;
+
   const stats = await env.DB.prepare(`
     SELECT COUNT(*) AS count, COALESCE(MAX(position), -1) AS max_position,
       MAX(CASE WHEN is_primary = 1 THEN 1 ELSE 0 END) AS has_primary,

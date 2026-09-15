@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { createNotification } from "@/lib/notifications";
-import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 export async function POST(
   request: Request,
@@ -15,6 +15,10 @@ export async function POST(
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return restricted;
+
   const { conversationId } = await params;
   const body = await request.json().catch(() => ({})) as { body?: string };
   const text = String(body.body || "").trim();
@@ -22,7 +26,6 @@ export async function POST(
     return NextResponse.json({ error: "Messages must be between 1 and 2000 characters." }, { status: 400 });
   }
 
-  const env = await getCloudflareEnv();
   const conversation = await env.DB.prepare(`
     SELECT
       c.id,

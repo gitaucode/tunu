@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPTS } from "@/lib/profile-prompts";
-import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 const ALLOWED_PROMPTS = new Set<string>(PROFILE_PROMPTS.map(([key]) => key));
 
@@ -13,6 +13,10 @@ export async function PUT(request: Request) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return restricted;
 
   const body = await request.json().catch(() => ({})) as {
     prompts?: Array<{ promptKey?: string; answer?: string }>;
@@ -38,7 +42,6 @@ export async function PUT(request: Request) {
     }
   }
 
-  const env = await getCloudflareEnv();
   const statements = [
     env.DB.prepare("DELETE FROM profile_prompts WHERE user_id = ?").bind(session.user.id),
     ...prompts.map((prompt, position) => env.DB.prepare(`

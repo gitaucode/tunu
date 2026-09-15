@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 export async function PATCH(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
@@ -19,6 +19,9 @@ export async function PATCH(request: Request) {
   }
 
   const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return restricted;
+
   const match = await env.DB.prepare(`
     SELECT id FROM matches
     WHERE unmatched_at IS NULL

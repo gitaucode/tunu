@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 export async function PATCH(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
@@ -10,6 +10,10 @@ export async function PATCH(request: Request) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return restricted;
 
   const body = await request.json().catch(() => ({})) as {
     minAge?: number;
@@ -30,7 +34,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Distance must be between 1 and 500 km." }, { status: 400 });
   }
 
-  const env = await getCloudflareEnv();
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare(`
     INSERT INTO dating_preferences (user_id, min_age, max_age, max_distance_km, show_private_photo_profiles, updated_at)

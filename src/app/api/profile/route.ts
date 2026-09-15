@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 const ALLOWED_INTERESTS = new Set([
   "coffee", "books", "travel", "photography", "music", "movies", "art", "food",
@@ -34,8 +34,11 @@ export async function PATCH(request: Request) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await request.json().catch(() => ({})) as ProfilePatch;
   const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return restricted;
+
+  const body = await request.json().catch(() => ({})) as ProfilePatch;
   const now = Math.floor(Date.now() / 1000);
   const statements: ReturnType<typeof env.DB.prepare>[] = [];
 

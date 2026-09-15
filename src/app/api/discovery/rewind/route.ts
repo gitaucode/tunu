@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 type RewindAction = "interest" | "pass";
 
@@ -12,6 +12,10 @@ export async function POST(request: Request) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return restricted;
 
   const body = await request.json().catch(() => ({})) as {
     targetUserId?: string;
@@ -24,7 +28,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid rewind request." }, { status: 400 });
   }
 
-  const env = await getCloudflareEnv();
   const latest = await env.DB.prepare(`
     SELECT MAX(created_at) AS created_at
     FROM (

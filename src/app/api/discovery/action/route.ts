@@ -3,7 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
 import { createNotification } from "@/lib/notifications";
-import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 const INTRO_KEYS = new Set<string>(INTRODUCTION_TEMPLATE_KEYS);
 
@@ -16,6 +16,10 @@ export async function POST(request: Request) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return restricted;
 
   const body = await request.json().catch(() => ({})) as {
     targetUserId?: string;
@@ -30,7 +34,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
   }
 
-  const env = await getCloudflareEnv();
   const target = await env.DB.prepare(`
     SELECT
       p.user_id,
