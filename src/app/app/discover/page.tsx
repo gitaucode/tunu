@@ -37,6 +37,7 @@ type Candidate = {
   profile_completed_at: number | null;
   photo_id: string | null;
   interest_ids: string | null;
+  is_seeded: number;
 };
 
 type CategoryKey = "long-term" | "coffee" | "books" | "creatives" | "outdoors" | "travel" | "night-owls" | "nearby" | "new-here";
@@ -76,7 +77,7 @@ function matchesCategory(candidate: Candidate & { distance: number | null }, key
     return Boolean(viewerCity && candidate.city && candidate.city.toLowerCase() === viewerCity.toLowerCase());
   }
   if (key === "new-here") {
-    if (!candidate.profile_completed_at) return false;
+    if (candidate.is_seeded || !candidate.profile_completed_at) return false;
     return candidate.profile_completed_at >= Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
   }
   return false;
@@ -100,6 +101,7 @@ export default async function DiscoverHubPage() {
         p.longitude,
         p.dating_intention,
         p.profile_completed_at,
+        p.is_seeded,
         (
           SELECT pp.id
           FROM profile_photos pp
@@ -124,9 +126,10 @@ export default async function DiscoverHubPage() {
         )
         AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.user_id)
         AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = p.user_id)
+        AND NOT EXISTS (SELECT 1 FROM seeded_profile_actions spa WHERE spa.viewer_user_id = ? AND spa.seeded_user_id = p.user_id)
       ORDER BY p.profile_completed_at DESC
       LIMIT 120
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
   ]);
 
   const hasLocation = viewer?.latitude != null && viewer?.longitude != null;
