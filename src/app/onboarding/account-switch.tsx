@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import styles from "./account-switch.module.css";
 
 export default function OnboardingAccountSwitch() {
+  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  if (searchParams.get("resume") === "1") return null;
 
   async function switchAccount() {
     if (loading) return;
