@@ -22,6 +22,15 @@ type Props = {
   isSeeded?: boolean;
   viewerPhotoId?: string | null;
   targetPhotoId?: string | null;
+  /**
+   * Set true when this component is rendered inside a SwipeDeck front card.
+   * In deck mode, successful like/pass/intro actions fire `tunu:swipe-committed`
+   * so the deck's client-side queue handles card removal without a full RSC
+   * refresh on every swipe. router.refresh() is only called when the deck buffer
+   * needs replenishing (handled by SwipeDeck), on rewind, or after a match is
+   * confirmed by the user.
+   */
+  deckMode?: boolean;
 };
 
 type SwipeAction = "interest" | "pass";
@@ -35,6 +44,13 @@ type SwipeRequest = {
 type SwipePreview = {
   targetUserId: string;
   action: SwipeAction | null;
+};
+
+/** Fired by DiscoverActions after a successful non-match swipe in deck mode. */
+type SwipeCommitted = {
+  targetUserId: string;
+  /** Remaining ms of the exit animation. SwipeDeck waits this long before popping the card. */
+  duration: number;
 };
 
 type RewindEntry = {
@@ -70,7 +86,7 @@ function writeRewindEntry(entry: RewindEntry | null) {
   } catch {}
 }
 
-export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, isSeeded = false, viewerPhotoId, targetPhotoId }: Props) {
+export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, isSeeded = false, viewerPhotoId, targetPhotoId, deckMode = false }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | "intro" | "rewind" | null>(null);
   const [matched, setMatched] = useState(false);
@@ -98,12 +114,16 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     setRewindEntry(null);
   }, []);
 
+  /**
+   * Called after the user dismisses the match celebration. Always does a full
+   * RSC refresh so the deck replenishes and the matched user is excluded.
+   */
   const continueAfterMatch = useCallback(() => {
     setMatched(false);
     router.refresh();
   }, [router]);
 
-  const act = useCallback(async (action: "interest" | "pass" | "intro", templateKey?: IntroductionTemplateKey, refreshDelay = 0) => {
+  const act = useCallback(async (action: "interest" | "pass" | "intro", templateKey?: IntroductionTemplateKey, animationDelay = 0) => {
     if (loading) return;
     setLoading(action);
     setError("");
@@ -124,25 +144,39 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
     if (!response.ok) {
       setError(data.error || "That action could not be completed.");
+      // Let swipeable-card snap back if a gesture was in progress.
       window.dispatchEvent(new CustomEvent("tunu:swipe-reset", { detail: { targetUserId } }));
       return;
     }
 
-    const remainingDelay = refreshDelay > 0
-      ? Math.max(0, refreshDelay - (performance.now() - startedAt))
+    // How long to wait before committing the card removal — accounts for the
+    // portion of the exit animation that hasn't elapsed yet while the API was
+    // in flight.
+    const remainingDelay = animationDelay > 0
+      ? Math.max(0, animationDelay - (performance.now() - startedAt))
       : 0;
 
     if (data.seeded) {
-      // Seeded beta profiles mimic normal swipe behavior, but they never enter
-      // the real social graph. Do not create a rewind entry that would call the
-      // real likes/passes rewind endpoint.
+      // Seeded profiles never enter the real social graph. No rewind entry.
       clearRewind();
-      if (remainingDelay > 0) window.setTimeout(() => router.refresh(), remainingDelay);
-      else router.refresh();
+      if (deckMode) {
+        // In deck mode let SwipeDeck remove the card; it will refresh when
+        // the buffer runs low. No immediate router.refresh() needed.
+        window.dispatchEvent(new CustomEvent<SwipeCommitted>("tunu:swipe-committed", {
+          detail: { targetUserId, duration: remainingDelay },
+        }));
+      } else if (remainingDelay > 0) {
+        window.setTimeout(() => router.refresh(), remainingDelay);
+      } else {
+        router.refresh();
+      }
       return;
     }
 
     if (data.matched) {
+      // Keep the card mounted so the match celebration overlay remains visible.
+      // After the user taps "Continue", continueAfterMatch() does a full refresh
+      // which resets the deck without the matched user.
       clearRewind();
       const showMatch = () => {
         setConversationId(data.conversationId);
@@ -157,9 +191,19 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     if (action === "interest" || action === "pass") rememberSwipe(action);
     else clearRewind();
 
-    if (remainingDelay > 0) window.setTimeout(() => router.refresh(), remainingDelay);
-    else router.refresh();
-  }, [clearRewind, loading, rememberSwipe, router, targetUserId]);
+    if (deckMode) {
+      // Signal SwipeDeck to pop this card from the client-side queue. The deck
+      // will call router.refresh() once the buffer drops to REFILL_THRESHOLD,
+      // so we avoid a server round-trip on every single swipe.
+      window.dispatchEvent(new CustomEvent<SwipeCommitted>("tunu:swipe-committed", {
+        detail: { targetUserId, duration: remainingDelay },
+      }));
+    } else if (remainingDelay > 0) {
+      window.setTimeout(() => router.refresh(), remainingDelay);
+    } else {
+      router.refresh();
+    }
+  }, [clearRewind, deckMode, loading, rememberSwipe, router, targetUserId]);
 
   const rewind = useCallback(async () => {
     const entry = rewindEntry || readRewindEntry();
@@ -183,6 +227,8 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     }
 
     clearRewind();
+    // Rewind always needs a full RSC refresh to restore the rewound profile
+    // to the front of the deck on the server side.
     router.refresh();
   }, [clearRewind, loading, rewindEntry, router]);
 
@@ -218,7 +264,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
   function openMessage() {
     setError("");
     if (isSeeded) {
-      setNotice("Messaging isn’t available for beta test profiles. You’ll be able to message real members when you match.");
+      setNotice("Messaging isn't available for beta test profiles. You'll be able to message real members when you match.");
       return;
     }
     if (!allowIntroductions) {
@@ -269,7 +315,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
                 onClick={() => setIntroChoice(key)}
                 disabled={Boolean(loading)}
               >
-                “{INTRODUCTION_TEMPLATES[key]}”
+                &ldquo;{INTRODUCTION_TEMPLATES[key]}&rdquo;
               </button>
             ))}
           </div>

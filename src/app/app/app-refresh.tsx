@@ -22,13 +22,12 @@ export default function AppRefresh() {
       if (document.visibilityState === "visible") maybeRefresh();
     }
 
-    window.addEventListener("focus", maybeRefresh);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      window.removeEventListener("focus", maybeRefresh);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [router]);
 
   return null;
 }
+

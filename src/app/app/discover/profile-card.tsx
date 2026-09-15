@@ -39,6 +39,7 @@ type Props = {
   viewerPhotoId?: string | null;
   showActions?: boolean;
   priorityPhoto?: boolean;
+  deckMode?: boolean;
 };
 
 function formatIntention(value: string | null) {
@@ -64,7 +65,7 @@ function LocationLine({ profile, className }: { profile: Profile; className: str
   );
 }
 
-export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true, priorityPhoto = false }: Props) {
+export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true, priorityPhoto = false, deckMode = false }: Props) {
   const isSeeded = Boolean(profile.is_seeded);
   const isVerified = Boolean(profile.is_verified);
   const [expanded, setExpanded] = useState(false);
@@ -149,6 +150,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
             isSeeded={isSeeded}
             viewerPhotoId={viewerPhotoId || null}
             targetPhotoId={targetPhotoId}
+            deckMode={deckMode}
           />
         </div>
       </section>
@@ -197,7 +199,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
           {interestLabels.length ? <div className={`${styles.tags} ${polish.tags}`}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div> : null}
           {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
           {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
-          {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} /> : null}
+          {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} deckMode={deckMode} /> : null}
         </div>
       </section>
       {fullProfile}

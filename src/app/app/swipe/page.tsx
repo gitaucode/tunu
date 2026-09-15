@@ -10,6 +10,7 @@ import styles from "../discover/discover.module.css";
 import polish from "../discover/discover-card-polish.module.css";
 
 const TARGET_DISCOVERY_POOL = 20;
+const DECK_SIZE = 8;
 
 function getAge(dateOfBirth: string) {
   const today = new Date();
@@ -180,14 +181,16 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     ? [...realCandidates, ...seededCandidates.slice(0, seededSlots)]
     : realCandidates;
 
-  const visibleProfiles = ranked.slice(0, 2);
-  const photoRows = await Promise.all(visibleProfiles.map(async (profile) => {
+  // Fetch photos for a deck of DECK_SIZE profiles in parallel so the client
+  // can swipe through them without a server round-trip per card.
+  const deckProfiles = ranked.slice(0, DECK_SIZE);
+  const photoRows = await Promise.all(deckProfiles.map(async (profile) => {
     const rows = await env.DB.prepare(`SELECT id, visibility FROM profile_photos WHERE user_id = ? ORDER BY is_primary DESC, position ASC, created_at ASC LIMIT 6`)
       .bind(profile.user_id).all<Photo>();
     return rows.results;
   }));
 
-  const cards = visibleProfiles.map((profile, index) => {
+  const cards = deckProfiles.map((profile, index) => {
     const locationText = [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ");
     const distanceText = profile.show_distance && profile.distance != null
       ? profile.distance < 1 ? "Less than 1 km away" : `${Math.round(profile.distance)} km away`
@@ -197,9 +200,6 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
       photos: photoRows[index] || [],
     };
   });
-
-  const current = cards[0] || null;
-  const next = cards[1] || null;
 
   return (
     <main className={`${styles.page} ${polish.pageClip}`}>
@@ -217,12 +217,11 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         <Link href="/app/discover">Browse Discover <ArrowUpRightIcon size={13} /></Link>
       </div>
 
-      {!current ? <section className={styles.emptyState}><div className={styles.emptyMark}><UsersRound size={32} strokeWidth={1.7} aria-hidden="true" /></div><h2>{discoveryLabel ? `No ${discoveryLabel.toLowerCase()} profiles right now.` : "You're all caught up for now."}</h2><p>{discoveryLabel ? "Try another Discover category or check back later." : "There are no unseen profiles inside your current filters. Try widening them or check back later."}</p></section> : (
+      {cards.length === 0 ? <section className={styles.emptyState}><div className={styles.emptyMark}><UsersRound size={32} strokeWidth={1.7} aria-hidden="true" /></div><h2>{discoveryLabel ? `No ${discoveryLabel.toLowerCase()} profiles right now.` : "You're all caught up for now."}</h2><p>{discoveryLabel ? "Try another Discover category or check back later." : "There are no unseen profiles inside your current filters. Try widening them or check back later."}</p></section> : (
         <div className={`${styles.layout} ${polish.layout} ${polish.stackViewport}`}>
           <SwipeDeck
-            key={current.profile.user_id}
-            current={current}
-            next={next}
+            key={cards[0].profile.user_id}
+            cards={cards}
             viewerPhotoId={viewer?.photo_id || null}
           />
         </div>

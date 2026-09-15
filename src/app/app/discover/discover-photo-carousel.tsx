@@ -33,7 +33,6 @@ export default function DiscoverPhotoCarousel({
   const tapStart = useRef<TapStart | null>(null);
   const readyPhotos = useRef<Set<string>>(new Set());
   const preloaders = useRef<Map<string, HTMLImageElement>>(new Map());
-  const navigationToken = useRef(0);
   const active = photos[index];
 
   useEffect(() => {
@@ -41,13 +40,14 @@ export default function DiscoverPhotoCarousel({
   }, [index]);
 
   useEffect(() => {
-    navigationToken.current += 1;
     readyPhotos.current.clear();
     preloaders.current.clear();
     setIndex(0);
     indexRef.current = 0;
   }, [photos]);
 
+  // Eagerly preload the next photo in the current direction so it's ready
+  // before the user taps for it.
   useEffect(() => {
     if (!preloadNext || photos.length <= 1) return;
     const nextPhoto = photos[(index + 1) % photos.length];
@@ -63,65 +63,33 @@ export default function DiscoverPhotoCarousel({
   }, [index, photos, preloadNext]);
 
   useEffect(() => () => {
-    navigationToken.current += 1;
     preloaders.current.clear();
     readyPhotos.current.clear();
   }, []);
 
   if (!active) return null;
 
-  async function waitUntilReady(photo: Photo) {
-    if (readyPhotos.current.has(photo.id)) return true;
-
-    let image = preloaders.current.get(photo.id);
-    if (!image) {
-      image = new Image();
-      image.decoding = "async";
-      image.src = photoSrc(photo.id);
-      preloaders.current.set(photo.id, image);
-    }
-
-    if (!(image.complete && image.naturalWidth > 0)) {
-      const loaded = await new Promise<boolean>((resolve) => {
-        const onLoad = () => {
-          cleanup();
-          resolve(true);
-        };
-        const onError = () => {
-          cleanup();
-          resolve(false);
-        };
-        const cleanup = () => {
-          image?.removeEventListener("load", onLoad);
-          image?.removeEventListener("error", onError);
-        };
-        image?.addEventListener("load", onLoad, { once: true });
-        image?.addEventListener("error", onError, { once: true });
-      });
-      if (!loaded) return false;
-    }
-
-    try {
-      await image.decode();
-    } catch {
-      // A completed image can still render even when decode() is unavailable or rejects.
-    }
-    readyPhotos.current.add(photo.id);
-    return true;
-  }
-
-  async function move(direction: -1 | 1) {
+  function move(direction: -1 | 1) {
     if (photos.length <= 1) return;
     const targetIndex = (indexRef.current + direction + photos.length) % photos.length;
     const target = photos[targetIndex];
     if (!target) return;
 
-    const token = ++navigationToken.current;
-    const ready = await waitUntilReady(target);
-    if (!ready || token !== navigationToken.current) return;
-
+    // Show the next photo immediately — it's either already cached or will
+    // start loading now. Don't block on decode() since that can take 50-200ms
+    // on low-end devices and makes taps feel sluggish.
     indexRef.current = targetIndex;
     setIndex(targetIndex);
+
+    // Kick off preloading for the photo after this one in the background.
+    const nextAfter = photos[(targetIndex + direction + photos.length) % photos.length];
+    if (nextAfter && !readyPhotos.current.has(nextAfter.id) && !preloaders.current.has(nextAfter.id)) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = photoSrc(nextAfter.id);
+      img.addEventListener("load", () => readyPhotos.current.add(nextAfter.id), { once: true });
+      preloaders.current.set(nextAfter.id, img);
+    }
   }
 
   return (
@@ -151,7 +119,7 @@ export default function DiscoverPhotoCarousel({
         if (distance > 12 || elapsed > 500) return;
 
         const bounds = event.currentTarget.getBoundingClientRect();
-        void move(event.clientX < bounds.left + bounds.width / 2 ? -1 : 1);
+        move(event.clientX < bounds.left + bounds.width / 2 ? -1 : 1);
       }}
       onPointerCancel={() => {
         tapStart.current = null;
@@ -172,8 +140,8 @@ export default function DiscoverPhotoCarousel({
       </div>
       {photos.length > 1 ? (
         <>
-          <button type="button" className={`${styles.photoArrow} ${styles.photoArrowLeft}`} onClick={() => void move(-1)} aria-label="Previous photo"><ChevronLeftIcon size={22} /></button>
-          <button type="button" className={`${styles.photoArrow} ${styles.photoArrowRight}`} onClick={() => void move(1)} aria-label="Next photo"><ChevronRightIcon size={22} /></button>
+          <button type="button" className={`${styles.photoArrow} ${styles.photoArrowLeft}`} onClick={() => move(-1)} aria-label="Previous photo"><ChevronLeftIcon size={22} /></button>
+          <button type="button" className={`${styles.photoArrow} ${styles.photoArrowRight}`} onClick={() => move(1)} aria-label="Next photo"><ChevronRightIcon size={22} /></button>
           <div className={styles.photoDots} aria-hidden="true">
             {photos.map((photo, photoIndex) => (
               <span key={photo.id} className={photoIndex === index ? styles.photoDotActive : undefined} />

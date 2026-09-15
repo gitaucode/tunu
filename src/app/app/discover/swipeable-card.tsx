@@ -97,6 +97,8 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     crossedThreshold.current = false;
     setTransition(230);
     moveTo(0);
+    // Release the GPU layer now that the gesture is done.
+    if (rootRef.current) rootRef.current.style.willChange = "";
   }
 
   useEffect(() => {
@@ -140,6 +142,10 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     crossedThreshold.current = false;
     setSwipePreview(null);
     setTransition(0);
+
+    // Pre-promote the card to its own GPU layer so the first drag frame
+    // doesn't incur a promotion cost.
+    if (rootRef.current) rootRef.current.style.willChange = "transform";
 
     // Keep taps available to the photo carousel. Capture only after the gesture
     // has clearly declared horizontal intent.
