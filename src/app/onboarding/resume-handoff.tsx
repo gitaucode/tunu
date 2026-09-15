@@ -55,7 +55,7 @@ export default function ResumeHandoff({
         return;
       }
 
-      const step = Number.isInteger(draft.step) ? Number(draft.step) : 0;
+      const step = typeof draft.step === "number" && Number.isInteger(draft.step) ? draft.step : 0;
       let completed = 0;
       if (step >= 2) completed = 1;
       if (step >= 4) completed = 2;
