@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { LockKeyhole, Mail, UserRound } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "@/components/password-input";
-import { ArrowLeftIcon } from "@/components/directional-icons";
 import { GoogleIcon } from "@/components/social-auth-icons";
 import { checkPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
-import { MARKETING_URL } from "@/lib/public-urls";
 import styles from "../auth.module.css";
 
 export default function SignUpPage() {
@@ -152,33 +151,38 @@ export default function SignUpPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <a href={MARKETING_URL} className={styles.logo}>tunu<span>✳</span></a>
-          <a href={MARKETING_URL} className={styles.back}><ArrowLeftIcon size={13} /> Back to home</a>
+          <Link href="/signup" className={styles.logo}>tunu<span>✳</span></Link>
         </header>
 
         <section className={styles.card}>
           <p className={styles.eyebrow}>JOIN TUNU</p>
           <h1>Make room for someone new.</h1>
-          <p className={styles.intro}>Start with your account. We&apos;ll build your dating profile together next.</p>
+          <p className={styles.intro}>Create your account first. We’ll build your dating profile together next.</p>
 
           <div className={styles.socialAuth}>
             <button type="button" className={styles.socialButton} onClick={() => void handleGoogle()} disabled={busy}>
-              <span className={styles.providerMark}><GoogleIcon size={18} /></span>
+              <span className={styles.providerMark}><GoogleIcon size={20} /></span>
               <span className={styles.socialButtonLabel}>{socialLoading ? "Connecting…" : "Continue with Google"}</span>
               <span className={styles.socialButtonMeta} aria-hidden="true" />
             </button>
           </div>
 
-          <div className={styles.divider}><span>or use email</span></div>
+          <div className={styles.divider}><span>or sign up with email</span></div>
 
           <form onSubmit={handleSubmit} className={styles.form}>
             <label>
               First name or display name
-              <input name="name" type="text" autoComplete="name" minLength={2} maxLength={40} required />
+              <span className={styles.fieldControl}>
+                <span className={styles.fieldIcon}><UserRound aria-hidden="true" /></span>
+                <input className={styles.inputWithIcon} name="name" type="text" autoComplete="name" minLength={2} maxLength={40} placeholder="Your name" required />
+              </span>
             </label>
             <label>
               Email
-              <input name="email" type="email" autoComplete="email" required />
+              <span className={styles.fieldControl}>
+                <span className={styles.fieldIcon}><Mail aria-hidden="true" /></span>
+                <input className={styles.inputWithIcon} name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+              </span>
             </label>
             <label>
               Password
@@ -189,8 +193,12 @@ export default function SignUpPage() {
                 maxLength={PASSWORD_MAX_LENGTH}
                 value={password}
                 onChange={setPassword}
+                placeholder="Create a password"
+                className={styles.inputWithIcon}
                 wrapperClassName={styles.passwordWrap}
                 buttonClassName={styles.visibilityButton}
+                leadingIcon={<LockKeyhole aria-hidden="true" />}
+                leadingIconClassName={styles.fieldIcon}
               />
             </label>
             {password ? (
@@ -222,7 +230,13 @@ export default function SignUpPage() {
             <button type="submit" disabled={busy}>{loading ? "Creating account…" : "Create account"}</button>
           </form>
 
-          <p className={styles.switch}>Already have an account? <Link href="/login">Log in</Link></p>
+          <div className={styles.authSwitchPanel}>
+            <div className={styles.authSwitchCopy}>
+              <strong>Already have an account?</strong>
+              <span>Come back in and pick up where you left off.</span>
+            </div>
+            <Link href="/login" className={styles.authSwitchAction}>Log in</Link>
+          </div>
         </section>
       </div>
     </main>
