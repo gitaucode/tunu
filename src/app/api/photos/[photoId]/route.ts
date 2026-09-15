@@ -11,66 +11,65 @@ export async function GET(
 
   const { photoId } = await params;
   const env = await getCloudflareEnv();
+  const viewerId = session.user.id;
 
   const photo = await env.DB.prepare(`
-    SELECT id, user_id, r2_key, blurred_r2_key, visibility
-    FROM profile_photos
-    WHERE id = ?
+    SELECT
+      pp.id,
+      pp.user_id,
+      pp.r2_key,
+      pp.blurred_r2_key,
+      pp.visibility,
+      CASE WHEN pp.user_id = ? THEN 1 ELSE 0 END AS is_owner,
+      EXISTS (
+        SELECT 1
+        FROM blocks b
+        WHERE (b.blocker_id = ? AND b.blocked_id = pp.user_id)
+           OR (b.blocker_id = pp.user_id AND b.blocked_id = ?)
+      ) AS blocked,
+      EXISTS (
+        SELECT 1
+        FROM matches m
+        WHERE m.unmatched_at IS NULL
+          AND ((m.user_a_id = ? AND m.user_b_id = pp.user_id)
+            OR (m.user_a_id = pp.user_id AND m.user_b_id = ?))
+      ) AS matched,
+      EXISTS (
+        SELECT 1
+        FROM photo_access pa
+        WHERE pa.owner_user_id = pp.user_id
+          AND pa.viewer_user_id = ?
+          AND pa.revoked_at IS NULL
+      ) AS approved
+    FROM profile_photos pp
+    WHERE pp.id = ?
     LIMIT 1
   `)
-    .bind(photoId)
+    .bind(viewerId, viewerId, viewerId, viewerId, viewerId, viewerId, photoId)
     .first<{
       id: string;
       user_id: string;
       r2_key: string;
       blurred_r2_key: string;
       visibility: "public" | "after_match" | "approval_required";
+      is_owner: number;
+      blocked: number;
+      matched: number;
+      approved: number;
     }>();
 
   if (!photo) return new Response("Not found", { status: 404 });
 
-  const viewerId = session.user.id;
-  const isOwner = viewerId === photo.user_id;
-  if (!isOwner) {
-    const blocked = await env.DB.prepare(
-      "SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1",
-    ).bind(viewerId, photo.user_id, photo.user_id, viewerId).first();
-    if (blocked) return new Response("Not found", { status: 404, headers: { "Cache-Control": "private, no-store" } });
-  }
-  let canSeeOriginal = isOwner || photo.visibility === "public";
-
-  if (!canSeeOriginal && photo.visibility === "after_match") {
-    const match = await env.DB.prepare(`
-      SELECT id
-      FROM matches
-      WHERE unmatched_at IS NULL
-        AND ((user_a_id = ? AND user_b_id = ?) OR (user_a_id = ? AND user_b_id = ?))
-      LIMIT 1
-    `)
-      .bind(viewerId, photo.user_id, photo.user_id, viewerId)
-      .first();
-    canSeeOriginal = Boolean(match);
+  const isOwner = Boolean(photo.is_owner);
+  if (!isOwner && photo.blocked) {
+    return new Response("Not found", { status: 404, headers: { "Cache-Control": "private, no-store" } });
   }
 
-  if (!canSeeOriginal && photo.visibility === "approval_required") {
-    const access = await env.DB.prepare(`
-      SELECT 1
-      FROM photo_access pa
-      WHERE pa.owner_user_id = ?
-        AND pa.viewer_user_id = ?
-        AND pa.revoked_at IS NULL
-        AND EXISTS (
-          SELECT 1
-          FROM matches m
-          WHERE m.unmatched_at IS NULL
-            AND ((m.user_a_id = ? AND m.user_b_id = ?) OR (m.user_a_id = ? AND m.user_b_id = ?))
-        )
-      LIMIT 1
-    `)
-      .bind(photo.user_id, viewerId, viewerId, photo.user_id, photo.user_id, viewerId)
-      .first();
-    canSeeOriginal = Boolean(access);
-  }
+  const matched = Boolean(photo.matched);
+  const canSeeOriginal = isOwner
+    || photo.visibility === "public"
+    || (photo.visibility === "after_match" && matched)
+    || (photo.visibility === "approval_required" && matched && Boolean(photo.approved));
 
   const key = canSeeOriginal ? photo.r2_key : photo.blurred_r2_key;
   const object = await env.PROFILE_PHOTOS.get(key);
@@ -78,8 +77,18 @@ export async function GET(
 
   const responseHeaders = new Headers();
   object.writeHttpMetadata(responseHeaders);
-  responseHeaders.set("Cache-Control", "private, no-store");
   responseHeaders.set("X-Content-Type-Options", "nosniff");
+  responseHeaders.set("Vary", "Cookie");
+  if (object.httpEtag) responseHeaders.set("ETag", object.httpEtag);
+
+  if (photo.visibility === "public" && canSeeOriginal) {
+    responseHeaders.set("Cache-Control", "private, max-age=60, must-revalidate");
+    if (object.httpEtag && request.headers.get("if-none-match") === object.httpEtag) {
+      return new Response(null, { status: 304, headers: responseHeaders });
+    }
+  } else {
+    responseHeaders.set("Cache-Control", "private, no-store");
+  }
 
   return new Response(object.body, { headers: responseHeaders });
 }
