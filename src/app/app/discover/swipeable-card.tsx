@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./swipeable-card.module.css";
 
 type SwipeAction = "interest" | "pass";
@@ -245,17 +245,10 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     }
   }
 
-  const initialStyle = {
-    transform: "translate3d(0,0,0) rotate(0deg)",
-    transition: "none",
-    "--tunu-swipe-progress": 0,
-  } as CSSProperties;
-
   return (
     <div
       ref={rootRef}
       className={`${styles.shell} ${dragging ? styles.dragging : ""} ${exiting ? styles.exiting : ""}`}
-      style={initialStyle}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
