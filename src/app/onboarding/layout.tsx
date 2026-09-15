@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import OnboardingAccountSwitch from "./account-switch";
-import styles from "./onboarding.module.css";
 
 const RESTRICTED_STATUSES = new Set(["suspended", "banned", "deleted"]);
 
@@ -47,9 +46,9 @@ export default async function OnboardingLayout({ children }: Readonly<{ children
   }
 
   return (
-    <div className={styles.onboardingShell}>
+    <>
       <OnboardingAccountSwitch />
       {children}
-    </div>
+    </>
   );
 }
