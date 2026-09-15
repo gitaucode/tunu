@@ -369,7 +369,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
                 <Camera size={17} {...iconProps} />
               </button>
 
-              {managing && orderedPhotos.length > 1 ? (
+              {orderedPhotos.length > 1 ? (
                 <button
                   type="button"
                   className={gallery.remove}
@@ -400,7 +400,11 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       </div>
 
       <div className={gallery.footer}>
-        <p>{orderedPhotos.length > 1 ? "Drag photos to rearrange them. On mobile, press and hold a photo to remove it." : "Your first photo is your main Discover photo. Add up to six photos."}</p>
+        <p>{orderedPhotos.length > 1
+          ? managing
+            ? "Drag photos to rearrange them. Tap the trash icon to remove one."
+            : "Tap the trash icon to remove a photo. Use Manage photos to rearrange them."
+          : "Your first photo is your main Discover photo. Add up to six photos."}</p>
         {orderedPhotos.length > 1 ? <button type="button" onClick={() => setManaging((value) => !value)}>{managing ? "Done" : "Manage photos"}</button> : null}
       </div>
 
