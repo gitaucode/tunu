@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { LockKeyhole } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import PasswordInput from "@/components/password-input";
-import { ArrowLeftIcon } from "@/components/directional-icons";
 import { checkPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
-import { MARKETING_URL } from "@/lib/public-urls";
 import styles from "../auth.module.css";
 
 export default function ResetPasswordPage() {
@@ -65,8 +64,8 @@ export default function ResetPasswordPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <a href={MARKETING_URL} className={styles.logo}>tunu<span>✳</span></a>
-          <Link href="/login" className={styles.back}><ArrowLeftIcon size={13} /> Back to login</Link>
+          <Link href="/login" className={styles.logo}>tunu<span>✳</span></Link>
+          <Link href="/login" className={styles.back}>Back to login</Link>
         </header>
 
         <section className={styles.card}>
@@ -95,8 +94,12 @@ export default function ResetPasswordPage() {
                   maxLength={PASSWORD_MAX_LENGTH}
                   value={password}
                   onChange={setPassword}
+                  placeholder="Create a new password"
+                  className={styles.inputWithIcon}
                   wrapperClassName={styles.passwordWrap}
                   buttonClassName={styles.visibilityButton}
+                  leadingIcon={<LockKeyhole aria-hidden="true" />}
+                  leadingIconClassName={styles.fieldIcon}
                 />
               </label>
               <div className={styles.passwordHint} aria-live="polite">
@@ -117,8 +120,12 @@ export default function ResetPasswordPage() {
                   maxLength={PASSWORD_MAX_LENGTH}
                   value={confirmPassword}
                   onChange={setConfirmPassword}
+                  placeholder="Repeat your new password"
+                  className={styles.inputWithIcon}
                   wrapperClassName={styles.passwordWrap}
                   buttonClassName={styles.visibilityButton}
+                  leadingIcon={<LockKeyhole aria-hidden="true" />}
+                  leadingIconClassName={styles.fieldIcon}
                 />
               </label>
               {error ? <p className={styles.error}>{error}</p> : null}
