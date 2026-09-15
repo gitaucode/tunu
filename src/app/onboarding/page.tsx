@@ -65,6 +65,7 @@ export default async function OnboardingPage({
         fallbackName={profile?.display_name || session.user.name || ""}
         email={session.user.email}
         continueHref={profile ? "/onboarding/photos" : "/onboarding?continue=1"}
+        profileReady={Boolean(profile)}
       />
     );
   }
