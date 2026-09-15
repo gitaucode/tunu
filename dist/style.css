@@ -28,3 +28,7 @@ body {
 .community-collage {
   overflow: hidden;
 }
+
+.button-icon {
+  flex: 0 0 auto;
+}
