@@ -42,8 +42,8 @@ async function createBlurredPreview(file: File) {
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
 const ALLOWED_UPLOAD_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_UPLOAD_SIZE = 8 * 1024 * 1024;
-const LONG_PRESS_MS = 550;
-const LONG_PRESS_MOVE_TOLERANCE = 12;
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_MOVE_TOLERANCE = 24;
 
 function normalizeOrder(photos: Photo[]) {
   return photos.map((photo, index) => ({
@@ -217,7 +217,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
   }
 
   function handleDragStart(event: ReactDragEvent<HTMLElement>, id: string) {
-    if (busyId || orderedPhotos.length < 2) {
+    if (!managing || busyId || orderedPhotos.length < 2) {
       event.preventDefault();
       return;
     }
@@ -265,6 +265,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
       if (orderedPhotos.length <= 1) return;
       cancelLongPress();
       longPressStartRef.current = { id, x: event.clientX, y: event.clientY };
+      try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
       longPressTimerRef.current = setTimeout(() => {
         const active = longPressStartRef.current;
         if (!active || active.id !== id) return;
@@ -340,7 +341,7 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
             key={photo.id}
             data-photo-id={photo.id}
             data-managing={managing ? "true" : "false"}
-            draggable={orderedPhotos.length > 1 && !busyId}
+            draggable={managing && orderedPhotos.length > 1 && !busyId}
             onDragStart={(event) => handleDragStart(event, photo.id)}
             onDragEnter={(event) => handleDragEnter(event, photo.id)}
             onDragOver={(event) => event.preventDefault()}
@@ -350,8 +351,11 @@ export default function PhotoManager({ photos }: { photos: Photo[] }) {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerCancel}
-            onContextMenu={(event) => event.preventDefault()}
-            title={orderedPhotos.length > 1 ? "Drag to rearrange" : undefined}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              if (!managing) requestRemove(photo.id);
+            }}
+            title={orderedPhotos.length > 1 ? (managing ? "Drag to rearrange" : "Press and hold to remove") : undefined}
           >
             <div className={gallery.image}>
               <img src={`/api/photos/${photo.id}`} alt={`Profile photo ${index + 1}`} draggable={false} />
