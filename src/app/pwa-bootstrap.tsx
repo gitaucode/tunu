@@ -41,6 +41,7 @@ export default function PwaBootstrap() {
   const [visible, setVisible] = useState(false);
   const [ios, setIOS] = useState(false);
   const [showIOSSteps, setShowIOSSteps] = useState(false);
+  const [showManualSteps, setShowManualSteps] = useState(false);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -62,12 +63,15 @@ export default function PwaBootstrap() {
     function handleBeforeInstallPrompt(event: Event) {
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
+      setShowManualSteps(false);
       scheduleShow();
     }
 
     function handleInstalled() {
       setVisible(false);
       setInstallPrompt(null);
+      setShowIOSSteps(false);
+      setShowManualSteps(false);
       try { window.localStorage.removeItem(DISMISSED_KEY); } catch {}
     }
 
@@ -83,30 +87,61 @@ export default function PwaBootstrap() {
     };
   }, []);
 
+  useEffect(() => {
+    function handleInstallRequest() {
+      if (isStandalone()) return;
+
+      const iosDevice = isIOSDevice();
+      setIOS(iosDevice);
+      setVisible(true);
+
+      if (iosDevice) {
+        setShowIOSSteps(true);
+        setShowManualSteps(false);
+      } else if (!installPrompt) {
+        setShowManualSteps(true);
+      }
+    }
+
+    window.addEventListener("tunu:request-install", handleInstallRequest);
+    return () => window.removeEventListener("tunu:request-install", handleInstallRequest);
+  }, [installPrompt]);
+
   function dismiss() {
     try { window.localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch {}
     setVisible(false);
     setShowIOSSteps(false);
+    setShowManualSteps(false);
   }
 
   async function install() {
     if (ios) {
       setShowIOSSteps(true);
+      setShowManualSteps(false);
       return;
     }
-    if (!installPrompt) return;
+
+    if (!installPrompt) {
+      setShowManualSteps(true);
+      return;
+    }
+
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
     setInstallPrompt(null);
+
     if (choice.outcome === "accepted") {
       setVisible(false);
+      setShowManualSteps(false);
       try { window.localStorage.removeItem(DISMISSED_KEY); } catch {}
     } else {
       dismiss();
     }
   }
 
-  if (!visible || (!ios && !installPrompt)) return null;
+  if (!visible) return null;
+
+  const needsInstructions = ios || !installPrompt;
 
   return (
     <aside className={styles.prompt} aria-label="Install TUNU">
@@ -119,13 +154,19 @@ export default function PwaBootstrap() {
         <span>Open TUNU full-screen from your Home Screen.</span>
       </div>
       <button type="button" className={styles.install} onClick={() => void install()}>
-        {ios ? <Share2 size={16} strokeWidth={2} /> : <Download size={16} strokeWidth={2} />}
-        {ios ? "How" : "Install"}
+        {needsInstructions ? <Share2 size={16} strokeWidth={2} /> : <Download size={16} strokeWidth={2} />}
+        {needsInstructions ? "How" : "Install"}
       </button>
       {showIOSSteps ? (
         <div className={styles.iosSteps}>
           <strong>On iPhone or iPad</strong>
           <span>Tap the browser Share button, choose <b>Add to Home Screen</b>, then tap <b>Add</b>.</span>
+        </div>
+      ) : null}
+      {showManualSteps ? (
+        <div className={styles.iosSteps}>
+          <strong>Install from your browser</strong>
+          <span>Open the browser menu, then choose <b>Install app</b> or <b>Add to Home screen</b>.</span>
         </div>
       ) : null}
     </aside>
