@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Bell, Heart, MessageCircle, Send, Sparkles } from "lucide-react";
-import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getCurrentSession } from "@/lib/session";
 import NotificationReadMarker from "./notification-read-marker";
 import styles from "./notifications.module.css";
 
@@ -59,8 +58,7 @@ function presentation(row: Row) {
 }
 
 export default async function NotificationsPage() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
