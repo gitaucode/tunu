@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import styles from "./onboarding.module.css";
+import styles from "./account-switch.module.css";
 
 export default function OnboardingAccountSwitch() {
   const [loading, setLoading] = useState(false);
@@ -28,12 +28,12 @@ export default function OnboardingAccountSwitch() {
   }
 
   return (
-    <div className={styles.accountSwitchWrap}>
-      <button type="button" className={styles.accountSwitch} onClick={switchAccount} disabled={loading}>
+    <div className={styles.wrap}>
+      <button type="button" className={styles.button} onClick={switchAccount} disabled={loading}>
         <LogOut size={15} strokeWidth={1.9} aria-hidden="true" />
         <span>{loading ? "Signing out…" : "Switch account"}</span>
       </button>
-      {error ? <span className={styles.accountSwitchError} role="alert">{error}</span> : null}
+      {error ? <span className={styles.error} role="alert">{error}</span> : null}
     </div>
   );
 }
