@@ -28,5 +28,35 @@
       "03-fullbody.jpg",
       "04-candid.jpg"
     ]
+  },
+  {
+    "slug": "melissa",
+    "seedGroup": "beta-2026-09",
+    "userId": "seed:beta:melissa",
+    "email": "melissa.beta@seed.jointunu.invalid",
+    "displayName": "Melissa",
+    "verified": true,
+    "dateOfBirth": "2001-04-12",
+    "city": "Nairobi",
+    "countryCode": "KE",
+    "bio": "Easygoing, curious and always up for good conversation. I enjoy discovering new places, trying new food and spending time with people who make life feel lighter.",
+    "datingIntention": "long_term",
+    "interests": ["travel", "food", "music", "photography", "fitness"],
+    "prompts": [
+      {
+        "key": "ideal_first_date",
+        "answer": "Somewhere relaxed, good food and conversation that lasts longer than planned."
+      },
+      {
+        "key": "perfect_sunday",
+        "answer": "A slow morning, somewhere outdoors, good company and no rushing."
+      }
+    ],
+    "photos": [
+      "01-main.jpg",
+      "02-lifestyle.jpg",
+      "03-fullbody.jpg",
+      "04-candid.jpg"
+    ]
   }
 ]
