@@ -76,7 +76,7 @@ export default function SwipeDeck({ current, next, viewerPhotoId }: Props) {
       <div className={polish.stack}>
         <div className={polish.frontCard}>
           <SwipeableCard key={next.profile.user_id} targetUserId={next.profile.user_id}>
-            <ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewerPhotoId || null} />
+            <ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto />
           </SwipeableCard>
         </div>
       </div>
@@ -92,7 +92,7 @@ export default function SwipeDeck({ current, next, viewerPhotoId }: Props) {
       ) : null}
       <div className={polish.frontCard}>
         <SwipeableCard key={current.profile.user_id} targetUserId={current.profile.user_id}>
-          <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewerPhotoId || null} />
+          <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto />
         </SwipeableCard>
       </div>
     </div>
