@@ -1,4 +1,7 @@
-import { Heart, MapPin } from "lucide-react";
+"use client";
+
+import { useEffect, useState } from "react";
+import { ChevronUp, Heart, MapPin, X } from "lucide-react";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
@@ -6,6 +9,7 @@ import DiscoverPhotoCarousel from "./discover-photo-carousel";
 import SeededProfileInfo from "./seeded-profile-info";
 import styles from "./discover.module.css";
 import polish from "./discover-card-polish.module.css";
+import sheet from "./profile-details-sheet.module.css";
 
 type Photo = { id: string; visibility: "public" | "after_match" | "approval_required" };
 
@@ -47,35 +51,120 @@ function formatIntention(value: string | null) {
   return labels[value] || value.replaceAll("_", " ");
 }
 
+function LocationLine({ profile, className }: { profile: Profile; className: string }) {
+  return (
+    <p className={className}>
+      <MapPin size={16} strokeWidth={2.3} />
+      <span>{profile.locationText}{profile.distanceText ? ` · ${profile.distanceText}` : ""}</span>
+    </p>
+  );
+}
+
 export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true }: Props) {
   const isSeeded = Boolean(profile.is_seeded);
+  const [expanded, setExpanded] = useState(false);
+  const interestLabels = profile.interest_labels?.split("||").filter(Boolean) || [];
+  const targetPhotoId = photos[0]?.id || profile.photo_id || null;
+
+  useEffect(() => {
+    if (!expanded) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setExpanded(false);
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [expanded]);
 
   return (
-    <section className={`${styles.discoverCard} ${polish.card}`}>
-      <div className={`${styles.photo} ${polish.photo}`}>
-        {photos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={photos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
-      </div>
-      <div className={`${styles.details} ${polish.details}`}>
-        <div className={`${styles.identity} ${polish.identity}`}>
-          <div>
-            <h2>{profile.display_name}, {profile.age}</h2>
-            <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{profile.locationText}{profile.distanceText ? ` · ${profile.distanceText}` : ""}</span></p>
-          </div>
-          {showActions ? (
-            <div className={polish.safety}>
-              {isSeeded
-                ? <SeededProfileInfo />
-                : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />}
-            </div>
-          ) : null}
+    <>
+      <section className={`${styles.discoverCard} ${polish.card}`}>
+        <div className={`${styles.photo} ${polish.photo}`}>
+          {photos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={photos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
         </div>
-        {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-        {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
-        {profile.interest_labels ? <div className={`${styles.tags} ${polish.tags}`}>{profile.interest_labels.split("||").map((item) => <span key={item}>{item}</span>)}</div> : null}
-        {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
-        {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
-        {showActions ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={photos[0]?.id || profile.photo_id || null} /> : null}
-      </div>
-    </section>
+        <div className={`${styles.details} ${polish.details}`}>
+          <div className={`${styles.identity} ${polish.identity}`}>
+            <div>
+              <h2>{profile.display_name}, {profile.age}</h2>
+              <LocationLine profile={profile} className={`${styles.locationLine} ${polish.location}`} />
+              {showActions ? (
+                <button type="button" className={sheet.openButton} onClick={() => setExpanded(true)} aria-label={`View ${profile.display_name}'s full profile`}>
+                  View full profile <ChevronUp size={14} strokeWidth={2.2} />
+                </button>
+              ) : null}
+            </div>
+            {showActions && !expanded ? (
+              <div className={polish.safety}>
+                {isSeeded
+                  ? <SeededProfileInfo />
+                  : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />}
+              </div>
+            ) : null}
+          </div>
+          {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
+          {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
+          {interestLabels.length ? <div className={`${styles.tags} ${polish.tags}`}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div> : null}
+          {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
+          {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
+          {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} /> : null}
+        </div>
+      </section>
+
+      {showActions && expanded ? (
+        <div
+          className={sheet.backdrop}
+          data-no-swipe
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setExpanded(false);
+          }}
+        >
+          <section className={sheet.sheet} role="dialog" aria-modal="true" aria-labelledby={`profile-details-${profile.user_id}`}>
+            <div className={sheet.hero}>
+              {photos.length ? <DiscoverPhotoCarousel key={`detail-${profile.user_id}`} photos={photos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
+              <button type="button" className={sheet.close} onClick={() => setExpanded(false)} aria-label="Close full profile">
+                <X size={20} strokeWidth={2} />
+              </button>
+            </div>
+
+            <div className={sheet.scroll}>
+              <div className={sheet.identity}>
+                <div>
+                  <h2 id={`profile-details-${profile.user_id}`}>{profile.display_name}, {profile.age}</h2>
+                  <LocationLine profile={profile} className={sheet.location} />
+                </div>
+                <div className={sheet.safety}>
+                  {isSeeded
+                    ? <SeededProfileInfo />
+                    : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />}
+                </div>
+              </div>
+
+              {profile.dating_intention ? <div className={sheet.intent}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
+              {profile.bio ? <p className={sheet.bio}>{profile.bio}</p> : null}
+              {interestLabels.length ? <div className={sheet.tags}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div> : null}
+              {profile.sharedInterests > 0 ? <p className={sheet.shared}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
+              {profile.prompt_key && profile.prompt_answer ? (
+                <div className={sheet.prompt}>
+                  <small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small>
+                  <p>{profile.prompt_answer}</p>
+                </div>
+              ) : null}
+            </div>
+
+            <div className={sheet.actions}>
+              <DiscoverActions key={`detail-actions-${profile.user_id}`} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} />
+            </div>
+          </section>
+        </div>
+      ) : null}
+    </>
   );
 }
