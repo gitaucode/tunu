@@ -21,6 +21,9 @@ self.addEventListener("activate", (event) => {
     await Promise.all(keys
       .filter((key) => key.startsWith("tunu-shell-") && key !== CACHE_NAME)
       .map((key) => caches.delete(key)));
+    if (self.registration.navigationPreload) {
+      await self.registration.navigationPreload.enable();
+    }
     await self.clients.claim();
   })());
 });
@@ -33,7 +36,15 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/offline.html")));
+    event.respondWith((async () => {
+      try {
+        const preloaded = await event.preloadResponse;
+        if (preloaded) return preloaded;
+        return await fetch(request);
+      } catch {
+        return caches.match("/offline.html");
+      }
+    })());
     return;
   }
 
