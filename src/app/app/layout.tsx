@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
-import AppPrefetch from "./app-prefetch";
 import AppRefresh from "./app-refresh";
 import AppNav from "./app-nav";
 import MobileNav from "./mobile-nav";
@@ -103,7 +102,6 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   return (
     <div className={styles.shell}>
       <AppRefresh />
-      <AppPrefetch />
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
         <Link href="/app/swipe" className={styles.logo}>tunu<span>✳</span></Link>
