@@ -135,11 +135,13 @@ export default function SignUpPage() {
       return;
     }
 
-    const signedUpUser = result.data?.user as { emailVerified?: boolean } | undefined;
-    if (signedUpUser?.emailVerified) {
+    const signUpData = result.data as { token?: string | null; user?: { emailVerified?: boolean } } | null;
+    if (signUpData?.user?.emailVerified) {
       router.push("/verify-email/success");
+    } else if (signUpData?.token) {
+      router.push("/onboarding");
     } else {
-      router.push(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
+      router.push(`/verify-email?email=${encodeURIComponent(email)}&sent=1&signup=1`);
     }
     router.refresh();
   }

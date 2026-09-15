@@ -11,12 +11,14 @@ export default function VerifyEmailPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [resent, setResent] = useState(false);
+  const [fromSignUp, setFromSignUp] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setEmail(params.get("email") || "");
     setResent(params.get("sent") === "1");
+    setFromSignUp(params.get("signup") === "1");
   }, []);
 
   async function resend() {
@@ -59,10 +61,14 @@ export default function VerifyEmailPage() {
           <p className={styles.eyebrow}>CHECK YOUR EMAIL</p>
           <h1>One quick check.</h1>
           <p className={styles.intro}>
-            We sent a verification link{email ? <> to <strong>{email}</strong></> : " to your email"}. Open it to confirm your address and continue to your TUNU profile.
+            {fromSignUp ? (
+              <>If we could create your account with those details, a verification link is on its way{email ? <> to <strong>{email}</strong></> : ""}. If you&apos;ve used TUNU before, try logging in instead.</>
+            ) : (
+              <>We sent a verification link{email ? <> to <strong>{email}</strong></> : " to your email"}. Open it to confirm your address and continue to your TUNU profile.</>
+            )}
           </p>
 
-          {resent ? <p className={styles.success}>Verification email sent. The link expires in one hour.</p> : null}
+          {resent ? <p className={styles.success}>If this address still needs verification, a new link is on its way. Verification links expire in one hour.</p> : null}
           {error ? <p className={styles.error}>{error}</p> : null}
 
           <div className={styles.authActions}>
