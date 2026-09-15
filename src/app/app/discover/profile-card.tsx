@@ -1,4 +1,5 @@
 import { Heart, MapPin } from "lucide-react";
+import OfficialBadge from "@/components/official-badge";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
@@ -24,6 +25,7 @@ type Profile = {
   allow_introductions: number;
   photo_id: string | null;
   is_seeded: number;
+  is_verified: number;
 };
 
 type Props = {
@@ -49,6 +51,7 @@ function formatIntention(value: string | null) {
 
 export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true }: Props) {
   const isSeeded = Boolean(profile.is_seeded);
+  const isVerified = Boolean(profile.is_verified);
 
   return (
     <section className={`${styles.discoverCard} ${polish.card}`}>
@@ -58,7 +61,10 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
       <div className={`${styles.details} ${polish.details}`}>
         <div className={`${styles.identity} ${polish.identity}`}>
           <div>
-            <h2>{profile.display_name}, {profile.age}</h2>
+            <h2 style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <span>{profile.display_name}, {profile.age}</span>
+              {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+            </h2>
             <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{profile.locationText}{profile.distanceText ? ` · ${profile.distanceText}` : ""}</span></p>
           </div>
           {showActions ? (

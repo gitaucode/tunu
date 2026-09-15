@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, MessageCircle } from "lucide-react";
+import OfficialBadge from "@/components/official-badge";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
@@ -25,6 +26,7 @@ type ProfileRow = {
   show_distance: number;
   bio: string;
   dating_intention: string | null;
+  is_verified: number;
 };
 
 function getAge(dateOfBirth: string) {
@@ -85,7 +87,7 @@ export default async function MemberProfilePage({ params, searchParams }: { para
   const [profile, photos, prompts, interests, viewer, viewerInterests, viewerPhoto, viewerLike, targetLike, match] = await Promise.all([
     env.DB.prepare(`
       SELECT p.user_id, p.display_name, p.date_of_birth, p.city, p.country_code, p.latitude, p.longitude,
-             p.show_distance, p.bio, p.dating_intention
+             p.show_distance, p.bio, p.dating_intention, p.is_verified
       FROM profiles p
       JOIN users u ON u.id = p.user_id
       WHERE p.user_id = ?
@@ -187,7 +189,10 @@ export default async function MemberProfilePage({ params, searchParams }: { para
         <div className={styles.content}>
           <div className={styles.identity}>
             <div>
-              <h1>{profile.display_name}, {getAge(profile.date_of_birth)}</h1>
+              <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <span>{profile.display_name}, {getAge(profile.date_of_birth)}</span>
+                {profile.is_verified ? <OfficialBadge size={21} title="Verified profile" /> : null}
+              </h1>
               <p className={styles.meta}>{location || "TUNU member"}{distanceLabel ? ` · ${distanceLabel}` : ""}</p>
             </div>
           </div>
