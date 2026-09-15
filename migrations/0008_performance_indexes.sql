@@ -20,3 +20,5 @@ ON matches(user_b_id, unmatched_at, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_likes_sender_created
 ON likes(sender_id, created_at DESC);
+
+PRAGMA optimize;
