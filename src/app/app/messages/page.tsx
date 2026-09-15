@@ -68,9 +68,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
     ? TUNU_TEAM_CONVERSATION_ID
     : requested && rows.results.some((item) => item.id === requested)
       ? requested
-      : rows.results.length === 0
-        ? TUNU_TEAM_CONVERSATION_ID
-        : undefined;
+      : undefined;
 
   let activePerson: { user_id: string; display_name: string; photo_id: string | null } | null = null;
   let messages: Array<{ id: string; sender_id: string; body: string; created_at: number }> = [];
