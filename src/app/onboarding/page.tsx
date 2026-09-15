@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import ProfileForm, { type ProfileFormInitialData } from "./profile-form";
+import ResumeHandoff from "./resume-handoff";
 import styles from "./onboarding.module.css";
 
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string | string[] }>;
+  searchParams: Promise<{ edit?: string | string[]; resume?: string | string[] }>;
 }) {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
@@ -48,7 +49,21 @@ export default async function OnboardingPage({
     `).bind(session.user.id).first<{ answer: string }>(),
   ]);
 
-  const edit = (await searchParams).edit === "1";
+  const params = await searchParams;
+  const edit = params.edit === "1";
+  const resume = params.resume === "1";
+
+  if (resume && !profile?.profile_completed_at) {
+    const continueHref = profile ? "/onboarding/photos" : "/onboarding";
+    return (
+      <ResumeHandoff
+        userId={session.user.id}
+        fallbackName={profile?.display_name || session.user.name || ""}
+        continueHref={continueHref}
+      />
+    );
+  }
+
   if (profile && !edit) redirect("/onboarding/photos");
 
   const initialData: ProfileFormInitialData | undefined = profile ? {
