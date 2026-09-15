@@ -70,17 +70,23 @@ export default function SignUpPage() {
     setError("");
     setErrorAction(null);
     setSocialLoading(true);
-    const result = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: "/onboarding",
-      newUserCallbackURL: "/onboarding",
-      errorCallbackURL: "/signup",
-      requestSignUp: true,
-    });
-    if (result?.error) {
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/onboarding",
+        newUserCallbackURL: "/onboarding",
+        errorCallbackURL: "/signup",
+        requestSignUp: true,
+      });
+      if (!result?.error) return;
+
       setSocialLoading(false);
       setError("We couldn’t create your account with Google. If you’ve used TUNU before, try logging in instead.");
       setErrorAction("login");
+    } catch {
+      setSocialLoading(false);
+      setError("We couldn’t connect to Google. Check your connection and try again.");
+      setErrorAction(null);
     }
   }
 
@@ -103,15 +109,22 @@ export default function SignUpPage() {
     }
 
     setLoading(true);
-    const result = await authClient.signUp.email({
-      name,
-      email,
-      password,
-      callbackURL: "/verify-email/success",
-    });
+    let result: Awaited<ReturnType<typeof authClient.signUp.email>>;
+    try {
+      result = await authClient.signUp.email({
+        name,
+        email,
+        password,
+        callbackURL: "/verify-email/success",
+      });
+    } catch {
+      setError("We couldn’t connect to TUNU. Check your connection and try again.");
+      return;
+    } finally {
+      setLoading(false);
+    }
 
     if (result.error) {
-      setLoading(false);
       const status = Number(result.error.status || 0);
       if (status === 429) {
         setError("Too many signup attempts. Wait a moment and try again.");
@@ -121,8 +134,6 @@ export default function SignUpPage() {
       setErrorAction("login");
       return;
     }
-
-    setLoading(false);
 
     const signedUpUser = result.data?.user as { emailVerified?: boolean } | undefined;
     if (signedUpUser?.emailVerified) {

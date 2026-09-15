@@ -44,17 +44,23 @@ export default function LoginPage() {
     setError("");
     setErrorAction(null);
     setSocialLoading(true);
-    const result = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: "/app/swipe",
-      newUserCallbackURL: "/onboarding",
-      errorCallbackURL: "/login",
-      requestSignUp: false,
-    });
-    if (result?.error) {
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/app/swipe",
+        newUserCallbackURL: "/onboarding",
+        errorCallbackURL: "/login",
+        requestSignUp: false,
+      });
+      if (!result?.error) return;
+
       setSocialLoading(false);
       setError("We couldn’t log you in with Google. Try again, or create an account if you’re new to TUNU.");
       setErrorAction("signup");
+    } catch {
+      setSocialLoading(false);
+      setError("We couldn’t connect to Google. Check your connection and try again.");
+      setErrorAction(null);
     }
   }
 
@@ -67,8 +73,15 @@ export default function LoginPage() {
     const password = String(form.get("password") || "");
 
     setLoading(true);
-    const result = await authClient.signIn.email({ email, password });
-    setLoading(false);
+    let result: Awaited<ReturnType<typeof authClient.signIn.email>>;
+    try {
+      result = await authClient.signIn.email({ email, password });
+    } catch {
+      setError("We couldn’t connect to TUNU. Check your connection and try again.");
+      return;
+    } finally {
+      setLoading(false);
+    }
 
     if (result.error) {
       const status = Number(result.error.status || 0);
