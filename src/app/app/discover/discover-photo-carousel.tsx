@@ -17,7 +17,7 @@ function photoSrc(id: string) {
   return `/api/photos/${id}`;
 }
 
-export default function DiscoverPhotoCarousel({ photos, displayName }: { photos: Photo[]; displayName: string }) {
+export default function DiscoverPhotoCarousel({ photos, displayName, preloadNext = true }: { photos: Photo[]; displayName: string; preloadNext?: boolean }) {
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
   const tapStart = useRef<TapStart | null>(null);
@@ -34,30 +34,29 @@ export default function DiscoverPhotoCarousel({ photos, displayName }: { photos:
     navigationToken.current += 1;
     readyPhotos.current.clear();
     preloaders.current.clear();
-
-    const created: HTMLImageElement[] = [];
-
-    photos.forEach((photo) => {
-      const image = new Image();
-      image.decoding = "async";
-      image.src = photoSrc(photo.id);
-      const markReady = () => readyPhotos.current.add(photo.id);
-      image.addEventListener("load", markReady);
-      if (image.complete && image.naturalWidth > 0) markReady();
-      preloaders.current.set(photo.id, image);
-      created.push(image);
-    });
-
-    return () => {
-      navigationToken.current += 1;
-      created.forEach((image) => {
-        image.onload = null;
-        image.onerror = null;
-      });
-      preloaders.current.clear();
-      readyPhotos.current.clear();
-    };
+    setIndex(0);
+    indexRef.current = 0;
   }, [photos]);
+
+  useEffect(() => {
+    if (!preloadNext || photos.length <= 1) return;
+    const nextPhoto = photos[(index + 1) % photos.length];
+    if (!nextPhoto || readyPhotos.current.has(nextPhoto.id) || preloaders.current.has(nextPhoto.id)) return;
+
+    const image = new Image();
+    image.decoding = "async";
+    const markReady = () => readyPhotos.current.add(nextPhoto.id);
+    image.addEventListener("load", markReady, { once: true });
+    image.src = photoSrc(nextPhoto.id);
+    if (image.complete && image.naturalWidth > 0) markReady();
+    preloaders.current.set(nextPhoto.id, image);
+  }, [index, photos, preloadNext]);
+
+  useEffect(() => () => {
+    navigationToken.current += 1;
+    preloaders.current.clear();
+    readyPhotos.current.clear();
+  }, []);
 
   if (!active) return null;
 
@@ -139,9 +138,6 @@ export default function DiscoverPhotoCarousel({ photos, displayName }: { photos:
         const dy = event.clientY - start.y;
         const distance = Math.hypot(dx, dy);
         const elapsed = performance.now() - start.time;
-
-        // Only a true tap changes photos. Horizontal/vertical movement remains
-        // available to the parent swipe gesture.
         if (distance > 12 || elapsed > 500) return;
 
         const bounds = event.currentTarget.getBoundingClientRect();

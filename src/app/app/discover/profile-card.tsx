@@ -56,7 +56,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
   return (
     <section className={`${styles.discoverCard} ${polish.card}`}>
       <div className={`${styles.photo} ${polish.photo}`}>
-        {photos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={photos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
+        {photos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={photos} displayName={profile.display_name} preloadNext={showActions} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
       </div>
       <div className={`${styles.details} ${polish.details}`}>
         <div className={`${styles.identity} ${polish.identity}`}>

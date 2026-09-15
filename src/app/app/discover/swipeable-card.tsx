@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./swipeable-card.module.css";
 
 type SwipeAction = "interest" | "pass";
@@ -24,6 +24,8 @@ type SwipePreview = {
 
 export default function SwipeableCard({ targetUserId, children }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const likeStampRef = useRef<HTMLDivElement>(null);
+  const passStampRef = useRef<HTMLDivElement>(null);
   const pointerId = useRef<number | null>(null);
   const start = useRef({ x: 0, y: 0 });
   const startSide = useRef<1 | -1>(1);
@@ -32,18 +34,54 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const gestureIntent = useRef<GestureIntent>(null);
   const velocityX = useRef(0);
   const xRef = useRef(0);
+  const cardWidth = useRef(360);
+  const transitionMsRef = useRef(0);
   const previewAction = useRef<SwipeAction | null>(null);
   const didDrag = useRef(false);
+  const visualFrame = useRef<number | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [x, setX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [exiting, setExiting] = useState(false);
-  const [transitionMs, setTransitionMs] = useState(0);
+
+  function renderVisual() {
+    visualFrame.current = null;
+    const root = rootRef.current;
+    if (!root) return;
+
+    const x = xRef.current;
+    const width = Math.max(1, cardWidth.current);
+    const progress = Math.min(1, Math.abs(x) / Math.max(105, width * 0.29));
+    const rotation = Math.max(-7, Math.min(7, (x / width) * 9));
+
+    root.style.transform = `translate3d(${x}px,0,0) rotate(${rotation}deg)`;
+    root.style.transition = transitionMsRef.current
+      ? `transform ${transitionMsRef.current}ms cubic-bezier(.18,.78,.24,1)`
+      : "none";
+    root.style.setProperty("--tunu-swipe-progress", String(progress));
+
+    if (Math.abs(x) >= 1) root.dataset.swipeAction = x > 0 ? "interest" : "pass";
+    else delete root.dataset.swipeAction;
+
+    if (likeStampRef.current) likeStampRef.current.style.opacity = x > 0 ? String(progress) : "0";
+    if (passStampRef.current) passStampRef.current.style.opacity = x < 0 ? String(progress) : "0";
+  }
 
   function moveTo(nextX: number) {
     xRef.current = nextX;
-    setX(nextX);
+    if (visualFrame.current == null) {
+      visualFrame.current = window.requestAnimationFrame(renderVisual);
+    }
+  }
+
+  function setTransition(duration: number) {
+    transitionMsRef.current = duration;
+    const root = rootRef.current;
+    if (root) {
+      root.style.transition = duration
+        ? `transform ${duration}ms cubic-bezier(.18,.78,.24,1)`
+        : "none";
+    }
   }
 
   function setSwipePreview(action: SwipeAction | null) {
@@ -56,7 +94,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   function settleBack() {
     setSwipePreview(null);
     setDragging(false);
-    setTransitionMs(280);
+    setTransition(280);
     moveTo(0);
   }
 
@@ -71,13 +109,14 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       setSwipePreview(null);
       setExiting(false);
       setDragging(false);
-      setTransitionMs(260);
+      setTransition(260);
       moveTo(0);
     }
     window.addEventListener("tunu:swipe-reset", reset);
     return () => {
       window.removeEventListener("tunu:swipe-reset", reset);
       if (resetTimer.current) clearTimeout(resetTimer.current);
+      if (visualFrame.current != null) window.cancelAnimationFrame(visualFrame.current);
     };
   }, [targetUserId]);
 
@@ -89,6 +128,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     if (exiting || isInteractive(event.target)) return;
 
     const rect = rootRef.current?.getBoundingClientRect();
+    cardWidth.current = rect?.width || 360;
     pointerId.current = event.pointerId;
     start.current = { x: event.clientX, y: event.clientY };
     startSide.current = rect && event.clientX < rect.left + rect.width / 2 ? -1 : 1;
@@ -98,7 +138,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     velocityX.current = 0;
     didDrag.current = false;
     setSwipePreview(null);
-    setTransitionMs(0);
+    setTransition(0);
 
     // Do not capture the pointer yet. A simple tap must remain targeted at the
     // photo carousel so its left/right tap zones can change photos. Capture is
@@ -134,7 +174,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     event.preventDefault();
     didDrag.current = true;
 
-    const width = rootRef.current?.getBoundingClientRect().width || 360;
+    const width = cardWidth.current;
     const nextX = gestureIntent.current === "vertical-up"
       ? verticalDirection.current * Math.min(width * 0.82, Math.max(absX * 1.35, Math.max(0, absY - 8) * 0.62))
       : dx;
@@ -165,7 +205,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     }
 
     const currentX = xRef.current;
-    const width = rootRef.current?.getBoundingClientRect().width || 360;
+    const width = cardWidth.current;
     const threshold = Math.min(118, width * 0.25);
     const projected = currentX + velocityX.current * 180;
     const commit = Math.abs(currentX) >= threshold || (Math.abs(currentX) > 34 && Math.abs(projected) >= threshold);
@@ -186,7 +226,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     setSwipePreview(action);
     setDragging(false);
     setExiting(true);
-    setTransitionMs(duration);
+    setTransition(duration);
     moveTo(destination);
 
     const detail: SwipeRequest = { targetUserId, action, duration };
@@ -205,22 +245,10 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     }
   }
 
-  const width = rootRef.current?.getBoundingClientRect().width || 360;
-  const progress = Math.min(1, Math.abs(x) / Math.max(105, width * 0.29));
-  const rotation = Math.max(-7, Math.min(7, (x / width) * 9));
-  const visualAction: SwipeAction | undefined = Math.abs(x) >= 1 ? (x > 0 ? "interest" : "pass") : undefined;
-  const swipeStyle = {
-    transform: `translate3d(${x}px,0,0) rotate(${rotation}deg)`,
-    transition: transitionMs ? `transform ${transitionMs}ms cubic-bezier(.18,.78,.24,1)` : "none",
-    "--tunu-swipe-progress": progress,
-  } as CSSProperties;
-
   return (
     <div
       ref={rootRef}
       className={`${styles.shell} ${dragging ? styles.dragging : ""} ${exiting ? styles.exiting : ""}`}
-      data-swipe-action={visualAction}
-      style={swipeStyle}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
@@ -232,8 +260,8 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
         resetTimer.current = setTimeout(() => { didDrag.current = false; }, 0);
       }}
     >
-      <div className={`${styles.stamp} ${styles.like}`} style={{ opacity: x > 0 ? progress : 0 }}>LIKE</div>
-      <div className={`${styles.stamp} ${styles.pass}`} style={{ opacity: x < 0 ? progress : 0 }}>PASS</div>
+      <div ref={likeStampRef} className={`${styles.stamp} ${styles.like}`} style={{ opacity: 0 }}>LIKE</div>
+      <div ref={passStampRef} className={`${styles.stamp} ${styles.pass}`} style={{ opacity: 0 }}>PASS</div>
       {children}
     </div>
   );
