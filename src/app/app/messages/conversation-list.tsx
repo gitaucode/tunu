@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import OfficialBadge from "@/components/official-badge";
 import styles from "./messages.module.css";
 import systemStyles from "./system-inbox.module.css";
 
@@ -63,7 +64,7 @@ export default function ConversationList({ conversations, activeId }: { conversa
               <div className={styles.conversationTop}>
                 <strong className={conversation.system ? systemStyles.officialName : undefined}>
                   {conversation.display_name}
-                  {conversation.system ? <span className={systemStyles.officialBadge} aria-label="Official TUNU account" title="Official TUNU account"><BadgeCheck size={14} strokeWidth={2.2} /></span> : null}
+                  {conversation.system ? <span className={systemStyles.officialBadge} aria-label="Official TUNU account" title="Official TUNU account"><OfficialBadge size={14} /></span> : null}
                 </strong>
                 <span>{conversation.system ? "Official" : conversation.last_message_at ? new Date(conversation.last_message_at * 1000).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}</span>
               </div>
