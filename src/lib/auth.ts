@@ -67,6 +67,13 @@ export async function getAuth() {
         },
       } : {}),
     },
+    session: {
+      cookieCache: {
+        enabled: true,
+        maxAge: 5 * 60,
+        strategy: "compact",
+      },
+    },
     rateLimit: {
       enabled: isProduction,
       window: 60,
