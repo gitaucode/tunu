@@ -209,6 +209,12 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     };
   }, [act, targetUserId]);
 
+  function triggerSwipe(action: SwipeAction) {
+    if (loading) return;
+    const detail: SwipeRequest = { targetUserId, action, duration: 200 };
+    window.dispatchEvent(new CustomEvent<SwipeRequest>("tunu:swipe-action", { detail }));
+  }
+
   function openMessage() {
     setError("");
     if (isSeeded) {
@@ -290,12 +296,12 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
           <span>{loading === "rewind" ? "Rewinding…" : "Rewind"}</span>
         </button>
 
-        <button aria-label="Pass" className={`${styles.primaryAction} ${styles.pass}`} onClick={() => act("pass")} disabled={Boolean(loading)}>
+        <button aria-label="Pass" className={`${styles.primaryAction} ${styles.pass}`} onClick={() => triggerSwipe("pass")} disabled={Boolean(loading)}>
           <X {...iconProps} />
           <span>{loading === "pass" ? "Passing…" : "Pass"}</span>
         </button>
 
-        <button aria-label={`Interested in ${displayName}`} className={`${styles.primaryAction} ${styles.interested}`} onClick={() => act("interest")} disabled={Boolean(loading)}>
+        <button aria-label={`Interested in ${displayName}`} className={`${styles.primaryAction} ${styles.interested}`} onClick={() => triggerSwipe("interest")} disabled={Boolean(loading)}>
           <Heart {...iconProps} />
           <span>{loading === "interest" ? "Sending…" : "Interested"}</span>
         </button>
