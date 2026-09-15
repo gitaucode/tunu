@@ -152,3 +152,20 @@ export async function createNotification(env: CloudflareEnv, input: Notification
   queuePushNotification(env, input.userId, input.type);
   return id;
 }
+
+/**
+ * Best-effort notification: runs createNotification and swallows any error.
+ * Use after a primary DB write has already committed so that a notification
+ * failure does not surface a 500 or encourage the client to retry an
+ * operation that has already succeeded.
+ */
+export async function tryCreateNotification(
+  env: CloudflareEnv,
+  input: NotificationInput,
+): Promise<void> {
+  try {
+    await createNotification(env, input);
+  } catch (error) {
+    console.error("TUNU notification write failed (non-fatal)", error);
+  }
+}

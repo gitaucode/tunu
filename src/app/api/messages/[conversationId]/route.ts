@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { createNotification } from "@/lib/notifications";
+import { tryCreateNotification } from "@/lib/notifications";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 export async function POST(
@@ -54,7 +54,9 @@ export async function POST(
       .bind(now, conversationId),
   ]);
 
-  await createNotification(env, {
+  // Message is committed — notification failure must not cause a 500 or
+  // encourage a retry that would insert a duplicate message row.
+  await tryCreateNotification(env, {
     userId: conversation.recipient_id,
     type: "message",
     payload: { conversationId, senderId: session.user.id, messageId },

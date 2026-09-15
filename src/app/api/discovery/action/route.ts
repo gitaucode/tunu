@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
-import { createNotification } from "@/lib/notifications";
+import { tryCreateNotification } from "@/lib/notifications";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 const INTRO_KEYS = new Set<string>(INTRODUCTION_TEMPLATE_KEYS);
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   `).bind(targetUserId, session.user.id).first();
 
   if (!reciprocal) {
-    await createNotification(env, {
+    await tryCreateNotification(env, {
       userId: targetUserId,
       type: introduced ? "introduction" : "like",
       payload: introduced
@@ -140,13 +140,13 @@ export async function POST(request: Request) {
 
   if (createdNewMatch) {
     await Promise.all([
-      createNotification(env, {
+      tryCreateNotification(env, {
         userId: session.user.id,
         type: "match",
         payload: { matchId, conversationId, otherUserId: targetUserId },
         createdAt: now,
       }),
-      createNotification(env, {
+      tryCreateNotification(env, {
         userId: targetUserId,
         type: "match",
         payload: { matchId, conversationId, otherUserId: session.user.id },
