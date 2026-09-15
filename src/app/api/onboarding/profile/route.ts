@@ -29,6 +29,14 @@ export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const env = await getCloudflareEnv();
+  const existingProfile = await env.DB.prepare(
+    "SELECT profile_completed_at FROM profiles WHERE user_id = ? LIMIT 1",
+  ).bind(session.user.id).first<{ profile_completed_at: number | null }>();
+  if (existingProfile?.profile_completed_at) {
+    return NextResponse.json({ error: "Your profile is already complete. Edit it from your profile settings." }, { status: 409 });
+  }
+
   const body = await request.json().catch(() => ({})) as {
     displayName?: string;
     dateOfBirth?: string;
@@ -96,7 +104,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose between 3 and 10 interests." }, { status: 400 });
   }
 
-  const env = await getCloudflareEnv();
   const now = Math.floor(Date.now() / 1000);
 
   const statements = [

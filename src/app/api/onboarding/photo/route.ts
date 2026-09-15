@@ -40,11 +40,14 @@ export async function POST(request: Request) {
   }
 
   const env = await getCloudflareEnv();
-  const profile = await env.DB.prepare("SELECT user_id FROM profiles WHERE user_id = ?")
+  const profile = await env.DB.prepare("SELECT user_id, profile_completed_at FROM profiles WHERE user_id = ?")
     .bind(session.user.id)
-    .first();
+    .first<{ user_id: string; profile_completed_at: number | null }>();
   if (!profile) {
     return NextResponse.json({ error: "Complete your profile details first." }, { status: 400 });
+  }
+  if (profile.profile_completed_at) {
+    return NextResponse.json({ error: "Your profile is already complete. Manage photos from your profile." }, { status: 409 });
   }
 
   const fallbackPreview = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9c9e8"/><stop offset="1" stop-color="#f1c8bb"/></linearGradient></defs><rect width="900" height="1200" fill="url(#g)"/><circle cx="450" cy="535" r="118" fill="#fff" fill-opacity=".75"/><path d="M420 510v-34c0-45 60-45 60 0v34" fill="none" stroke="#7650a8" stroke-width="22" stroke-linecap="round"/><rect x="390" y="505" width="120" height="105" rx="24" fill="#7650a8"/><circle cx="450" cy="552" r="13" fill="#fff"/><text x="450" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#2e2030">Photo private</text></svg>`;

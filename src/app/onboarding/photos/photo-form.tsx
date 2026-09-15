@@ -106,7 +106,7 @@ export default function PhotoForm() {
       setError(data.error || "We could not upload your photos.");
       return;
     }
-    router.push("/onboarding/complete");
+    router.push("/app/swipe");
     router.refresh();
   }
 

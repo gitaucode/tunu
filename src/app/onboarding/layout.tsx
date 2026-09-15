@@ -15,7 +15,7 @@ export default async function OnboardingLayout({ children }: Readonly<{ children
     env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim(),
   );
 
-  const [account, authUser] = await Promise.all([
+  const [account, authUser, profile] = await Promise.all([
     env.DB.prepare("SELECT status FROM users WHERE id = ? LIMIT 1")
       .bind(session.user.id)
       .first<{ status: string }>(),
@@ -24,6 +24,9 @@ export default async function OnboardingLayout({ children }: Readonly<{ children
           .bind(session.user.id)
           .first<{ email_verified: number | boolean | null }>()
       : Promise.resolve(null),
+    env.DB.prepare("SELECT profile_completed_at FROM profiles WHERE user_id = ? LIMIT 1")
+      .bind(session.user.id)
+      .first<{ profile_completed_at: number | null }>(),
   ]);
 
   if (account?.status && RESTRICTED_STATUSES.has(account.status)) {
@@ -35,6 +38,10 @@ export default async function OnboardingLayout({ children }: Readonly<{ children
     if (!emailVerified) {
       redirect(`/verify-email?email=${encodeURIComponent(session.user.email)}&sent=1`);
     }
+  }
+
+  if (profile?.profile_completed_at) {
+    redirect("/app/swipe");
   }
 
   return children;
