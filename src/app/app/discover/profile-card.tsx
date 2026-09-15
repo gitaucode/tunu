@@ -61,9 +61,9 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
       <div className={`${styles.details} ${polish.details}`}>
         <div className={`${styles.identity} ${polish.identity}`}>
           <div>
-            <h2 className={styles.verifiedName}>
+            <h2 style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
               <span>{profile.display_name}, {profile.age}</span>
-              {isVerified ? <OfficialBadge size={22} className={styles.verifiedBadge} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+              {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
             </h2>
             <p className={`${styles.locationLine} ${polish.location}`}><MapPin size={16} strokeWidth={2.3} /><span>{profile.locationText}{profile.distanceText ? ` · ${profile.distanceText}` : ""}</span></p>
           </div>
