@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import SwipeableCard from "../discover/swipeable-card";
 import ProfileCard from "../discover/profile-card";
 import polish from "../discover/discover-card-polish.module.css";
@@ -36,52 +37,60 @@ type SwipeRequest = {
 };
 
 type Props = {
-  current: CardData;
-  next: CardData | null;
+  cards: CardData[];
   viewerPhotoId?: string | null;
 };
 
-export default function SwipeDeck({ current, next, viewerPhotoId }: Props) {
-  const [promoted, setPromoted] = useState(false);
-  const promoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+// How many cards must be left in the queue before we kick off a server refresh
+// to replenish. Set to 1 so the refresh happens in the background while the
+// user is still looking at the last card.
+const REFILL_THRESHOLD = 1;
+
+export default function SwipeDeck({ cards: initialCards, viewerPhotoId }: Props) {
+  const router = useRouter();
+  // The local queue of cards. The server pre-fetches up to 8; we drain it
+  // client-side so each swipe is instant with no round-trip.
+  const [queue, setQueue] = useState<CardData[]>(initialCards);
+  // Whether we've already fired a background refresh for this batch.
+  const refreshPending = useRef(false);
+
+  // Keep the queue in sync when the server re-renders with a fresh batch
+  // (after router.refresh() completes).
+  useEffect(() => {
+    setQueue(initialCards);
+    refreshPending.current = false;
+  }, [initialCards]);
+
+  const popCard = useCallback((targetUserId: string) => {
+    setQueue((prev) => {
+      const next = prev.filter((c) => c.profile.user_id !== targetUserId);
+      // Trigger a background server refresh when the buffer runs low so the
+      // next batch is ready before the user finishes the current deck.
+      if (next.length <= REFILL_THRESHOLD && !refreshPending.current) {
+        refreshPending.current = true;
+        router.refresh();
+      }
+      return next;
+    });
+  }, [router]);
 
   useEffect(() => {
     function handleSwipe(event: Event) {
       const detail = (event as CustomEvent<SwipeRequest>).detail;
-      if (!next || !detail || detail.targetUserId !== current.profile.user_id) return;
-
-      if (promoteTimer.current) clearTimeout(promoteTimer.current);
+      if (!detail) return;
       const duration = Math.max(180, detail.duration || 300);
-      promoteTimer.current = setTimeout(() => setPromoted(true), Math.max(160, duration - 20));
-    }
-
-    function handleReset(event: Event) {
-      const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
-      if (detail?.targetUserId !== current.profile.user_id) return;
-      if (promoteTimer.current) clearTimeout(promoteTimer.current);
-      setPromoted(false);
+      // Wait for the exit animation to finish, then pop the card.
+      setTimeout(() => popCard(detail.targetUserId), Math.max(160, duration - 20));
     }
 
     window.addEventListener("tunu:swipe-action", handleSwipe);
-    window.addEventListener("tunu:swipe-reset", handleReset);
-    return () => {
-      window.removeEventListener("tunu:swipe-action", handleSwipe);
-      window.removeEventListener("tunu:swipe-reset", handleReset);
-      if (promoteTimer.current) clearTimeout(promoteTimer.current);
-    };
-  }, [current.profile.user_id, next]);
+    return () => window.removeEventListener("tunu:swipe-action", handleSwipe);
+  }, [popCard]);
 
-  if (promoted && next) {
-    return (
-      <div className={polish.stack}>
-        <div className={polish.frontCard}>
-          <SwipeableCard key={next.profile.user_id} targetUserId={next.profile.user_id}>
-            <ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto />
-          </SwipeableCard>
-        </div>
-      </div>
-    );
-  }
+  const current = queue[0] ?? null;
+  const next = queue[1] ?? null;
+
+  if (!current) return null;
 
   return (
     <div className={polish.stack}>
