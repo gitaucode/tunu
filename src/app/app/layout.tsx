@@ -71,7 +71,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   ]);
 
   if (profile?.status && RESTRICTED_STATUSES.has(profile.status)) redirect("/account-restricted");
-  if (!profile?.profile_completed_at) redirect("/onboarding");
+  if (!profile?.profile_completed_at) redirect("/onboarding?resume=1");
 
   const incomingLikes = Number(likesCount?.count || 0);
   const unreadMessages = Number(unreadCount?.count || 0);
