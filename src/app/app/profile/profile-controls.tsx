@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./profile.module.css";
@@ -22,6 +23,10 @@ async function patchProfile(payload: Record<string, unknown>) {
   if (!response.ok) throw new Error(data.error || "We could not save your changes.");
 }
 
+function EditButton({ onClick }: { onClick: () => void }) {
+  return <button className={styles.sectionEdit} type="button" onClick={onClick}><Pencil size={15} strokeWidth={2} aria-hidden="true" /><span>Edit</span></button>;
+}
+
 export function AboutEditor({ displayName, city, bio }: { displayName: string; city: string; bio: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -42,7 +47,7 @@ export function AboutEditor({ displayName, city, bio }: { displayName: string; c
     } finally { setSaving(false); }
   }
 
-  if (!editing) return <button className={styles.sectionEdit} type="button" onClick={() => setEditing(true)}>Edit</button>;
+  if (!editing) return <EditButton onClick={() => setEditing(true)} />;
 
   return (
     <div className={styles.inlineEditor}>
@@ -79,7 +84,7 @@ export function InterestsEditor({ initialIds }: { initialIds: string[] }) {
     finally { setSaving(false); }
   }
 
-  if (!editing) return <button className={styles.sectionEdit} type="button" onClick={() => setEditing(true)}>Edit</button>;
+  if (!editing) return <EditButton onClick={() => setEditing(true)} />;
 
   return (
     <div className={styles.inlinePanel}>
@@ -107,7 +112,7 @@ export function DatingEditor({ initialValue }: { initialValue: string }) {
     finally { setSaving(false); }
   }
 
-  if (!editing) return <button className={styles.sectionEdit} type="button" onClick={() => setEditing(true)}>Edit</button>;
+  if (!editing) return <EditButton onClick={() => setEditing(true)} />;
 
   return (
     <div className={styles.inlineSelectEditor}>
