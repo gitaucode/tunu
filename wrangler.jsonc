@@ -59,6 +59,22 @@
     {
       "pattern": "jointunu.com/_next/*",
       "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/sw.js",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/manifest.json",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/offline.html",
+      "zone_name": "jointunu.com"
+    },
+    {
+      "pattern": "jointunu.com/pwa/*",
+      "zone_name": "jointunu.com"
     }
   ],
   "secrets": {
