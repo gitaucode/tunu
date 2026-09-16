@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronUp, Heart, MapPin, X } from "lucide-react";
+import { Heart, MapPin } from "lucide-react";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
 import DiscoverPhotoCarousel from "./discover-photo-carousel";
+import ProfileDetailActions from "./profile-detail-actions";
 import SeededProfileInfo from "./seeded-profile-info";
 import styles from "./discover.module.css";
 import polish from "./discover-card-polish.module.css";
@@ -36,6 +37,25 @@ type Props = {
   viewerPhotoId?: string | null;
   showActions?: boolean;
 };
+
+function EyeOpenIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="13" r="2" stroke="currentColor" strokeLinejoin="round" />
+      <path d="M12 7.5C7.69517 7.5 4.47617 11.0833 3.39473 12.4653C3.14595 12.7832 3.14595 13.2168 3.39473 13.5347C4.47617 14.9167 7.69517 18.5 12 18.5C16.3048 18.5 19.5238 14.9167 20.6053 13.5347C20.8541 13.2168 20.8541 12.7832 20.6053 12.4653C19.5238 11.0833 16.3048 7.5 12 7.5Z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M4.71 3.29a1 1 0 0 0-1.42 1.42l5.63 5.63a3.5 3.5 0 0 0 4.74 4.74l5.63 5.63a1 1 0 0 0 1.42 0 1 1 0 0 0 0-1.42zM12 13.5a1.5 1.5 0 0 1-1.5-1.5v-.07l1.56 1.56z" />
+      <path d="M12.22 17c-4.3.1-7.12-3.59-8-5a13.7 13.7 0 0 1 2.24-2.72L5 7.87a15.89 15.89 0 0 0-2.87 3.63 1 1 0 0 0 0 1c.63 1.09 4 6.5 9.89 6.5h.25a9.48 9.48 0 0 0 3.23-.67l-1.58-1.58a7.74 7.74 0 0 1-1.7.25z" />
+      <path d="M21.87 11.5c-.64-1.11-4.17-6.68-10.14-6.5a9.48 9.48 0 0 0-3.23.67l1.58 1.58a7.74 7.74 0 0 1 1.7-.25c4.29-.11 7.11 3.59 8 5a13.7 13.7 0 0 1-2.29 2.72L19 16.13a15.89 15.89 0 0 0 2.91-3.63 1 1 0 0 0-.04-1z" />
+    </svg>
+  );
+}
 
 function formatIntention(value: string | null) {
   if (!value) return null;
@@ -88,17 +108,23 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
       <section className={`${styles.discoverCard} ${polish.card}`}>
         <div className={`${styles.photo} ${polish.photo}`}>
           {photos.length ? <DiscoverPhotoCarousel key={profile.user_id} photos={photos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
+          {showActions ? (
+            <button
+              type="button"
+              className={sheet.openButton}
+              onClick={() => setExpanded(true)}
+              aria-label={`View ${profile.display_name}'s full profile`}
+              title="View profile"
+            >
+              <EyeOpenIcon />
+            </button>
+          ) : null}
         </div>
         <div className={`${styles.details} ${polish.details}`}>
           <div className={`${styles.identity} ${polish.identity}`}>
             <div>
               <h2>{profile.display_name}, {profile.age}</h2>
               <LocationLine profile={profile} className={`${styles.locationLine} ${polish.location}`} />
-              {showActions ? (
-                <button type="button" className={sheet.openButton} onClick={() => setExpanded(true)} aria-label={`View ${profile.display_name}'s full profile`}>
-                  View full profile <ChevronUp size={14} strokeWidth={2.2} />
-                </button>
-              ) : null}
             </div>
             {showActions && !expanded ? (
               <div className={polish.safety}>
@@ -129,8 +155,8 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
           <section className={sheet.sheet} role="dialog" aria-modal="true" aria-labelledby={`profile-details-${profile.user_id}`}>
             <div className={sheet.hero}>
               {photos.length ? <DiscoverPhotoCarousel key={`detail-${profile.user_id}`} photos={photos} displayName={profile.display_name} /> : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
-              <button type="button" className={sheet.close} onClick={() => setExpanded(false)} aria-label="Close full profile">
-                <X size={20} strokeWidth={2} />
+              <button type="button" className={sheet.close} onClick={() => setExpanded(false)} aria-label="Hide full profile" title="Hide profile">
+                <EyeOffIcon />
               </button>
             </div>
 
@@ -160,7 +186,14 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
             </div>
 
             <div className={sheet.actions}>
-              <DiscoverActions key={`detail-actions-${profile.user_id}`} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} />
+              <ProfileDetailActions
+                targetUserId={profile.user_id}
+                displayName={profile.display_name}
+                isSeeded={isSeeded}
+                viewerPhotoId={viewerPhotoId || null}
+                targetPhotoId={targetPhotoId}
+                onDismiss={() => setExpanded(false)}
+              />
             </div>
           </section>
         </div>
