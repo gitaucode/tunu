@@ -52,14 +52,14 @@ export default function SwipeDeck({ cards, viewerPhotoId }: Props) {
   useEffect(() => {
     setIndex(0);
     setPromoted(false);
-  }, [cards]);
+  }, [cards[0]?.profile.user_id]);
 
   useEffect(() => {
     if (!current) return;
 
     function handleSwipe(event: Event) {
       const detail = (event as CustomEvent<SwipeRequest>).detail;
-      if (!next || !detail || detail.targetUserId !== current!.profile.user_id) return;
+      if (!next || !detail || detail.targetUserId !== current.profile.user_id) return;
 
       if (promoteTimer.current) clearTimeout(promoteTimer.current);
       const duration = Math.max(180, detail.duration || 300);
@@ -68,22 +68,20 @@ export default function SwipeDeck({ cards, viewerPhotoId }: Props) {
 
     function handleReset(event: Event) {
       const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
-      if (detail?.targetUserId !== current!.profile.user_id) return;
+      if (detail?.targetUserId !== current.profile.user_id) return;
       if (promoteTimer.current) clearTimeout(promoteTimer.current);
       setPromoted(false);
     }
 
     function handleCommitted(event: Event) {
       const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
-      if (detail?.targetUserId !== current!.profile.user_id) return;
+      if (detail?.targetUserId !== current.profile.user_id) return;
       if (promoteTimer.current) clearTimeout(promoteTimer.current);
 
       if (next) {
         setIndex((value) => value + 1);
         setPromoted(false);
       } else {
-        // Refill only when the local deck is exhausted instead of refreshing
-        // the entire server page after every swipe.
         router.refresh();
       }
     }

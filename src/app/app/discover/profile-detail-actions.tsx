@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Heart, Star, X } from "lucide-react";
 import MatchCelebration from "../match-celebration";
 import styles from "./profile-detail-actions.module.css";
@@ -34,6 +33,10 @@ function clearRewind() {
   try { window.sessionStorage.removeItem(REWIND_STORAGE_KEY); } catch {}
 }
 
+function commitSwipe(targetUserId: string) {
+  window.dispatchEvent(new CustomEvent("tunu:swipe-committed", { detail: { targetUserId } }));
+}
+
 export default function ProfileDetailActions({
   targetUserId,
   displayName,
@@ -42,7 +45,6 @@ export default function ProfileDetailActions({
   targetPhotoId,
   onDismiss,
 }: Props) {
-  const router = useRouter();
   const [loading, setLoading] = useState<DiscoveryAction | "favorite" | null>(null);
   const [favorited, setFavorited] = useState(false);
   const [favoriteKnown, setFavoriteKnown] = useState(false);
@@ -108,7 +110,7 @@ export default function ProfileDetailActions({
       detail: { targetUserId, action, duration, source: "detail" },
     }));
     onDismiss();
-    window.setTimeout(() => router.refresh(), duration - 10);
+    window.setTimeout(() => commitSwipe(targetUserId), duration - 10);
   }
 
   async function toggleFavorite() {
@@ -138,7 +140,7 @@ export default function ProfileDetailActions({
   function continueAfterMatch() {
     setMatched(false);
     onDismiss();
-    router.refresh();
+    commitSwipe(targetUserId);
   }
 
   return (

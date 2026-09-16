@@ -1,5 +1,5 @@
-const MAX_PROFILE_DIMENSION = 2400;
-const JPEG_QUALITY = 0.9;
+const MAX_PROFILE_DIMENSION = 1440;
+const JPEG_QUALITY = 0.82;
 
 function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob>((resolve, reject) => {
@@ -23,9 +23,6 @@ function loadBrowserOrientedImage(url: string) {
 export async function prepareProfilePhoto(file: File) {
   const objectUrl = URL.createObjectURL(file);
   try {
-    // Let the browser decode EXIF orientation before we measure or draw.
-    // This avoids portrait photos being re-encoded with swapped/stretched dimensions
-    // while still stripping metadata from the final JPEG.
     const image = await loadBrowserOrientedImage(objectUrl);
     const sourceWidth = image.naturalWidth;
     const sourceHeight = image.naturalHeight;

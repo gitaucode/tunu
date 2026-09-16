@@ -70,6 +70,10 @@ function writeRewindEntry(entry: RewindEntry | null) {
   } catch {}
 }
 
+function commitSwipe(targetUserId: string) {
+  window.dispatchEvent(new CustomEvent("tunu:swipe-committed", { detail: { targetUserId } }));
+}
+
 export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, isSeeded = false, viewerPhotoId, targetPhotoId }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | "intro" | "rewind" | null>(null);
@@ -100,10 +104,10 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
   const continueAfterMatch = useCallback(() => {
     setMatched(false);
-    router.refresh();
-  }, [router]);
+    commitSwipe(targetUserId);
+  }, [targetUserId]);
 
-  const act = useCallback(async (action: "interest" | "pass" | "intro", templateKey?: IntroductionTemplateKey, refreshDelay = 0) => {
+  const act = useCallback(async (action: "interest" | "pass" | "intro", templateKey?: IntroductionTemplateKey, animationDelay = 0) => {
     if (loading) return;
     setLoading(action);
     setError("");
@@ -128,17 +132,14 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
       return;
     }
 
-    const remainingDelay = refreshDelay > 0
-      ? Math.max(0, refreshDelay - (performance.now() - startedAt))
+    const remainingDelay = animationDelay > 0
+      ? Math.max(0, animationDelay - (performance.now() - startedAt))
       : 0;
 
     if (data.seeded) {
-      // Seeded beta profiles mimic normal swipe behavior, but they never enter
-      // the real social graph. Do not create a rewind entry that would call the
-      // real likes/passes rewind endpoint.
       clearRewind();
-      if (remainingDelay > 0) window.setTimeout(() => router.refresh(), remainingDelay);
-      else router.refresh();
+      if (remainingDelay > 0) window.setTimeout(() => commitSwipe(targetUserId), remainingDelay);
+      else commitSwipe(targetUserId);
       return;
     }
 
@@ -157,9 +158,9 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     if (action === "interest" || action === "pass") rememberSwipe(action);
     else clearRewind();
 
-    if (remainingDelay > 0) window.setTimeout(() => router.refresh(), remainingDelay);
-    else router.refresh();
-  }, [clearRewind, loading, rememberSwipe, router, targetUserId]);
+    if (remainingDelay > 0) window.setTimeout(() => commitSwipe(targetUserId), remainingDelay);
+    else commitSwipe(targetUserId);
+  }, [clearRewind, loading, rememberSwipe, targetUserId]);
 
   const rewind = useCallback(async () => {
     const entry = rewindEntry || readRewindEntry();
