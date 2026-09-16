@@ -31,6 +31,13 @@ const securityHeaders = [
   { key: "Origin-Agent-Cluster", value: "?1" },
 ];
 
+const noStoreHeaders = [
+  { key: "Cache-Control", value: "private, no-store, no-cache, must-revalidate, max-age=0" },
+  { key: "Pragma", value: "no-cache" },
+  { key: "CDN-Cache-Control", value: "no-store" },
+  { key: "Cloudflare-CDN-Cache-Control", value: "no-store" },
+];
+
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_TUNU_BUILD_VERSION: tunuBuildVersion,
@@ -62,19 +69,21 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // App shell documents must never be served stale. Every navigation to
+        // App documents must never be served stale. Every navigation to
         // /app/* fetches a fresh server-rendered response so the installed PWA
         // always shows the current UI after a deployment.
-        // /_next/static/* is intentionally excluded — those files are
-        // content-addressed and safe to cache aggressively.
         source: "/app/:path*",
-        headers: [
-          { key: "Cache-Control", value: "private, no-store, no-cache, must-revalidate, max-age=0" },
-          { key: "Pragma", value: "no-cache" },
-          // Tell Cloudflare and other CDN edge layers not to cache these responses.
-          { key: "CDN-Cache-Control", value: "no-store" },
-          { key: "Cloudflare-CDN-Cache-Control", value: "no-store" },
-        ],
+        headers: noStoreHeaders,
+      },
+      {
+        // The service worker controls the whole installed PWA. Never let a
+        // browser or CDN keep an older worker after a deployment.
+        source: "/sw.js",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/manifest.json",
+        headers: noStoreHeaders,
       },
       {
         source: "/(.*)",
