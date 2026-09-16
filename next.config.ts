@@ -57,6 +57,21 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // App shell documents must never be served stale. Every navigation to
+        // /app/* fetches a fresh server-rendered response so the installed PWA
+        // always shows the current UI after a deployment.
+        // /_next/static/* is intentionally excluded — those files are
+        // content-addressed and safe to cache aggressively.
+        source: "/app/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, no-cache, must-revalidate, max-age=0" },
+          { key: "Pragma", value: "no-cache" },
+          // Tell Cloudflare and other CDN edge layers not to cache these responses.
+          { key: "CDN-Cache-Control", value: "no-store" },
+          { key: "Cloudflare-CDN-Cache-Control", value: "no-store" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: securityHeaders,
       },
