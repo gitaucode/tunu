@@ -8,6 +8,7 @@ import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
 import DiscoverPhotoCarousel from "./discover-photo-carousel";
+import ProfileDetailActions from "./profile-detail-actions";
 import SeededProfileInfo from "./seeded-profile-info";
 import styles from "./discover.module.css";
 import polish from "./discover-card-polish.module.css";
@@ -141,14 +142,13 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
         </div>
 
         <div className={sheet.actions}>
-          <DiscoverActions
-            key={`detail-actions-${profile.user_id}`}
+          <ProfileDetailActions
             targetUserId={profile.user_id}
             displayName={profile.display_name}
-            allowIntroductions={Boolean(profile.allow_introductions)}
             isSeeded={isSeeded}
             viewerPhotoId={viewerPhotoId || null}
             targetPhotoId={targetPhotoId}
+            onDismiss={() => setExpanded(false)}
           />
         </div>
       </section>
