@@ -1,4 +1,4 @@
-const CACHE_NAME = "tunu-shell-v4";
+const CACHE_NAME = "tunu-shell-v5";
 const STATIC_ASSETS = [
   "/offline.html",
   "/pwa/tunu-180.png",
@@ -32,6 +32,15 @@ async function recoveryPage() {
   return caches.match("/offline.html");
 }
 
+/**
+ * Returns true for any navigation whose destination is the authenticated app
+ * shell: /app and /app/* (e.g. /app/swipe, /app/messages).
+ */
+function isAppNavigation(url) {
+  const p = url.pathname;
+  return p === "/app" || p.startsWith("/app/");
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -42,13 +51,28 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
-        const preloaded = await event.preloadResponse;
-        const response = preloaded || await fetch(request);
+        let response;
+
+        if (isAppNavigation(url)) {
+          // For /app/* navigations, bypass navigation preload entirely and
+          // always fetch directly with cache:"no-store". This prevents the
+          // browser (and any intermediate HTTP cache) from serving a stale
+          // HTML document after a deployment, which was causing the installed
+          // PWA to render an older app UI even though JS/CSS were up to date.
+          response = await fetch(request, { cache: "no-store" });
+        } else {
+          // Marketing pages and other routes can benefit from navigation preload
+          // because staleness is not a critical concern there.
+          const preloaded = await event.preloadResponse;
+          response = preloaded || await fetch(request);
+        }
+
         if (response.status >= 500) {
           return (await recoveryPage()) || response;
         }
         return response;
       } catch {
+        // Offline or network failure — show the offline shell.
         return (await recoveryPage()) || Response.error();
       }
     })());
