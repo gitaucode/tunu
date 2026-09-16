@@ -3,12 +3,22 @@ import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { ALLOWED_IMAGE_TYPES, imageMimeMatchesBytes } from "@/lib/image-upload";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
+import { REFERRAL_REWARD_DAYS } from "@/lib/tunu-plus";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_PREVIEW_SIZE = 2 * 1024 * 1024;
 const MAX_PHOTOS = 6;
 const MIN_PHOTOS = 2;
 const ALLOWED_VISIBILITY = new Set(["public", "after_match", "approval_required"]);
+
+function readCookie(request: Request, name: string) {
+  const header = request.headers.get("cookie") || "";
+  for (const part of header.split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(value.join("="));
+  }
+  return "";
+}
 
 export async function POST(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
@@ -96,6 +106,53 @@ export async function POST(request: Request) {
     ];
     await env.DB.batch(statements);
 
+    const referralCode = readCookie(request, "tunu_ref").trim().toUpperCase();
+    if (referralCode) {
+      try {
+        const inviter = await env.DB.prepare(`
+          SELECT rc.user_id
+          FROM referral_codes rc
+          JOIN users u ON u.id = rc.user_id
+          JOIN profiles p ON p.user_id = rc.user_id
+          WHERE rc.code = ? COLLATE NOCASE
+            AND u.status = 'active'
+            AND p.profile_completed_at IS NOT NULL
+          LIMIT 1
+        `).bind(referralCode).first<{ user_id: string }>();
+        const existingReferral = await env.DB.prepare(
+          "SELECT id FROM referrals WHERE invited_user_id = ? LIMIT 1",
+        ).bind(session.user.id).first<{ id: string }>();
+
+        if (inviter?.user_id && inviter.user_id !== session.user.id && !existingReferral) {
+          const rewardSeconds = REFERRAL_REWARD_DAYS * 24 * 60 * 60;
+          await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO referrals (id, inviter_user_id, invited_user_id, code, status, reward_days, created_at, qualified_at)
+              VALUES (?, ?, ?, ?, 'qualified', ?, ?, ?)
+            `).bind(crypto.randomUUID(), inviter.user_id, session.user.id, referralCode, REFERRAL_REWARD_DAYS, now, now),
+            env.DB.prepare(`
+              INSERT INTO tunu_plus_entitlements (user_id, plus_until, last_source, updated_at)
+              VALUES (?, ?, 'referral', ?)
+              ON CONFLICT(user_id) DO UPDATE SET
+                plus_until = MAX(tunu_plus_entitlements.plus_until, ?) + ?,
+                last_source = 'referral',
+                updated_at = excluded.updated_at
+            `).bind(inviter.user_id, now + rewardSeconds, now, now, rewardSeconds),
+            env.DB.prepare(`
+              INSERT INTO tunu_plus_entitlements (user_id, plus_until, last_source, updated_at)
+              VALUES (?, ?, 'referral', ?)
+              ON CONFLICT(user_id) DO UPDATE SET
+                plus_until = MAX(tunu_plus_entitlements.plus_until, ?) + ?,
+                last_source = 'referral',
+                updated_at = excluded.updated_at
+            `).bind(session.user.id, now + rewardSeconds, now, now, rewardSeconds),
+          ]);
+        }
+      } catch (referralError) {
+        console.error("TUNU referral reward failed", referralError);
+      }
+    }
+
     await Promise.all((existing.results || []).flatMap((photo) => [
       env.PROFILE_PHOTOS.delete(photo.r2_key),
       env.PROFILE_PHOTOS.delete(photo.blurred_r2_key),
@@ -109,5 +166,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "We could not save your photos. Please try again." }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, count: uploaded.length });
+  const response = NextResponse.json({ ok: true, count: uploaded.length });
+  response.cookies.set("tunu_ref", "", { path: "/", maxAge: 0 });
+  return response;
 }
