@@ -5,6 +5,7 @@ import { getCurrentSession } from "@/lib/session";
 import AppRefresh from "./app-refresh";
 import AppNav from "./app-nav";
 import MobileNav from "./mobile-nav";
+import PullToRefresh from "./pull-to-refresh";
 import styles from "./shell.module.css";
 
 const RESTRICTED_STATUSES = new Set(["suspended", "banned", "deleted"]);
@@ -102,6 +103,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   return (
     <div className={styles.shell}>
       <AppRefresh />
+      <PullToRefresh />
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
         <Link href="/app/swipe" className={styles.logo} aria-label="TUNU home">
