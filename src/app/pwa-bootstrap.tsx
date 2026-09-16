@@ -11,7 +11,10 @@ type InstallPromptEvent = Event & {
 
 const DISMISSED_KEY = "tunu:pwa-install-dismissed-at";
 const INSTALLED_KEY = "tunu:pwa-installed";
+const UPDATE_RELOAD_KEY = "tunu:pwa-update-reload";
 const REMIND_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const UPDATE_CHECK_MS = 5 * 60 * 1000;
+const CURRENT_BUILD_VERSION = process.env.NEXT_PUBLIC_TUNU_BUILD_VERSION || "dev";
 
 function isStandalone() {
   const navigatorWithStandalone = navigator as Navigator & { standalone?: boolean };
@@ -48,6 +51,15 @@ function clearInstalledFlag() {
   try { window.localStorage.removeItem(INSTALLED_KEY); } catch {}
 }
 
+function reloadForUpdate(version: string) {
+  try {
+    const previous = window.sessionStorage.getItem(UPDATE_RELOAD_KEY);
+    if (previous === version) return;
+    window.sessionStorage.setItem(UPDATE_RELOAD_KEY, version);
+  } catch {}
+  window.location.reload();
+}
+
 export default function PwaBootstrap() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
@@ -57,17 +69,77 @@ export default function PwaBootstrap() {
   const [installedSuccess, setInstalledSuccess] = useState(false);
 
   useEffect(() => {
+    let registration: ServiceWorkerRegistration | null = null;
+    let updateTimer: number | null = null;
+    let checking = false;
+
+    async function checkForNewBuild() {
+      if (checking || !navigator.onLine) return;
+      checking = true;
+      try {
+        const response = await fetch(`/api/version?t=${Date.now()}`, {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" },
+        });
+        if (!response.ok) return;
+        const data = await response.json().catch(() => null) as { version?: string } | null;
+        const deployedVersion = String(data?.version || "");
+        if (deployedVersion && deployedVersion !== CURRENT_BUILD_VERSION) {
+          if (registration) await registration.update().catch(() => undefined);
+          reloadForUpdate(deployedVersion);
+        }
+      } catch {
+        // Network failures are handled by the app's offline fallback.
+      } finally {
+        checking = false;
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") void checkForNewBuild();
+    }
+
+    function handleControllerChange() {
+      void checkForNewBuild();
+    }
+
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
-        .then((registration) => registration.update())
+        .then(async (nextRegistration) => {
+          registration = nextRegistration;
+          await nextRegistration.update().catch(() => undefined);
+          void checkForNewBuild();
+        })
         .catch(() => undefined);
+
+      navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+    } else {
+      void checkForNewBuild();
     }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", checkForNewBuild);
+    window.addEventListener("online", checkForNewBuild);
+    updateTimer = window.setInterval(() => void checkForNewBuild(), UPDATE_CHECK_MS);
 
     if (isStandalone()) {
       markInstalled();
-      return;
     }
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", checkForNewBuild);
+      window.removeEventListener("online", checkForNewBuild);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+      }
+      if (updateTimer !== null) window.clearInterval(updateTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isStandalone()) return;
     if (!isMobileDevice()) return;
 
     const iosDevice = isIOSDevice();
