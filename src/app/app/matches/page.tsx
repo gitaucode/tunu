@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { ChevronRight, Heart, Inbox, Send } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
+import PlusNudge from "../plus-nudge";
 import SafetyMenu from "../safety-menu";
 import LikeBackButton from "../likes/like-back-button";
 import WithdrawInterestButton from "../likes/withdraw-interest-button";
@@ -107,7 +109,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
   const activeTab: Tab = params.tab === "likes" || params.tab === "sent" ? params.tab : "matches";
   const env = await getCloudflareEnv();
 
-  const [matchCountRow, incomingCountRow, outgoingCountRow] = await Promise.all([
+  const [matchCountRow, incomingCountRow, outgoingCountRow, plusStatus] = await Promise.all([
     env.DB.prepare(`
       SELECT COUNT(*) AS count
       FROM matches m
@@ -146,6 +148,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
              OR (b.blocker_id = l.recipient_id AND b.blocked_id = ?)
         )
     `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+    getTunuPlusStatus(env, session.user.id),
   ]);
 
   const matchCount = Number(matchCountRow?.count || 0);
@@ -185,14 +188,14 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
     ]);
     matches = matchRows.results;
     hasApprovalPhotos = Number(privatePhotoCount?.count || 0) > 0;
-  } else if (activeTab === "likes") {
+  } else if (activeTab === "likes" && plusStatus.active) {
     const [peopleRows, viewerPhoto] = await Promise.all([
       env.DB.prepare(INCOMING_LIST_SQL).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<InterestRow>(),
       env.DB.prepare("SELECT id FROM profile_photos WHERE user_id = ? AND is_primary = 1 LIMIT 1").bind(session.user.id).first<{ id: string }>(),
     ]);
     people = peopleRows.results;
     viewerPhotoId = viewerPhoto?.id || null;
-  } else {
+  } else if (activeTab === "sent") {
     const peopleRows = await env.DB.prepare(OUTGOING_LIST_SQL).bind(session.user.id, session.user.id, session.user.id).all<InterestRow>();
     people = peopleRows.results;
   }
@@ -263,6 +266,13 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
             <Link href="/app/swipe">Start swiping</Link>
           </section>
         )
+      ) : activeTab === "likes" && !plusStatus.active ? (
+        <PlusNudge
+          variant="gate"
+          title={incomingCount ? `${incomingCount} ${incomingCount === 1 ? "woman likes" : "women like"} you` : "See who likes you"}
+          description={incomingCount ? "Their profiles are waiting here. Unlock TUNU+ to see who already showed interest and decide who you want to meet." : "With TUNU+, people who like you appear here before you match."}
+          cta="Unlock with TUNU+"
+        />
       ) : people.length ? (
         <section className={social.peopleGrid}>
           {people.map((person) => {

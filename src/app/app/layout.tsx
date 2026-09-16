@@ -2,9 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import AppRefresh from "./app-refresh";
 import AppNav from "./app-nav";
 import MobileNav from "./mobile-nav";
+import PlusIntroNudge from "./plus-intro-nudge";
 import PullToRefresh from "./pull-to-refresh";
 import styles from "./shell.module.css";
 
@@ -30,59 +32,62 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim(),
   );
 
-  const shell = await env.DB.prepare(`
-    SELECT
-      au."emailVerified" AS email_verified,
-      p.display_name,
-      p.profile_completed_at,
-      (
-        SELECT pp.id
-        FROM profile_photos pp
-        WHERE pp.user_id = au.id AND pp.is_primary = 1
-        ORDER BY pp.position ASC
-        LIMIT 1
-      ) AS photo_id,
-      u.status,
-      (
-        SELECT COUNT(*)
-        FROM likes l
-        WHERE l.recipient_id = au.id
-          AND NOT EXISTS (
-            SELECT 1 FROM likes mine
-            WHERE mine.sender_id = au.id AND mine.recipient_id = l.sender_id
-          )
-          AND NOT EXISTS (
-            SELECT 1 FROM passes ps
-            WHERE ps.sender_id = au.id AND ps.recipient_id = l.sender_id
-          )
-          AND NOT EXISTS (
-            SELECT 1 FROM blocks b
-            WHERE (b.blocker_id = au.id AND b.blocked_id = l.sender_id)
-               OR (b.blocker_id = l.sender_id AND b.blocked_id = au.id)
-          )
-      ) AS likes_count,
-      (
-        SELECT COUNT(*)
-        FROM messages msg
-        JOIN conversations c ON c.id = msg.conversation_id
-        JOIN matches m ON m.id = c.match_id
-        WHERE msg.sender_id <> au.id
-          AND msg.read_at IS NULL
-          AND msg.deleted_at IS NULL
-          AND m.unmatched_at IS NULL
-          AND (m.user_a_id = au.id OR m.user_b_id = au.id)
-      ) AS unread_messages,
-      (
-        SELECT COUNT(*)
-        FROM notifications n
-        WHERE n.user_id = au.id AND n.read_at IS NULL
-      ) AS unread_notifications
-    FROM "user" au
-    LEFT JOIN profiles p ON p.user_id = au.id
-    LEFT JOIN users u ON u.id = au.id
-    WHERE au.id = ?
-    LIMIT 1
-  `).bind(session.user.id).first<ShellState>();
+  const [shell, plusStatus] = await Promise.all([
+    env.DB.prepare(`
+      SELECT
+        au."emailVerified" AS email_verified,
+        p.display_name,
+        p.profile_completed_at,
+        (
+          SELECT pp.id
+          FROM profile_photos pp
+          WHERE pp.user_id = au.id AND pp.is_primary = 1
+          ORDER BY pp.position ASC
+          LIMIT 1
+        ) AS photo_id,
+        u.status,
+        (
+          SELECT COUNT(*)
+          FROM likes l
+          WHERE l.recipient_id = au.id
+            AND NOT EXISTS (
+              SELECT 1 FROM likes mine
+              WHERE mine.sender_id = au.id AND mine.recipient_id = l.sender_id
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM passes ps
+              WHERE ps.sender_id = au.id AND ps.recipient_id = l.sender_id
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = au.id AND b.blocked_id = l.sender_id)
+                 OR (b.blocker_id = l.sender_id AND b.blocked_id = au.id)
+            )
+        ) AS likes_count,
+        (
+          SELECT COUNT(*)
+          FROM messages msg
+          JOIN conversations c ON c.id = msg.conversation_id
+          JOIN matches m ON m.id = c.match_id
+          WHERE msg.sender_id <> au.id
+            AND msg.read_at IS NULL
+            AND msg.deleted_at IS NULL
+            AND m.unmatched_at IS NULL
+            AND (m.user_a_id = au.id OR m.user_b_id = au.id)
+        ) AS unread_messages,
+        (
+          SELECT COUNT(*)
+          FROM notifications n
+          WHERE n.user_id = au.id AND n.read_at IS NULL
+        ) AS unread_notifications
+      FROM "user" au
+      LEFT JOIN profiles p ON p.user_id = au.id
+      LEFT JOIN users u ON u.id = au.id
+      WHERE au.id = ?
+      LIMIT 1
+    `).bind(session.user.id).first<ShellState>(),
+    getTunuPlusStatus(env, session.user.id),
+  ]);
 
   if (!shell) redirect("/login");
 
@@ -115,9 +120,11 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           incomingLikes={incomingLikes}
           unreadMessages={unreadMessages}
           unreadNotifications={unreadNotifications}
+          plusActive={plusStatus.active}
         />
       </header>
       <div className={styles.main} id="app-content">{children}</div>
+      <PlusIntroNudge plusActive={plusStatus.active} />
       <MobileNav incomingLikes={incomingLikes} unreadMessages={unreadMessages} />
     </div>
   );

@@ -1,0 +1,6 @@
+.nudge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:18px 20px;border:1px solid rgba(95,60,112,.13);border-radius:22px;background:#f3e9f7;color:var(--ink);box-shadow:var(--app-shadow-xs)}
+.icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#654c77;box-shadow:0 4px 14px rgba(51,32,58,.06)}
+.copy{display:grid;gap:3px;min-width:0}.eyebrow{font-size:9px;font-weight:950;letter-spacing:1.35px;color:#8b5b72}.copy strong{font-size:15px;line-height:1.25}.copy p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.action{min-height:40px;padding:0 14px;border-radius:999px;background:#35213c;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:10px;font-weight:900;white-space:nowrap}
+.strip{margin:0 0 18px}.card{margin:18px 0}.gate{max-width:620px;margin:34px auto;padding:28px;grid-template-columns:auto minmax(0,1fr)}.gate .action{grid-column:1/-1;width:100%;min-height:48px;margin-top:4px}.active{background:#edf4ea}.active .icon{color:#3f7a58;background:#fff}.active .eyebrow{color:#3f7a58}
+@media(max-width:760px){.nudge{grid-template-columns:auto minmax(0,1fr);padding:16px;border-radius:20px}.action{grid-column:1/-1;width:100%;min-height:44px}.strip{margin-bottom:14px}.gate{margin:24px 0;padding:20px}}

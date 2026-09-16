@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
+import PlusNudge from "../plus-nudge";
 import ChangePassword from "./change-password";
 import NotificationSettings from "./notification-settings";
 import SignOutButton from "./sign-out-button";
@@ -18,24 +20,27 @@ export default async function SettingsPage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const profile = await env.DB.prepare(`
-    SELECT
-      p.display_name,
-      p.is_discoverable,
-      p.show_distance,
-      pp.visibility,
-      COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions
-    FROM profiles p
-    LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-    WHERE p.user_id = ?
-    LIMIT 1
-  `).bind(session.user.id).first<{
-    display_name: string;
-    is_discoverable: number;
-    show_distance: number;
-    visibility: string | null;
-    allow_introductions: number;
-  }>();
+  const [profile, plusStatus] = await Promise.all([
+    env.DB.prepare(`
+      SELECT
+        p.display_name,
+        p.is_discoverable,
+        p.show_distance,
+        pp.visibility,
+        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions
+      FROM profiles p
+      LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
+      WHERE p.user_id = ?
+      LIMIT 1
+    `).bind(session.user.id).first<{
+      display_name: string;
+      is_discoverable: number;
+      show_distance: number;
+      visibility: string | null;
+      allow_introductions: number;
+    }>(),
+    getTunuPlusStatus(env, session.user.id),
+  ]);
 
   let notificationPreferences = { matches: true, messages: true, likes: true, introductions: true };
   try {
@@ -76,6 +81,14 @@ export default async function SettingsPage() {
         <h1>Keep TUNU yours.</h1>
         <p>Account details, privacy shortcuts and the controls that should stay out of your dating profile.</p>
       </header>
+
+      <PlusNudge
+        variant="strip"
+        active={plusStatus.active}
+        title={plusStatus.active ? "Your TUNU+ access is active" : "You’re on TUNU Free"}
+        description={plusStatus.active ? "See your plan status, rewards and referral progress." : "Unlock Likes you and replay passed profiles with TUNU+. During beta, one successful referral gives you both a month free."}
+        cta={plusStatus.active ? "View TUNU+" : "Explore TUNU+"}
+      />
 
       <div className={styles.grid}>
         <section className={styles.card}>
