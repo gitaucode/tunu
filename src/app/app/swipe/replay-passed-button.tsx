@@ -21,6 +21,10 @@ export default function ReplayPassedButton() {
         setError(data.error || "We couldn’t replay your passed profiles.");
         return;
       }
+      if (!Number(data.restored || 0)) {
+        setError("You don’t have any passed profiles to replay yet.");
+        return;
+      }
       router.refresh();
     } catch {
       setError("Check your connection and try again.");

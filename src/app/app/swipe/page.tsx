@@ -214,7 +214,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     };
   });
 
-  const canReplayPasses = !discoveryLabel && Number(replayable?.count || 0) > 0;
+  const canReplayPasses = !discoveryLabel;
 
   return (
     <main className={`${styles.page} ${polish.pageClip}`}>
