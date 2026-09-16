@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import SwipeableCard from "../discover/swipeable-card";
 import ProfileCard from "../discover/profile-card";
 import polish from "../discover/discover-card-polish.module.css";
@@ -37,29 +36,19 @@ type SwipeRequest = {
 };
 
 type Props = {
-  cards: CardData[];
+  current: CardData;
+  next: CardData | null;
   viewerPhotoId?: string | null;
 };
 
-export default function SwipeDeck({ cards, viewerPhotoId }: Props) {
-  const router = useRouter();
-  const [index, setIndex] = useState(0);
+export default function SwipeDeck({ current, next, viewerPhotoId }: Props) {
   const [promoted, setPromoted] = useState(false);
   const promoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const current = cards[index] || null;
-  const next = cards[index + 1] || null;
 
   useEffect(() => {
-    setIndex(0);
-    setPromoted(false);
-  }, [cards]);
-
-  useEffect(() => {
-    if (!current) return;
-
     function handleSwipe(event: Event) {
       const detail = (event as CustomEvent<SwipeRequest>).detail;
-      if (!next || !detail || detail.targetUserId !== current!.profile.user_id) return;
+      if (!next || !detail || detail.targetUserId !== current.profile.user_id) return;
 
       if (promoteTimer.current) clearTimeout(promoteTimer.current);
       const duration = Math.max(180, detail.duration || 300);
@@ -68,38 +57,19 @@ export default function SwipeDeck({ cards, viewerPhotoId }: Props) {
 
     function handleReset(event: Event) {
       const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
-      if (detail?.targetUserId !== current!.profile.user_id) return;
+      if (detail?.targetUserId !== current.profile.user_id) return;
       if (promoteTimer.current) clearTimeout(promoteTimer.current);
       setPromoted(false);
     }
 
-    function handleCommitted(event: Event) {
-      const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
-      if (detail?.targetUserId !== current!.profile.user_id) return;
-      if (promoteTimer.current) clearTimeout(promoteTimer.current);
-
-      if (next) {
-        setIndex((value) => value + 1);
-        setPromoted(false);
-      } else {
-        // Refill only when the local deck is exhausted instead of refreshing
-        // the entire server page after every swipe.
-        router.refresh();
-      }
-    }
-
     window.addEventListener("tunu:swipe-action", handleSwipe);
     window.addEventListener("tunu:swipe-reset", handleReset);
-    window.addEventListener("tunu:swipe-committed", handleCommitted);
     return () => {
       window.removeEventListener("tunu:swipe-action", handleSwipe);
       window.removeEventListener("tunu:swipe-reset", handleReset);
-      window.removeEventListener("tunu:swipe-committed", handleCommitted);
       if (promoteTimer.current) clearTimeout(promoteTimer.current);
     };
-  }, [current, next, router]);
-
-  if (!current) return null;
+  }, [current.profile.user_id, next]);
 
   if (promoted && next) {
     return (
