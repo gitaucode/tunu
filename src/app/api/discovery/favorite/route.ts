@@ -3,18 +3,46 @@ import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
+async function getSessionAndEnv(request: Request) {
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) } as const;
+
+  const env = await getCloudflareEnv();
+  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
+  if (restricted) return { response: restricted } as const;
+
+  return { session, env } as const;
+}
+
+export async function GET(request: Request) {
+  const result = await getSessionAndEnv(request);
+  if ("response" in result) return result.response;
+
+  const { session, env } = result;
+  const targetUserId = new URL(request.url).searchParams.get("targetUserId") || "";
+  if (!targetUserId || targetUserId === session.user.id) {
+    return NextResponse.json({ error: "Invalid favorite request." }, { status: 400 });
+  }
+
+  const favorite = await env.DB.prepare(`
+    SELECT 1
+    FROM profile_favorites
+    WHERE viewer_user_id = ? AND target_user_id = ?
+    LIMIT 1
+  `).bind(session.user.id, targetUserId).first();
+
+  return NextResponse.json({ favorited: Boolean(favorite) });
+}
+
 export async function POST(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
   if (crossSite) return crossSite;
 
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const result = await getSessionAndEnv(request);
+  if ("response" in result) return result.response;
 
-  const env = await getCloudflareEnv();
-  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
-  if (restricted) return restricted;
-
+  const { session, env } = result;
   const body = await request.json().catch(() => ({})) as {
     targetUserId?: string;
     favorite?: boolean;
