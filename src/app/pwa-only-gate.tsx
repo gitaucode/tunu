@@ -56,22 +56,16 @@ export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode
         minHeight: "100dvh",
         display: "grid",
         placeItems: "center",
-        background: "#fff8f3",
-        color: "#2e2030",
-        padding: 24,
+        background: "#ffffff",
       }}
     >
-      <strong
-        style={{
-          display: "block",
-          fontSize: 34,
-          lineHeight: 1,
-          letterSpacing: -1.5,
-          fontFamily: "inherit",
-        }}
-      >
-        tunu✳
-      </strong>
+      <img
+        src="/pwa/tunu-splash-logo-256.png"
+        alt="TUNU"
+        width={160}
+        height={160}
+        style={{ display: "block", width: 160, height: "auto" }}
+      />
     </main>
   );
 }
