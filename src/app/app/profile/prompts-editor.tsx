@@ -8,6 +8,8 @@ import styles from "./profile.module.css";
 
 type Prompt = { prompt_key: string; answer: string };
 
+const promptActionStyle = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 46, padding: "0 16px" } as const;
+
 export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prompt[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -50,7 +52,7 @@ export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prom
   }
 
   if (!editing) return (
-    <button type="button" className={styles.sectionEdit} onClick={() => setEditing(true)}>
+    <button type="button" className={styles.sectionEdit} style={promptActionStyle} onClick={() => setEditing(true)}>
       {initialPrompts.length ? <Pencil size={15} strokeWidth={2} aria-hidden="true" /> : <Plus size={17} strokeWidth={2.2} aria-hidden="true" />}
       <span>{initialPrompts.length ? "Edit" : "Add"}</span>
     </button>
