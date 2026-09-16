@@ -98,7 +98,13 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
         {nav.map((item) => {
           const active = pathname.startsWith(item.href);
           return (
-            <Link aria-current={active ? "page" : undefined} key={item.href} href={item.href} className={active ? styles.navLinkActive : styles.navLink}>
+            <Link
+              aria-current={active ? "page" : undefined}
+              key={item.href}
+              href={item.href}
+              prefetch
+              className={active ? styles.navLinkActive : styles.navLink}
+            >
               <span className={styles.navIcon}><Icon name={item.icon} /></span>
               <span className={styles.navText}>{item.label}</span>
               {item.badge ? <span className={styles.navBadge}>{item.badge > 99 ? "99+" : item.badge}</span> : null}
@@ -108,13 +114,13 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
       </nav>
 
       <div className={styles.headerActions}>
-        <Link href="/app/notifications" className={pathname.startsWith("/app/notifications") ? bellStyles.active : bellStyles.link} aria-label={notificationBadge ? `${notificationBadge} unread notifications` : "Notifications"}>
+        <Link prefetch href="/app/notifications" className={pathname.startsWith("/app/notifications") ? bellStyles.active : bellStyles.link} aria-label={notificationBadge ? `${notificationBadge} unread notifications` : "Notifications"}>
           <Bell size={20} strokeWidth={1.8} aria-hidden="true" />
           {notificationBadge ? <span className={bellStyles.badge}>{notificationBadge > 99 ? "99+" : notificationBadge}</span> : null}
         </Link>
         <Link href="/#safety" className={styles.safetyLink}>Safety</Link>
 
-        {showMobileSettings ? <Link href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link> : null}
+        {showMobileSettings ? <Link prefetch href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link> : null}
 
         <div
           className={`${styles.accountMenu} ${styles.accountMenuMobileVisible}`}
@@ -143,11 +149,11 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
 
               <div className={styles.accountDivider} />
 
-              <Link href="/app/profile" role="menuitem" onClick={() => setMenuOpen(false)}>
+              <Link prefetch href="/app/profile" role="menuitem" onClick={() => setMenuOpen(false)}>
                 <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
                 <span>Profile</span>
               </Link>
-              <Link href="/app/settings" role="menuitem" onClick={() => setMenuOpen(false)}>
+              <Link prefetch href="/app/settings" role="menuitem" onClick={() => setMenuOpen(false)}>
                 <Settings size={18} strokeWidth={1.8} aria-hidden="true" />
                 <span>Settings</span>
               </Link>
