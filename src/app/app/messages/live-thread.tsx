@@ -46,10 +46,9 @@ export default function LiveThread({
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement | null>(null);
-  const typingRefreshRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingStopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSentAt = useRef(0);
-  const messageIdsRef = useRef(new Set(initialMessages.map((message) => message.id)));
+  const messageIdsRef = useRef(new Set(initialMessages.map((message) => message.id));
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -104,7 +103,6 @@ export default function LiveThread({
   }, [conversationId, currentUserId]);
 
   useEffect(() => () => {
-    if (typingRefreshRef.current) clearTimeout(typingRefreshRef.current);
     if (typingStopRef.current) clearTimeout(typingStopRef.current);
     void fetch(`/api/messages/${conversationId}`, {
       method: "PUT",
