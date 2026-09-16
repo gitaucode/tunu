@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  ArrowRight,
   BookOpen,
   Coffee,
   Heart,
@@ -34,7 +33,6 @@ type Candidate = {
   longitude: number | null;
   dating_intention: string | null;
   profile_completed_at: number | null;
-  photo_id: string | null;
   interest_ids: string | null;
   is_seeded: number;
 };
@@ -44,22 +42,20 @@ type CategoryKey = "long-term" | "coffee" | "books" | "creatives" | "outdoors" |
 type Category = {
   key: CategoryKey;
   title: string;
-  eyebrow: string;
-  description: string;
   icon: typeof Heart;
   tone: string;
 };
 
 const categories: Category[] = [
-  { key: "long-term", title: "Long-term relationship", eyebrow: "LOOKING FOR SOMETHING REAL", description: "Meet women who are dating with a future in mind.", icon: Heart, tone: "rose" },
-  { key: "coffee", title: "Coffee dates", eyebrow: "KEEP IT SIMPLE", description: "Start with a conversation, a coffee and see where it goes.", icon: Coffee, tone: "coffee" },
-  { key: "books", title: "Book lovers", eyebrow: "SAME CHAPTER", description: "Find women who always have something worth reading nearby.", icon: BookOpen, tone: "book" },
-  { key: "creatives", title: "Creatives", eyebrow: "MAKE SOMETHING", description: "Photography, art, music, film and people who love making things.", icon: Palette, tone: "violet" },
-  { key: "outdoors", title: "Outdoors", eyebrow: "GET OUT THERE", description: "Hiking, fitness, beach days and plans that happen outside.", icon: Mountain, tone: "green" },
-  { key: "travel", title: "Travel lovers", eyebrow: "GO SOMEWHERE", description: "For people collecting places, stories and the next trip idea.", icon: Plane, tone: "blue" },
-  { key: "night-owls", title: "Night owls", eyebrow: "AFTER DARK", description: "Meet women who prefer late plans, nightlife and one more conversation.", icon: MoonStar, tone: "night" },
-  { key: "nearby", title: "Nearby", eyebrow: "CLOSE TO HOME", description: "See people who are already within easy reach.", icon: MapPin, tone: "coral" },
-  { key: "new-here", title: "New here", eyebrow: "FRESH FACES", description: "Meet people who have recently joined TUNU.", icon: Sparkles, tone: "lilac" },
+  { key: "long-term", title: "Long-term", icon: Heart, tone: "rose" },
+  { key: "coffee", title: "Coffee dates", icon: Coffee, tone: "sand" },
+  { key: "books", title: "Book lovers", icon: BookOpen, tone: "lavender" },
+  { key: "creatives", title: "Creatives", icon: Palette, tone: "violet" },
+  { key: "outdoors", title: "Outdoors", icon: Mountain, tone: "mint" },
+  { key: "travel", title: "Travel", icon: Plane, tone: "sky" },
+  { key: "night-owls", title: "Night owls", icon: MoonStar, tone: "plum" },
+  { key: "nearby", title: "Nearby", icon: MapPin, tone: "peach" },
+  { key: "new-here", title: "New here", icon: Sparkles, tone: "lilac" },
 ];
 
 function matchesCategory(candidate: Candidate & { distance: number | null }, key: CategoryKey, viewerCity: string | null) {
@@ -82,6 +78,12 @@ function matchesCategory(candidate: Candidate & { distance: number | null }, key
   return false;
 }
 
+function formatCount(count: number) {
+  if (count < 1000) return String(count);
+  const value = count / 1000;
+  return `${value >= 10 ? Math.round(value) : value.toFixed(1).replace(".0", "")}K`;
+}
+
 export default async function DiscoverHubPage() {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
@@ -100,12 +102,6 @@ export default async function DiscoverHubPage() {
         p.dating_intention,
         p.profile_completed_at,
         p.is_seeded,
-        (
-          SELECT pp.id
-          FROM profile_photos pp
-          WHERE pp.user_id = p.user_id AND pp.is_primary = 1 AND pp.visibility = 'public'
-          LIMIT 1
-        ) AS photo_id,
         (
           SELECT GROUP_CONCAT(pi.interest_id, '||')
           FROM profile_interests pi
@@ -138,56 +134,40 @@ export default async function DiscoverHubPage() {
       : null,
   }));
 
-  const categoryStats = new Map(categories.map((category) => {
-    const matches = ranked.filter((candidate) => matchesCategory(candidate, category.key, viewer?.city || null));
-    const previewPhotoIds = [...new Set(matches.map((candidate) => candidate.photo_id).filter((id): id is string => Boolean(id)))].slice(0, 3);
-    return [category.key, { count: matches.length, previewPhotoIds }];
-  }));
+  const categoryCounts = new Map(categories.map((category) => [
+    category.key,
+    ranked.filter((candidate) => matchesCategory(candidate, category.key, viewer?.city || null)).length,
+  ]));
 
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
-        <div>
-          <span className={styles.kicker}>DISCOVER</span>
-          <h1>Find people by what <em>pulls you in.</em></h1>
-          <p>Browse by intent, interests and the kind of plans you actually want to make.</p>
-        </div>
-        <Link href="/app/swipe" className={styles.swipeLink}>Open Swipe <ArrowRight size={18} strokeWidth={1.9} /></Link>
+        <h1>Discover</h1>
+        <p>Find women by what you&apos;re looking for.</p>
       </header>
 
       <section className={styles.grid} aria-label="Discover categories">
-        {categories.map((category, index) => {
+        {categories.map((category) => {
           const Icon = category.icon;
-          const stats = categoryStats.get(category.key)!;
-          const featured = index === 0;
+          const count = categoryCounts.get(category.key) || 0;
           return (
             <Link
               key={category.key}
               href={`/app/swipe?discover=${encodeURIComponent(category.key)}`}
-              className={`${styles.card} ${styles[category.tone]} ${featured ? styles.featured : ""}`}
+              prefetch
+              className={`${styles.card} ${styles[category.tone]}`}
+              aria-label={`${category.title}, ${count} ${count === 1 ? "person" : "people"}`}
             >
-              <span className={styles.icon}><Icon size={24} strokeWidth={1.8} /></span>
-              <span className={styles.cardCopy}>
-                <small>{category.eyebrow}</small>
+              <span className={styles.visual} aria-hidden="true">
+                <Icon size={58} strokeWidth={1.55} />
+              </span>
+              <span className={styles.cardMeta}>
                 <strong>{category.title}</strong>
-                <p>{category.description}</p>
-                <span className={styles.memberRow}>
-                  {featured && stats.previewPhotoIds.length ? (
-                    <span className={styles.avatars} aria-hidden="true">
-                      {stats.previewPhotoIds.map((photoId) => <img key={photoId} src={`/api/photos/${photoId}`} alt="" />)}
-                    </span>
-                  ) : <span className={styles.avatarPlaceholder} aria-hidden="true"><Icon size={15} strokeWidth={1.8} /></span>}
-                  <span className={styles.count}>{stats.count ? `${stats.count} ${stats.count === 1 ? "person" : "people"}` : "Explore"}</span>
-                </span>
+                <span>{formatCount(count)}</span>
               </span>
             </Link>
           );
         })}
-      </section>
-
-      <section className={styles.footerNote}>
-        <Sparkles size={18} strokeWidth={1.8} />
-        <div><strong>Discover will keep getting smarter.</strong><p>As TUNU adds more lifestyle and personality details, they will become new ways to browse here.</p></div>
       </section>
     </main>
   );
