@@ -35,7 +35,7 @@ export function Icon({ name }: { name: NavItem["icon"] }) {
   return <Compass {...props} />;
 }
 
-export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages, unreadNotifications }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number; unreadNotifications: number }) {
+export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages, unreadNotifications, plusActive }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number; unreadNotifications: number; plusActive: boolean }) {
   const pathname = usePathname();
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,9 +72,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
     };
   }, []);
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
 
   async function signOut() {
     if (signingOut) return;
@@ -97,13 +95,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
         {nav.map((item) => {
           const active = pathname.startsWith(item.href);
           return (
-            <Link
-              aria-current={active ? "page" : undefined}
-              key={item.href}
-              href={item.href}
-              prefetch
-              className={active ? styles.navLinkActive : styles.navLink}
-            >
+            <Link aria-current={active ? "page" : undefined} key={item.href} href={item.href} prefetch className={active ? styles.navLinkActive : styles.navLink}>
               <span className={styles.navIcon}><Icon name={item.icon} /></span>
               <span className={styles.navText}>{item.label}</span>
               {item.badge ? <span className={styles.navBadge}>{item.badge > 99 ? "99+" : item.badge}</span> : null}
@@ -119,20 +111,8 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
         </Link>
         <Link href="/#safety" className={styles.safetyLink}>Safety</Link>
 
-        <div
-          className={`${styles.accountMenu} ${styles.accountMenuMobileVisible}`}
-          ref={menuRef}
-          onMouseEnter={() => setMenuOpen(true)}
-          onMouseLeave={() => setMenuOpen(false)}
-        >
-          <button
-            type="button"
-            className={styles.accountTrigger}
-            aria-label={`Account menu for ${displayName}`}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((value) => !value)}
-          >
+        <div className={`${styles.accountMenu} ${styles.accountMenuMobileVisible}`} ref={menuRef} onMouseEnter={() => setMenuOpen(true)} onMouseLeave={() => setMenuOpen(false)}>
+          <button type="button" className={styles.accountTrigger} aria-label={`Account menu for ${displayName}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>
             <span className={styles.userAvatar}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
             <span className={styles.mobileOverflowIcon} aria-hidden="true"><Settings size={20} strokeWidth={1.8} /></span>
           </button>
@@ -141,30 +121,22 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
             <div className={styles.accountDropdown} role="menu">
               <div className={styles.accountIdentity}>
                 <span className={styles.accountAvatarLarge}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
-                <div><strong>{displayName}</strong><span>TUNU account</span></div>
+                <div><strong>{displayName}</strong><span>{plusActive ? "TUNU+ member" : "TUNU Free"}</span></div>
               </div>
 
-              <div className={styles.accountDivider} />
-
-              <Link prefetch href="/app/plus" role="menuitem" onClick={() => setMenuOpen(false)}>
-                <Crown size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span>TUNU+</span>
-              </Link>
-              <Link prefetch href="/app/profile" role="menuitem" onClick={() => setMenuOpen(false)}>
-                <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span>Profile</span>
-              </Link>
-              <Link prefetch href="/app/settings" role="menuitem" onClick={() => setMenuOpen(false)}>
-                <Settings size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span>Settings</span>
+              <Link prefetch href="/app/plus" role="menuitem" className={styles.plusMenuCard} onClick={() => setMenuOpen(false)}>
+                <span className={styles.plusMenuIcon}><Crown size={18} strokeWidth={1.9} aria-hidden="true" /></span>
+                <span className={styles.plusMenuCopy}><strong>{plusActive ? "TUNU+ active" : "Meet TUNU+"}</strong><small>{plusActive ? "View your plan and rewards" : "See likes and replay passed profiles"}</small></span>
               </Link>
 
               <div className={styles.accountDivider} />
 
-              <button type="button" role="menuitem" className={styles.accountSignOut} onClick={signOut} disabled={signingOut}>
-                <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span>{signingOut ? "Signing out…" : "Sign out"}</span>
-              </button>
+              <Link prefetch href="/app/profile" role="menuitem" onClick={() => setMenuOpen(false)}><UserRound size={18} strokeWidth={1.8} aria-hidden="true" /><span>Profile</span></Link>
+              <Link prefetch href="/app/settings" role="menuitem" onClick={() => setMenuOpen(false)}><Settings size={18} strokeWidth={1.8} aria-hidden="true" /><span>Settings</span></Link>
+
+              <div className={styles.accountDivider} />
+
+              <button type="button" role="menuitem" className={styles.accountSignOut} onClick={signOut} disabled={signingOut}><LogOut size={18} strokeWidth={1.8} aria-hidden="true" /><span>{signingOut ? "Signing out…" : "Sign out"}</span></button>
             </div>
           ) : null}
         </div>
