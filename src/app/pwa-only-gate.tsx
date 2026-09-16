@@ -60,7 +60,7 @@ export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode
       }}
     >
       <img
-        src="/pwa/tunu-splash-logo-256.png"
+        src="/pwa/tunu-splash-logo-256.png?v=2"
         alt="TUNU"
         width={160}
         height={160}
