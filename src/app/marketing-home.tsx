@@ -18,7 +18,9 @@ function openInfo(key:string){setInfo(content[key]);dialog.current?.showModal();
 function requestInstall(){window.dispatchEvent(new Event("tunu:request-install"));}
 return <div className="marketing">
 <header className="header shell">
-  <a className="wordmark" href="#" aria-label="TUNU home">tunu<span aria-hidden="true">✳</span></a>
+  <a className="wordmark" href="#" aria-label="TUNU home">
+    <img src="/pwa/tunu-splash-logo-256.png?v=2" alt="TUNU" style={{ display: "block", width: 110, height: "auto" }} />
+  </a>
   <nav id="marketing-nav" className={menuOpen ? "open" : ""} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
     <a href="#why-tunu">Why TUNU</a>
     <a href="#how-it-works">How it works</a>
@@ -191,7 +193,12 @@ return <div className="marketing">
 
 <footer className="shell">
   <div className="footer-main">
-    <div><a className="wordmark footer-logo" href="#">tunu<span aria-hidden="true">✳</span></a><p>Lesbian dating, made to feel easy.</p></div>
+    <div>
+      <a className="wordmark footer-logo" href="#">
+        <img src="/pwa/tunu-splash-logo-256.png?v=2" alt="TUNU" style={{ display: "block", width: 110, height: "auto" }} />
+      </a>
+      <p>Lesbian dating, made to feel easy.</p>
+    </div>
     <div className="footer-links">
       <div><strong>TUNU</strong><a href="#why-tunu">Why TUNU</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a></div>
       <div><strong>Help</strong><button onClick={() => openInfo("guidelines")}>Guidelines</button><button onClick={() => openInfo("support")}>Support</button><button onClick={() => openInfo("privacy")}>Privacy</button></div>

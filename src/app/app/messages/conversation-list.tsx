@@ -55,7 +55,7 @@ export default function ConversationList({ conversations, activeId }: { conversa
           >
             <div className={`${styles.avatar} ${conversation.system ? systemStyles.systemAvatar : ""}`}>
               {conversation.system
-                ? <img src="/pwa/tunu-192.png" alt="" />
+                ? <img src="/pwa/tunu-192.png?v=2" alt="" />
                 : conversation.photo_id
                   ? <img src={`/api/photos/${conversation.photo_id}`} alt="" />
                   : conversation.display_name.charAt(0)}

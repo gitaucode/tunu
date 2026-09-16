@@ -119,7 +119,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
               <header className={styles.threadHeader}>
                 <Link href="/app/messages" className={styles.backToList} aria-label="Back to conversations"><ArrowLeftIcon size={17} /></Link>
                 <div className={`${styles.avatarSmall} ${systemStyles.systemAvatar}`}>
-                  <img src="/pwa/tunu-192.png" alt="" />
+                  <img src="/pwa/tunu-192.png?v=2" alt="" />
                 </div>
                 <div className={systemStyles.threadIdentity}>
                   <strong className={systemStyles.officialName}>TUNU Team <span className={systemStyles.officialBadge} aria-label="Official TUNU account" title="Official TUNU account"><OfficialBadge size={15} /></span></strong>
