@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   applicationName: BRAND_NAME,
   title: `${BRAND_NAME} | Lesbian dating, made to feel easy`,
   description: "Lesbian dating, made to feel easy.",
-  manifest: "/manifest.json",
+  manifest: "/manifest.json?v=2",
   icons: {
     icon: [
-      { url: "/pwa/tunu-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/pwa/tunu-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/pwa/tunu-192.png?v=2", sizes: "192x192", type: "image/png" },
+      { url: "/pwa/tunu-512.png?v=2", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/pwa/tunu-180.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/pwa/tunu-180.png?v=2", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fff8f3",
+  themeColor: "#ffffff",
   colorScheme: "light",
 };
 
