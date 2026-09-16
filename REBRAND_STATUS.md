@@ -30,10 +30,10 @@ Public-facing branding now uses TUNU across the main product surfaces, including
 - Discover, Interests, Matches, Messages, Profile and Settings
 - safety/reporting copy
 - PWA manifest/install branding
-- app icons and splash/loading branding
+- app icons and native PWA launch branding
 - offline fallback branding
 
-The 2026-09-16 icon/splash refresh uses the new coral infinity mark for app/PWA icons and the new TUNU wordmark for splash/loading surfaces.
+The 2026-09-16 icon refresh uses the new coral infinity mark for app/PWA icons. The redundant React splash rendered by `PwaOnlyGate` was removed on 2026-09-16 so launch does not show two logos in succession. The visible startup splash is now the OS/browser PWA splash generated from the manifest icon and white background. The full TUNU wordmark splash asset remains available for offline/static branding where referenced.
 
 ## Intentionally retained internal identifiers
 
@@ -52,12 +52,13 @@ Do not create replacement infrastructure solely to remove the old Violet name.
 
 The canonical PWA is installed from `jointunu.com`.
 
-Current cache-busting state:
+Current cache-busting/startup state:
 
 - shell cache: `tunu-shell-v6`
-- icon/splash references: versioned with `?v=2`
+- icon/splash asset references: versioned with `?v=2` where used
 - manifest background/theme: white (`#ffffff`)
-- splash/loading background: white (`#ffffff`)
+- native OS/browser launch splash: manifest-driven, white background
+- `PwaOnlyGate`: no second React splash while standalone detection is pending
 
 Relevant static files are maintained in both `public/` and `dist/` where required by the Worker/source and Pages deployment paths.
 
