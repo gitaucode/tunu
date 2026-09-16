@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/directional-icons";
 import styles from "./discover.module.css";
 import immersiveStyles from "./discover-photo-carousel.module.css";
@@ -53,6 +53,16 @@ export default function DiscoverPhotoCarousel({
   const navigationToken = useRef(0);
   const active = photos[index];
 
+  const mountedPhotos = useMemo(() => {
+    if (!photos.length) return [];
+    const indexes = photos.length === 1
+      ? [index]
+      : [normalizeIndex(index - 1, photos.length), index, normalizeIndex(index + 1, photos.length)];
+    const seen = new Set<string>();
+    return indexes.map((photoIndex) => ({ photo: photos[photoIndex], photoIndex }))
+      .filter(({ photo }) => Boolean(photo) && !seen.has(photo.id) && seen.add(photo.id));
+  }, [index, photos]);
+
   useEffect(() => {
     indexRef.current = index;
   }, [index]);
@@ -64,20 +74,26 @@ export default function DiscoverPhotoCarousel({
     const nextIndex = normalizeIndex(activeIndex ?? 0, photos.length);
     indexRef.current = nextIndex;
     if (!controlled) setInternalIndex(nextIndex);
-  }, [photos, controlled]);
+  }, [photos, controlled, activeIndex]);
 
   useEffect(() => {
     if (!preloadNext || photos.length <= 1) return;
-    const nextPhoto = photos[(index + 1) % photos.length];
-    if (!nextPhoto || readyPhotos.current.has(nextPhoto.id) || preloaders.current.has(nextPhoto.id)) return;
 
-    const image = new Image();
-    image.decoding = "async";
-    const markReady = () => readyPhotos.current.add(nextPhoto.id);
-    image.addEventListener("load", markReady, { once: true });
-    image.src = photoSrc(nextPhoto.id);
-    if (image.complete && image.naturalWidth > 0) markReady();
-    preloaders.current.set(nextPhoto.id, image);
+    const adjacent = [
+      photos[normalizeIndex(index - 1, photos.length)],
+      photos[normalizeIndex(index + 1, photos.length)],
+    ].filter((photo): photo is Photo => Boolean(photo));
+
+    for (const photo of adjacent) {
+      if (readyPhotos.current.has(photo.id) || preloaders.current.has(photo.id)) continue;
+      const image = new Image();
+      image.decoding = "async";
+      const markReady = () => readyPhotos.current.add(photo.id);
+      image.addEventListener("load", markReady, { once: true });
+      image.src = photoSrc(photo.id);
+      if (image.complete && image.naturalWidth > 0) markReady();
+      preloaders.current.set(photo.id, image);
+    }
   }, [index, photos, preloadNext]);
 
   useEffect(() => () => {
@@ -183,15 +199,23 @@ export default function DiscoverPhotoCarousel({
         tapStart.current = null;
       }}
     >
-      <img
-        src={photoSrc(active.id)}
-        alt={`${displayName}'s profile photo ${index + 1}`}
-        draggable={false}
-        decoding="async"
-        loading={priority ? "eager" : "lazy"}
-        fetchPriority={priority ? "high" : "low"}
-        onLoad={() => readyPhotos.current.add(active.id)}
-      />
+      {mountedPhotos.map(({ photo, photoIndex }) => {
+        const isActive = photoIndex === index;
+        return (
+          <img
+            key={photo.id}
+            className={`${styles.photoImage} ${isActive ? styles.photoImageActive : ""}`}
+            src={photoSrc(photo.id)}
+            alt={isActive ? `${displayName}'s profile photo ${index + 1}` : ""}
+            aria-hidden={isActive ? undefined : true}
+            draggable={false}
+            decoding="async"
+            loading={isActive && priority ? "eager" : "lazy"}
+            fetchPriority={isActive && priority ? "high" : "low"}
+            onLoad={() => readyPhotos.current.add(photo.id)}
+          />
+        );
+      })}
 
       {immersive && photos.length > 1 ? (
         <div className={immersiveStyles.progress} aria-hidden="true">
