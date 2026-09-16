@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./replay-passed-button.module.css";
@@ -16,12 +16,8 @@ export default function ReplayPassedButton() {
     setError("");
     try {
       const response = await fetch("/api/discovery/replay-passes", { method: "POST" });
-      const data = await response.json().catch(() => ({})) as { error?: string; restored?: number; plusRequired?: boolean };
+      const data = await response.json().catch(() => ({})) as { error?: string; restored?: number };
       if (!response.ok) {
-        if (data.plusRequired) {
-          router.push("/app/plus");
-          return;
-        }
         setError(data.error || "We couldn’t replay your passed profiles.");
         return;
       }
@@ -35,12 +31,11 @@ export default function ReplayPassedButton() {
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.plusLabel}><Crown size={14} strokeWidth={2} aria-hidden="true" /> TUNU+</div>
       <button type="button" className={styles.button} onClick={() => void replay()} disabled={loading}>
         <RotateCcw size={20} strokeWidth={2} aria-hidden="true" />
-        <span>{loading ? "Checking…" : "Replay passed profiles"}</span>
+        <span>{loading ? "Replaying…" : "Replay passed profiles"}</span>
       </button>
-      <p>Take another look at women you passed before. If you’re on TUNU Free, we’ll show you how to unlock it.</p>
+      <p>Take another look at women you passed before. Replay is free during beta.</p>
       {error ? <span className={styles.error}>{error}</span> : null}
     </div>
   );
