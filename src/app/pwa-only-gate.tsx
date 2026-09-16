@@ -44,7 +44,10 @@ export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode
     window.location.replace(`${MARKETING_URL}/?install=1`);
   }, [protectedPath]);
 
-  if (!protectedPath || allowed === true) return children;
+  // Local development should never wait on the installed-PWA check. Rendering
+  // the app immediately also means a failed hydration/dev bundle cannot leave
+  // the browser permanently parked on the TUNU splash screen.
+  if (process.env.NODE_ENV !== "production" || !protectedPath || allowed === true) return children;
 
   return (
     <main
