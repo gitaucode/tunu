@@ -301,7 +301,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
           <span>{loading === "pass" ? "Passing…" : "Pass"}</span>
         </button>
 
-        <button aria-label={`Interested in ${displayName}`} className={`${styles.primaryAction} ${styles.interested}`} onClick={() => isSeeded ? triggerSwipe("interest") : act("interest")} disabled={Boolean(loading)}>
+        <button aria-label={`Interested in ${displayName}`} className={`${styles.primaryAction} ${styles.interested}`} onClick={() => triggerSwipe("interest")} disabled={Boolean(loading)}>
           <Heart {...iconProps} />
           <span>{loading === "interest" ? "Sending…" : "Interested"}</span>
         </button>
