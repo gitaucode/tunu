@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Inbox, MessageCircle } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { ArrowLeftIcon } from "@/components/directional-icons";
@@ -8,7 +8,7 @@ import OfficialBadge from "@/components/official-badge";
 import SafetyMenu from "../safety-menu";
 import ConversationList from "./conversation-list";
 import MessageReadState from "./message-read-state";
-import MessageComposer from "./message-composer";
+import LiveThread from "./live-thread";
 import styles from "./messages.module.css";
 import systemStyles from "./system-inbox.module.css";
 
@@ -24,6 +24,14 @@ type ConversationRow = {
   photo_id: string | null;
   last_message: string | null;
   unread_count: number;
+};
+
+type MessageRow = {
+  id: string;
+  sender_id: string;
+  body: string;
+  created_at: number;
+  read_at: number | null;
 };
 
 export default async function MessagesPage({ searchParams }: { searchParams: SearchParams }) {
@@ -70,19 +78,19 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
       : undefined;
 
   let activePerson: { user_id: string; display_name: string; photo_id: string | null } | null = null;
-  let messages: Array<{ id: string; sender_id: string; body: string; created_at: number }> = [];
+  let messages: MessageRow[] = [];
 
   if (active && active !== TUNU_TEAM_CONVERSATION_ID) {
     const convo = rows.results.find((item) => item.id === active);
     activePerson = convo ? { user_id: convo.other_user_id, display_name: convo.display_name, photo_id: convo.photo_id } : null;
 
     const messageRows = await env.DB.prepare(`
-      SELECT id, sender_id, body, created_at
+      SELECT id, sender_id, body, created_at, read_at
       FROM messages
       WHERE conversation_id = ? AND deleted_at IS NULL
       ORDER BY created_at DESC
       LIMIT 200
-    `).bind(active).all<{ id: string; sender_id: string; body: string; created_at: number }>();
+    `).bind(active).all<MessageRow>();
     messages = messageRows.results.reverse();
   }
 
@@ -160,22 +168,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                 />
               </header>
 
-              <div className={styles.messages}>
-                {messages.length ? messages.map((message) => (
-                  <div key={message.id} className={message.sender_id === session.user.id ? styles.messageMine : styles.messageTheirs}>
-                    <p>{message.body}</p>
-                    <span>{new Date(message.created_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                  </div>
-                )) : (
-                  <div className={styles.threadEmpty}>
-                    <span><MessageCircle size={30} strokeWidth={1.7} aria-hidden="true" /></span>
-                    <h2>You matched.</h2>
-                    <p>Start with something you noticed on her profile.</p>
-                  </div>
-                )}
-              </div>
-
-              <MessageComposer conversationId={active} />
+              <LiveThread
+                conversationId={active}
+                currentUserId={session.user.id}
+                otherDisplayName={activePerson.display_name}
+                initialMessages={messages}
+              />
             </>
           ) : <div className={styles.threadWelcome}><span aria-hidden="true"><Inbox size={30} strokeWidth={1.7} /></span><h2>A little hello.<br />A lot of possibility.</h2><p>Choose a conversation to pick up where you left off.</p></div>}
         </div>
