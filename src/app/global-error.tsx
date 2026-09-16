@@ -18,7 +18,9 @@ export default function GlobalError({
       <body style={{ margin: 0, minHeight: "100dvh", background: "#fff8f3", color: "#33203a", fontFamily: "Arial, sans-serif" }}>
         <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24 }}>
           <section style={{ width: "min(100%, 380px)", textAlign: "center" }}>
-            <div style={{ fontSize: 36, fontWeight: 800, letterSpacing: -2, marginBottom: 28 }}>tunu✳</div>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 28 }}>
+              <img src="/pwa/tunu-splash-logo-256.png" alt="TUNU" width={96} height={96} style={{ display: "block", width: 96, height: "auto" }} />
+            </div>
             <h1 style={{ margin: 0, fontSize: 27, lineHeight: 1.08, letterSpacing: -0.7 }}>TUNU needs another try.</h1>
             <p style={{ margin: "12px auto 24px", maxWidth: 310, color: "#6f626d", fontSize: 14, lineHeight: 1.55 }}>
               Something interrupted the app. Try again and we’ll continue from here.

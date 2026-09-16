@@ -100,7 +100,9 @@ export default function ResumeHandoff({
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.header}>
-          <div className={styles.logo}>tunu<span>✳</span></div>
+          <div className={styles.logo} aria-label="TUNU">
+            <img src="/pwa/tunu-splash-logo-256.png" alt="TUNU" width={110} height={110} style={{ display: "block", width: 110, height: "auto" }} />
+          </div>
           <button type="button" className={styles.switchTop} onClick={switchAccount} disabled={signingOut}>
             <RefreshCw size={18} strokeWidth={2.1} aria-hidden="true" />
             <span>{signingOut ? "Switching…" : "Switch account"}</span>

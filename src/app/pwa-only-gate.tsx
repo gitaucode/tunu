@@ -49,10 +49,30 @@ export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode
   // the browser permanently parked on the TUNU splash screen.
   if (process.env.NODE_ENV !== "production" || !protectedPath || allowed === true) return children;
 
-  // While the standalone check is pending, render nothing. The OS/browser PWA
-  // splash screen (generated from manifest icons + background_color) already
-  // covers this window. Rendering a second React splash on top caused two icons
-  // to flash in quick succession. null is invisible behind the OS splash so the
-  // transition into the app is seamless.
+  // While the standalone check is resolving the OS splash covers the screen.
+  // After that brief window we show the wordmark so the transition into the
+  // app is branded — white background, no cream, not too large.
+  if (allowed === null) {
+    return (
+      <main
+        aria-label="TUNU"
+        style={{
+          minHeight: "100dvh",
+          display: "grid",
+          placeItems: "center",
+          background: "#ffffff",
+        }}
+      >
+        <img
+          src="/pwa/tunu-splash-logo-256.png"
+          alt="TUNU"
+          width={140}
+          height={140}
+          style={{ display: "block", width: 140, height: "auto" }}
+        />
+      </main>
+    );
+  }
+
   return null;
 }

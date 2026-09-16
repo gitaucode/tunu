@@ -198,7 +198,9 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               </section>
             ) : null}
 
-            <div className={sheet.profileEnd} aria-hidden="true"><span>tunu✳</span></div>
+            <div className={sheet.profileEnd} aria-hidden="true">
+              <img src="/pwa/tunu-192.png" alt="" width={20} height={20} style={{ display: "block", width: 20, height: 20, borderRadius: 4, opacity: 0.55 }} />
+            </div>
           </div>
         </div>
 
