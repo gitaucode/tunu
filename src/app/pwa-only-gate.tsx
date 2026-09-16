@@ -26,11 +26,67 @@ function isStandalonePwa() {
     || navigatorWithStandalone.standalone === true;
 }
 
+function TunuStartupLockup() {
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 12,
+      }}
+    >
+      <span
+        style={{
+          position: "relative",
+          width: 68,
+          height: 68,
+          flex: "0 0 68px",
+          display: "grid",
+          placeItems: "center",
+          overflow: "hidden",
+          borderRadius: 15,
+          background: "#f7f3eb",
+          color: "#382333",
+          fontFamily: "Georgia, 'Times New Roman', serif",
+          fontSize: 61,
+          lineHeight: 1,
+        }}
+      >
+        <span style={{ transform: "translateY(5px)" }}>t</span>
+        <span
+          style={{
+            position: "absolute",
+            top: 10,
+            right: 9,
+            width: 12,
+            height: 12,
+            borderRadius: "50%",
+            background: "#e77660",
+          }}
+        />
+      </span>
+      <span
+        style={{
+          color: "#33203a",
+          fontFamily: "Arial, Helvetica, sans-serif",
+          fontSize: 44,
+          fontWeight: 800,
+          lineHeight: 1,
+          letterSpacing: -2.6,
+        }}
+      >
+        tunu
+      </span>
+    </div>
+  );
+}
+
 export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode }>) {
   const pathname = usePathname();
   const protectedPath = useMemo(() => isPwaOnlyPath(pathname || "/"), [pathname]);
   const [allowed, setAllowed] = useState<boolean | null>(protectedPath ? null : true);
-  const [splashLogoFailed, setSplashLogoFailed] = useState(false);
 
   useEffect(() => {
     if (!protectedPath) {
@@ -44,10 +100,10 @@ export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode
     }
 
     if (isStandalonePwa()) {
-      // Keep one deliberate branded frame after the OS-generated PWA splash.
-      // This is where we can show the full TUNU lockup (icon + wordmark), which
-      // the browser-generated native splash cannot render independently from
-      // the launcher icon.
+      // Android/Chrome owns the native PWA splash. Keep one short branded frame
+      // after it so we can show the full TUNU lockup without changing the
+      // launcher icon. The lockup is rendered entirely in HTML/CSS so startup
+      // never depends on a network or service-worker image response.
       setAllowed(null);
       const timer = window.setTimeout(() => setAllowed(true), STARTUP_SPLASH_MS);
       return () => window.clearTimeout(timer);
@@ -68,30 +124,11 @@ export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode
           minHeight: "100dvh",
           display: "grid",
           placeItems: "center",
+          padding: 24,
           background: "#ffffff",
         }}
       >
-        {splashLogoFailed ? (
-          <div style={{ display: "grid", placeItems: "center", gap: 10 }}>
-            <img
-              src="/pwa/tunu-192.png?v=3"
-              alt=""
-              width={72}
-              height={72}
-              style={{ display: "block", width: 72, height: 72 }}
-            />
-            <span style={{ color: "#33203a", fontSize: 34, fontWeight: 800, letterSpacing: -2 }}>tunu</span>
-          </div>
-        ) : (
-          <img
-            src="/pwa/tunu-splash-logo-256.png?v=3"
-            alt="TUNU"
-            width={170}
-            height={170}
-            onError={() => setSplashLogoFailed(true)}
-            style={{ display: "block", width: 170, height: "auto" }}
-          />
-        )}
+        <TunuStartupLockup />
       </main>
     );
   }
