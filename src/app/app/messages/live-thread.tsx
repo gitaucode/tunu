@@ -48,7 +48,7 @@ export default function LiveThread({
   const endRef = useRef<HTMLDivElement | null>(null);
   const typingStopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSentAt = useRef(0);
-  const messageIdsRef = useRef(new Set(initialMessages.map((message) => message.id));
+  const messageIdsRef = useRef(new Set(initialMessages.map((message) => message.id)));
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
