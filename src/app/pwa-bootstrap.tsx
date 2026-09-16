@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Download, ExternalLink, Share2, X } from "lucide-react";
+import { Download, ExternalLink, Share2, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import SuccessIcon from "@/components/success-icon";
 import styles from "./pwa-install.module.css";
 
 type InstallPromptEvent = Event & {
@@ -252,7 +253,7 @@ export default function PwaBootstrap() {
         <button type="button" className={styles.close} onClick={dismiss} aria-label="Close installation success message">
           <X size={18} strokeWidth={2} />
         </button>
-        <div className={styles.successIcon} aria-hidden="true"><Check size={34} strokeWidth={2.5} /></div>
+        <SuccessIcon className={styles.successIcon} />
         <div className={styles.successCopy}>
           <strong>TUNU installed successfully</strong>
           <span>Find TUNU in your phone&apos;s app menu and open it to get started.</span>
