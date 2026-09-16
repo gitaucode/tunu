@@ -6,6 +6,7 @@ import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import AppRefresh from "./app-refresh";
 import AppNav from "./app-nav";
 import MobileNav from "./mobile-nav";
+import PlusIntroNudge from "./plus-intro-nudge";
 import PullToRefresh from "./pull-to-refresh";
 import styles from "./shell.module.css";
 
@@ -123,6 +124,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         />
       </header>
       <div className={styles.main} id="app-content">{children}</div>
+      <PlusIntroNudge plusActive={plusStatus.active} />
       <MobileNav incomingLikes={incomingLikes} unreadMessages={unreadMessages} />
     </div>
   );
