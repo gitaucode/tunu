@@ -151,7 +151,9 @@ export default function SignUpPage() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.authHeader}>
-          <Link href="/signup" className={styles.logo}>tunu<span>✳</span></Link>
+          <Link href="/signup" className={styles.logo} aria-label="TUNU">
+            <img src="/brand/Tunu-Logo.png" alt="TUNU" style={{ display: "block", height: 42, width: "auto", maxWidth: 180, objectFit: "contain" }} />
+          </Link>
         </header>
 
         <section className={styles.card}>
