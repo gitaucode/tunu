@@ -21,28 +21,48 @@ export async function POST(request: Request) {
       FROM passes p
       WHERE p.sender_id = ?
         AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.recipient_id)
-        AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = p.recipient_id)
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ? AND b.blocked_id = p.recipient_id)
+             OR (b.blocker_id = p.recipient_id AND b.blocked_id = ?)
+        )
         AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = ? AND r.reported_user_id = p.recipient_id)
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
     env.DB.prepare(`
       SELECT COUNT(*) AS count
       FROM seeded_profile_actions spa
       WHERE spa.viewer_user_id = ? AND spa.action = 'pass'
-    `).bind(session.user.id).first<{ count: number }>(),
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ? AND b.blocked_id = spa.seeded_user_id)
+             OR (b.blocker_id = spa.seeded_user_id AND b.blocked_id = ?)
+        )
+        AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = ? AND r.reported_user_id = spa.seeded_user_id)
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
   ]);
 
   await env.DB.batch([
     env.DB.prepare(`
       DELETE FROM passes
       WHERE sender_id = ?
-        AND recipient_id NOT IN (SELECT recipient_id FROM likes WHERE sender_id = ?)
-        AND recipient_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?)
-        AND recipient_id NOT IN (SELECT reported_user_id FROM reports WHERE reporter_id = ?)
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id),
+        AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = passes.recipient_id)
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ? AND b.blocked_id = passes.recipient_id)
+             OR (b.blocker_id = passes.recipient_id AND b.blocked_id = ?)
+        )
+        AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = ? AND r.reported_user_id = passes.recipient_id)
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id),
     env.DB.prepare(`
       DELETE FROM seeded_profile_actions
       WHERE viewer_user_id = ? AND action = 'pass'
-    `).bind(session.user.id),
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ? AND b.blocked_id = seeded_profile_actions.seeded_user_id)
+             OR (b.blocker_id = seeded_profile_actions.seeded_user_id AND b.blocked_id = ?)
+        )
+        AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = ? AND r.reported_user_id = seeded_profile_actions.seeded_user_id)
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id),
   ]);
 
   return NextResponse.json({ ok: true, restored: Number(realPasses?.count || 0) + Number(seededPasses?.count || 0) });
