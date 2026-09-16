@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/directional-icons";
 import styles from "./discover.module.css";
+import immersiveStyles from "./discover-photo-carousel.module.css";
 
 type Photo = { id: string; visibility: "public" | "after_match" | "approval_required" };
 
@@ -63,7 +64,7 @@ export default function DiscoverPhotoCarousel({
     const nextIndex = normalizeIndex(activeIndex ?? 0, photos.length);
     indexRef.current = nextIndex;
     if (!controlled) setInternalIndex(nextIndex);
-  }, [photos, controlled, activeIndex]);
+  }, [photos, controlled]);
 
   useEffect(() => {
     if (!preloadNext || photos.length <= 1) return;
@@ -151,7 +152,7 @@ export default function DiscoverPhotoCarousel({
 
   return (
     <div
-      className={`${styles.photoCarousel} ${immersive ? styles.photoCarouselImmersive : ""}`}
+      className={`${styles.photoCarousel} ${immersive ? immersiveStyles.immersive : ""}`}
       aria-label={photos.length > 1 ? `Photo ${index + 1} of ${photos.length}. Tap the left or right side to change photos.` : `${displayName}'s profile photo`}
       onPointerDown={(event) => {
         if (photos.length <= 1) return;
@@ -193,15 +194,15 @@ export default function DiscoverPhotoCarousel({
       />
 
       {immersive && photos.length > 1 ? (
-        <div className={styles.photoProgress} aria-hidden="true">
+        <div className={immersiveStyles.progress} aria-hidden="true">
           {photos.map((photo, photoIndex) => (
-            <span key={photo.id} className={photoIndex === index ? styles.photoProgressActive : undefined} />
+            <span key={photo.id} className={photoIndex === index ? immersiveStyles.active : undefined} />
           ))}
         </div>
       ) : null}
 
-      <div className={`${styles.photoTop} ${immersive ? styles.photoTopImmersive : ""}`}>
-        {!immersive ? <span>{index + 1} / {photos.length}</span> : <span className={styles.photoCountImmersive}>{index + 1} / {photos.length}</span>}
+      <div className={`${styles.photoTop} ${immersive ? immersiveStyles.top : ""}`}>
+        {!immersive ? <span>{index + 1} / {photos.length}</span> : <span className={immersiveStyles.count}>{index + 1} / {photos.length}</span>}
         {active.visibility !== "public" ? <span>{active.visibility === "after_match" ? "After match" : "Private photo"}</span> : null}
       </div>
 
