@@ -6,20 +6,25 @@ import { X } from "lucide-react";
 import SuccessIcon from "@/components/success-icon";
 import styles from "./plus.module.css";
 
-type PlanActionsProps = {
+type PlusPlanActionProps = {
   active: boolean;
   email: string;
 };
 
 type ClaimResponse = {
   ok?: boolean;
-  newlyClaimed?: boolean;
-  rewardDays?: number;
-  email?: string;
   error?: string;
 };
 
-export default function PlanActions({ active, email }: PlanActionsProps) {
+export function FreePlanAction() {
+  return (
+    <Link href="/app/swipe" className={styles.freePlanButton} prefetch>
+      Continue with Free
+    </Link>
+  );
+}
+
+export function PlusPlanAction({ active, email }: PlusPlanActionProps) {
   const [open, setOpen] = useState(false);
   const [joining, setJoining] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -45,23 +50,15 @@ export default function PlanActions({ active, email }: PlanActionsProps) {
     }
   }
 
+  if (active) {
+    return <div className={styles.activeButton}>TUNU+ active</div>;
+  }
+
   return (
     <>
-      <div className={styles.freeActionWrap}>
-        <Link href="/app/swipe" className={styles.freePlanButton} prefetch>
-          Continue with Free
-        </Link>
-      </div>
-
-      <div className={styles.plusActionWrap}>
-        {active ? (
-          <div className={styles.activeButton}>TUNU+ active</div>
-        ) : (
-          <button type="button" className={styles.plusPlanButton} onClick={() => setOpen(true)}>
-            Get 1 month free
-          </button>
-        )}
-      </div>
+      <button type="button" className={styles.plusPlanButton} onClick={() => setOpen(true)}>
+        Get 1 month free
+      </button>
 
       {open ? (
         <div className={styles.modalBackdrop} role="presentation" onMouseDown={(event) => {
