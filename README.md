@@ -4,8 +4,19 @@ TUNU is a women-only lesbian dating web app for adults 18+.
 
 **Public brand:** TUNU  
 **Repository:** `gitaucode/tunu`  
-**Marketing domain:** `jointunu.com`  
-**App domain:** `app.jointunu.com`
+**Canonical domain and PWA origin:** `jointunu.com`  
+**Legacy/fallback app domain:** `app.jointunu.com`
+
+## Production architecture
+
+TUNU uses a same-origin hybrid Cloudflare setup on `jointunu.com`:
+
+- Cloudflare Pages serves the public marketing/static surface from committed `dist/` files.
+- Existing Worker `violet-dating` serves explicit `jointunu.com` path routes for `/app/*`, auth, `/api/*` and `/_next/*`.
+- `app.jointunu.com` remains attached to the same Worker as a legacy/fallback custom domain.
+- The PWA is installed from `jointunu.com`; its `/app/swipe` start URL stays on the same origin and is routed to the Worker.
+
+Do not infer that `jointunu.com` is Pages-only. See `DOMAIN_SPLIT_STATUS.md` for the authoritative routing/deployment map before changing domain, PWA, Worker or auth URL configuration.
 
 ## Product rules currently locked
 
@@ -21,6 +32,7 @@ TUNU is a women-only lesbian dating web app for adults 18+.
 - Next.js + TypeScript
 - Better Auth for sessions and email/password authentication
 - Cloudflare Workers through OpenNext
+- Cloudflare Pages for the static marketing surface
 - Cloudflare D1 for auth and relational application data
 - Cloudflare R2 for private profile photos and derivatives
 - Resend for verification and password-reset email delivery
@@ -29,16 +41,29 @@ TUNU is a women-only lesbian dating web app for adults 18+.
 
 The product was previously developed under the working name Violet. The public product, repository, UI, auth emails and documentation now use TUNU.
 
-Some deployed infrastructure identifiers intentionally still use the old working-name strings, including the existing temporary Worker, D1 database name `violet-db`, and R2 bucket name `violet-profile-photos`. Do not rename the D1 or R2 resources just for branding. They are internal resource identifiers and changing them can break deployed bindings or create unnecessary migrations.
+Some deployed infrastructure identifiers intentionally still use old working-name strings:
 
-The target Worker names are:
+- production Worker: `violet-dating`
+- D1 database: `violet-db`
+- R2 bucket: `violet-profile-photos`
 
-- `tunu-app` for `app.jointunu.com`
-- `tunu-marketing` for `jointunu.com`
+Do not rename or replace those production resources just for branding. They are operational identifiers and changing them can break deployed bindings or create unnecessary migrations.
 
-## Repository transition
+Do not create/switch production to a `tunu-app` Worker or a `tunu-marketing` Worker unless there is an explicit migration plan. The supported deployment model is the existing `violet-dating` Worker plus Cloudflare Pages from `dist/`.
 
-The original static homepage prototype remains under `dist/` as a visual/content reference. It has been rebranded to TUNU, while the live Next.js homepage lives under `src/app`.
+## Repository/deployment model
+
+`dist/` is the live static Cloudflare Pages output for the marketing surface. Changes that must be visible from Pages need to be committed there when no build step regenerates them.
+
+The authenticated Next.js application is deployed through the existing Worker and reached canonically through `jointunu.com/app/*` path routing.
+
+App deployment:
+
+```bash
+npm run deploy:app
+```
+
+Do not use `npm run deploy:marketing` for production. The Pages project deploys `dist/` from `main` via Git integration.
 
 ## Local setup
 
@@ -93,16 +118,20 @@ See `AUTH_STATUS.md` for the authentication QA checklist.
 
 ## Current app routes
 
-- `/`
+Canonical production app routes are under `jointunu.com`, with Worker routing for app/auth/API paths. Examples include:
+
 - `/login`
 - `/signup`
 - `/verify-email`
 - `/forgot-password`
 - `/reset-password`
 - `/onboarding`
+- `/app/swipe`
 - `/app/discover`
 - `/app/likes`
 - `/app/matches`
 - `/app/messages`
 - `/app/profile`
 - `/app/settings`
+
+For route ownership and PWA behavior, use `wrangler.jsonc` and `DOMAIN_SPLIT_STATUS.md` as the current sources of truth.

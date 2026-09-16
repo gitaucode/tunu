@@ -1,104 +1,81 @@
-# TUNU Rebrand Status
+# TUNU rebrand status
 
-_Last updated: 2026-09-12_
+_Last refreshed: 2026-09-16_
 
 ## Canonical identity
 
-- **Product name:** TUNU
-- **Wordmark:** `tunu`
-- **Domain:** `jointunu.com`
-- **Canonical URL:** `https://jointunu.com`
-- **Previous working name:** Violet, retired for public use
+- Product name: **TUNU**
+- Wordmark: `tunu`
+- Canonical URL/PWA origin: `https://jointunu.com`
+- Legacy/fallback app domain: `https://app.jointunu.com`
+- Previous public working name: Violet, retired
 
-## Branch status
+## Production architecture note
 
-- **Production branch:** `main`
-- **Current working branch:** `astra-review-wip`
-- **UI rollback branch:** `astra-review-wip-pre-reference-ui`
+The current deployment is a same-origin hybrid on `jointunu.com`, not a simple marketing/app domain split.
 
-The current reference-based authenticated-app redesign is isolated on `astra-review-wip` and must **not** be merged into `main` until the mobile visual review and functional smoke test are complete.
+- Cloudflare Pages serves the marketing/static surface from committed `dist/` files.
+- Existing Worker `violet-dating` serves explicit `jointunu.com` app/auth/API/Next.js routes.
+- `app.jointunu.com` remains a fallback custom domain on the same Worker.
 
-The rollback branch preserves the exact pre-reference-redesign state.
+For current routing, PWA and deployment rules, read `DOMAIN_SPLIT_STATUS.md`. Do not use old branch/deployment notes as architecture truth.
 
-## Completed rebrand work
+## Public rebrand completed
 
-- [x] Public Next.js homepage rebranded to TUNU.
-- [x] Site metadata rebranded to TUNU and pointed at `jointunu.com`.
-- [x] Login, signup, email verification, forgot-password and reset-password UI rebranded.
-- [x] Better Auth application name and auth-email copy rebranded.
-- [x] Transactional email template rebranded.
-- [x] Email sender environment variable renamed to `TUNU_EMAIL_FROM`.
-- [x] Onboarding copy and validation rebranded.
-- [x] App shell, account navigation and mobile navigation rebranded.
-- [x] Discover introduction copy rebranded.
-- [x] Interests, Matches, member profile, Messages, Profile and Settings copy rebranded.
-- [x] Safety/reporting copy rebranded.
-- [x] Match celebration accessibility IDs and fallback initial rebranded.
-- [x] Marketing favicon and spark asset rebranded.
-- [x] Legacy `dist/` marketing prototype rebranded.
-- [x] README and auth-status documentation rebranded.
-- [x] Current handover moved to `TUNU_CODEX_HANDOVER.md`.
-- [x] Local QA fixture copy rebranded.
-- [x] `jointunu.com` attached to the Cloudflare Worker and serving the application.
-- [x] `www.jointunu.com` configured to redirect to the root domain.
+Public-facing branding now uses TUNU across the main product surfaces, including:
 
-## Current authenticated-app UI redesign
+- marketing content and metadata
+- auth UI and transactional-email copy
+- onboarding and authenticated app shell
+- Discover, Interests, Matches, Messages, Profile and Settings
+- safety/reporting copy
+- PWA manifest/install branding
+- app icons and native PWA launch branding
+- offline fallback branding
 
-The app UI is being redesigned from the supplied five-screen mobile reference rather than from the earlier tactile-card experiment.
-
-Implemented on `astra-review-wip`:
-
-- [x] Discover changed to an immersive photo-led mobile profile card.
-- [x] Discover actions changed to circular Pass / Intro / Interested controls.
-- [x] Discover filters moved into a compact app-bar control with mobile sheet behavior.
-- [x] Interests redesigned around compact rows and segmented incoming/outgoing tabs.
-- [x] Matches redesigned with a recent-match avatar strip and compact match list.
-- [x] Messages redesigned with search, All/Unread filters, compact rows and unread badges.
-- [x] Profile redesigned with a profile-completion hero, denser photo grid and section tabs.
-- [x] Mobile navigation changed from floating-card treatment to an attached app-style bottom bar.
-- [x] Discover match celebration now receives the real viewer and target primary-photo IDs.
-- [x] Native browser confirmation removed from profile-photo deletion and replaced with in-app confirmation UI.
-
-The redesign changes UI and interaction only. It does not require a database migration.
+The 2026-09-16 icon refresh uses the new coral infinity mark for app/PWA icons. The redundant React splash rendered by `PwaOnlyGate` was removed on 2026-09-16 so launch does not show two logos in succession. The visible startup splash is now the OS/browser PWA splash generated from the manifest icon and white background. The full TUNU wordmark splash asset remains available for offline/static branding where referenced.
 
 ## Intentionally retained internal identifiers
 
-The following are **not public branding** and are deliberately unchanged for now:
+These are operational identifiers, not public branding, and should remain unless there is an explicit migration plan:
 
-- GitHub repository: `gitaucode/violet-dating`
-- npm package name: `violet-dating`
-- Cloudflare Worker/project name: `violet-dating`
-- D1 database name: `violet-db`
-- R2 bucket name: `violet-profile-photos`
-- existing database table names and IDs
-- existing route paths such as `/app/likes`
-- internal CSS color-token names where changing them provides no product benefit
+- production Worker: `violet-dating`
+- D1 database: `violet-db`
+- D1 database ID: `90b41c2e-9b19-43e7-8d8a-046be5ddc89d`
+- R2 bucket: `violet-profile-photos`
+- existing database table/record identifiers
+- internal legacy names where renaming has no user-facing benefit
 
-These identifiers should only be migrated if there is an operational reason and a deliberate migration plan. Renaming them purely for branding risks breaking deployed bindings.
+Do not create replacement infrastructure solely to remove the old Violet name.
 
-## Pending external setup
+## PWA branding state
 
-- [ ] Create/configure the TUNU Resend account.
-- [ ] Verify the sending domain in Resend.
-- [ ] Set `RESEND_API_KEY` in Cloudflare.
-- [ ] Set `TUNU_EMAIL_FROM` in Cloudflare.
-- [ ] Run production/preview auth-email QA.
-- [ ] Confirm the Worker Git deployment path is stable before removing the older Pages project.
+The canonical PWA is installed from `jointunu.com`.
 
-## Pending redesign QA
+Current cache-busting/startup state:
 
-- [ ] Review Discover against the supplied reference on a real phone.
-- [ ] Review Interests against the supplied reference on a real phone.
-- [ ] Review Matches against the supplied reference on a real phone.
-- [ ] Review Messages against the supplied reference on a real phone.
-- [ ] Review Profile against the supplied reference on a real phone.
-- [ ] Repeat a clean production build before merge.
-- [ ] Run the two-account dating-flow smoke test.
-- [ ] Verify mobile messaging with the keyboard open.
-- [ ] Verify long names, missing photos, maximum photos and empty states do not break the redesigned layouts.
+- shell cache: `tunu-shell-v6`
+- icon/splash asset references: versioned with `?v=2` where used
+- manifest background/theme: white (`#ffffff`)
+- native OS/browser launch splash: manifest-driven, white background
+- `PwaOnlyGate`: no second React splash while standalone detection is pending
 
-The user reported completing a local `npm run build` after pulling the redesign, but GitHub currently has no CI status check attached to the redesign branch. Treat the redesign as review-ready, not merge-ready.
+Relevant static files are maintained in both `public/` and `dist/` where required by the Worker/source and Pages deployment paths.
 
-## No database migration
+When testing launcher-icon changes on Android, verify the live asset URL first. An existing installed PWA may still need to be uninstalled and reinstalled because launcher metadata can remain cached outside the service-worker asset cache.
 
-The TUNU rebrand and current reference-based UI redesign do not require a new D1 schema migration.
+## Source-of-truth warning for future debugging
+
+If another debugger or coding agent reports that `jointunu.com/app/*` must 404 because the root site is Pages, that reasoning is incomplete. `wrangler.jsonc` explicitly routes those paths to the Worker.
+
+If an agent suggests changing `APP_URL` or `BETTER_AUTH_URL` to `app.jointunu.com`, verify current architecture first. Production intentionally uses `jointunu.com` as the canonical app/PWA/auth origin.
+
+Use this order:
+
+1. current `wrangler.jsonc`
+2. current `src/lib/public-urls.ts`
+3. current manifests/service workers
+4. `DOMAIN_SPLIT_STATUS.md`
+5. live HTTP behavior
+
+Historical documentation must not override those sources.
