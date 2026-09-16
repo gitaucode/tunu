@@ -82,6 +82,8 @@ Static PWA files exist in both `public/` and `dist/` for the Worker/source and P
 
 The 2026-09-16 branding cache fix moved the shell cache to `tunu-shell-v6` and versioned icon/splash references with `?v=2` so installed clients stop reusing old artwork.
 
+Also on 2026-09-16, the redundant React splash in `PwaOnlyGate` was removed. While standalone detection is pending it now renders nothing, allowing the OS/browser manifest-generated PWA splash to be the only launch splash. Do not re-add a second React splash unless there is a deliberate UX reason and it has been tested for double-flash behavior.
+
 Android may still retain launcher metadata for an already installed PWA. When validating an app-icon change, verify the live asset first and then uninstall/reinstall the PWA if necessary.
 
 ## Current product direction
