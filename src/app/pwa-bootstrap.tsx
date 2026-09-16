@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Share2, X } from "lucide-react";
+import { Check, Download, ExternalLink, Share2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import styles from "./pwa-install.module.css";
 
@@ -54,6 +54,7 @@ export default function PwaBootstrap() {
   const [ios, setIOS] = useState(false);
   const [showIOSSteps, setShowIOSSteps] = useState(false);
   const [showManualSteps, setShowManualSteps] = useState(false);
+  const [installedSuccess, setInstalledSuccess] = useState(false);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -82,6 +83,7 @@ export default function PwaBootstrap() {
     function handleBeforeInstallPrompt(event: Event) {
       event.preventDefault();
       clearInstalledFlag();
+      setInstalledSuccess(false);
       setInstallPrompt(event as InstallPromptEvent);
       setShowManualSteps(false);
       scheduleShow();
@@ -89,10 +91,11 @@ export default function PwaBootstrap() {
 
     function handleInstalled() {
       markInstalled();
-      setVisible(false);
       setInstallPrompt(null);
       setShowIOSSteps(false);
       setShowManualSteps(false);
+      setInstalledSuccess(true);
+      setVisible(true);
     }
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
@@ -116,6 +119,7 @@ export default function PwaBootstrap() {
 
       const iosDevice = isIOSDevice();
       setIOS(iosDevice);
+      setInstalledSuccess(false);
       setVisible(true);
 
       if (iosDevice) {
@@ -131,10 +135,17 @@ export default function PwaBootstrap() {
   }, [installPrompt]);
 
   function dismiss() {
-    try { window.localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch {}
+    if (!installedSuccess) {
+      try { window.localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch {}
+    }
     setVisible(false);
+    setInstalledSuccess(false);
     setShowIOSSteps(false);
     setShowManualSteps(false);
+  }
+
+  function openTunu() {
+    window.location.assign("/app/swipe");
   }
 
   async function install() {
@@ -154,7 +165,6 @@ export default function PwaBootstrap() {
     setInstallPrompt(null);
 
     if (choice.outcome === "accepted") {
-      setVisible(false);
       setShowManualSteps(false);
       try { window.localStorage.removeItem(DISMISSED_KEY); } catch {}
     } else {
@@ -163,6 +173,25 @@ export default function PwaBootstrap() {
   }
 
   if (!visible) return null;
+
+  if (installedSuccess) {
+    return (
+      <aside className={`${styles.prompt} ${styles.successPrompt}`} aria-label="TUNU installed successfully" role="status">
+        <button type="button" className={styles.close} onClick={dismiss} aria-label="Close installation success message">
+          <X size={18} strokeWidth={2} />
+        </button>
+        <div className={styles.successIcon} aria-hidden="true"><Check size={34} strokeWidth={2.5} /></div>
+        <div className={styles.successCopy}>
+          <strong>TUNU installed successfully</strong>
+          <span>Find TUNU in your phone&apos;s app menu and open it to get started.</span>
+        </div>
+        <button type="button" className={styles.openButton} onClick={openTunu}>
+          <ExternalLink size={18} strokeWidth={2} />
+          Open TUNU
+        </button>
+      </aside>
+    );
+  }
 
   const needsInstructions = ios || !installPrompt;
 

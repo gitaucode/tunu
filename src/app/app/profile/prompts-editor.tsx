@@ -1,11 +1,14 @@
 "use client";
 
+import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PROFILE_PROMPTS } from "@/lib/profile-prompts";
 import styles from "./profile.module.css";
 
 type Prompt = { prompt_key: string; answer: string };
+
+const promptActionStyle = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 46, padding: "0 16px" } as const;
 
 export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prompt[] }) {
   const router = useRouter();
@@ -48,7 +51,12 @@ export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prom
     router.refresh();
   }
 
-  if (!editing) return <button type="button" className={styles.sectionEdit} onClick={() => setEditing(true)}>{initialPrompts.length ? "Edit" : "Add"}</button>;
+  if (!editing) return (
+    <button type="button" className={styles.sectionEdit} style={promptActionStyle} onClick={() => setEditing(true)}>
+      {initialPrompts.length ? <Pencil size={15} strokeWidth={2} aria-hidden="true" /> : <Plus size={17} strokeWidth={2.2} aria-hidden="true" />}
+      <span>{initialPrompts.length ? "Edit" : "Add"}</span>
+    </button>
+  );
 
   return (
     <div className={styles.promptEditor}>
@@ -63,7 +71,7 @@ export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prom
           </div>
         ))}
       </div>
-      {items.length < 3 ? <button type="button" className={styles.addPrompt} onClick={addPrompt}>+ Add another prompt</button> : null}
+      {items.length < 3 ? <button type="button" className={styles.addPrompt} onClick={addPrompt}><Plus size={14} strokeWidth={2} aria-hidden="true" /> Add another prompt</button> : null}
       {error ? <p className={styles.inlineError}>{error}</p> : null}
       <div className={styles.inlineActions}>
         <button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button>
