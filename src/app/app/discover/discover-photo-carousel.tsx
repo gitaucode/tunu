@@ -74,7 +74,7 @@ export default function DiscoverPhotoCarousel({
     const nextIndex = normalizeIndex(activeIndex ?? 0, photos.length);
     indexRef.current = nextIndex;
     if (!controlled) setInternalIndex(nextIndex);
-  }, [photos, controlled, activeIndex]);
+  }, [photos, controlled]);
 
   useEffect(() => {
     if (!preloadNext || photos.length <= 1) return;
@@ -204,7 +204,6 @@ export default function DiscoverPhotoCarousel({
         return (
           <img
             key={photo.id}
-            className={`${styles.photoImage} ${isActive ? styles.photoImageActive : ""}`}
             src={photoSrc(photo.id)}
             alt={isActive ? `${displayName}'s profile photo ${index + 1}` : ""}
             aria-hidden={isActive ? undefined : true}
@@ -212,6 +211,12 @@ export default function DiscoverPhotoCarousel({
             decoding="async"
             loading={isActive && priority ? "eager" : "lazy"}
             fetchPriority={isActive && priority ? "high" : "low"}
+            style={{
+              position: "absolute",
+              inset: 0,
+              opacity: isActive ? 1 : 0,
+              pointerEvents: "none",
+            }}
             onLoad={() => readyPhotos.current.add(photo.id)}
           />
         );
