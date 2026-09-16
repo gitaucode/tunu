@@ -10,7 +10,6 @@ import {
   Flame,
   LogOut,
   MessageCircle,
-  MoreHorizontal,
   Settings,
   Sparkles,
   UserRound,
@@ -49,7 +48,6 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
     { label: "Profile", href: "/app/profile", icon: "profile" },
   ];
-  const showMobileSettings = pathname.startsWith("/app/profile") || pathname.startsWith("/app/settings");
 
   useEffect(() => setNotificationBadge(unreadNotifications), [unreadNotifications]);
 
@@ -121,8 +119,6 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
         </Link>
         <Link href="/#safety" className={styles.safetyLink}>Safety</Link>
 
-        {showMobileSettings ? <Link prefetch href="/app/settings" className={styles.settingsLink} aria-label="Settings"><Icon name="settings" /></Link> : null}
-
         <div
           className={`${styles.accountMenu} ${styles.accountMenuMobileVisible}`}
           ref={menuRef}
@@ -138,7 +134,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
             onClick={() => setMenuOpen((value) => !value)}
           >
             <span className={styles.userAvatar}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
-            <span className={styles.mobileOverflowIcon} aria-hidden="true"><MoreHorizontal size={20} strokeWidth={1.8} /></span>
+            <span className={styles.mobileOverflowIcon} aria-hidden="true"><Settings size={20} strokeWidth={1.8} /></span>
           </button>
 
           {menuOpen ? (
