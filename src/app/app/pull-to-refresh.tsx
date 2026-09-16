@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
@@ -169,7 +170,7 @@ export default function PullToRefresh() {
   return (
     <div
       className={`${styles.indicator} ${ready ? styles.ready : ""} ${refreshing ? styles.refreshing : ""}`}
-      style={{ "--pull-distance": `${distance}px`, "--pull-progress": progress } as React.CSSProperties}
+      style={{ "--pull-distance": `${distance}px`, "--pull-progress": progress } as CSSProperties}
       role="status"
       aria-live="polite"
     >
