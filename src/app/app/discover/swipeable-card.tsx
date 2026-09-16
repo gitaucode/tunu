@@ -15,6 +15,7 @@ type SwipeRequest = {
   targetUserId: string;
   action: SwipeAction;
   duration: number;
+  source?: "gesture" | "control" | "detail";
 };
 
 type SwipePreview = {
@@ -37,6 +38,7 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
   const previewAction = useRef<SwipeAction | null>(null);
   const didDrag = useRef(false);
   const crossedThreshold = useRef(false);
+  const exitingRef = useRef(false);
   const visualFrame = useRef<number | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -99,6 +101,21 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
     moveTo(0);
   }
 
+  function animateExit(action: SwipeAction, duration: number) {
+    const rect = rootRef.current?.getBoundingClientRect();
+    const width = rect?.width || cardWidth.current || 360;
+    cardWidth.current = width;
+    const direction = action === "interest" ? 1 : -1;
+    const destination = direction * (window.innerWidth + width * 0.9);
+
+    setSwipePreview(action);
+    setDragging(false);
+    exitingRef.current = true;
+    setExiting(true);
+    setTransition(duration);
+    moveTo(destination);
+  }
+
   useEffect(() => {
     function reset(event: Event) {
       const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
@@ -108,15 +125,25 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
       didDrag.current = false;
       crossedThreshold.current = false;
       velocityX.current = 0;
+      exitingRef.current = false;
       setSwipePreview(null);
       setExiting(false);
       setDragging(false);
       setTransition(230);
       moveTo(0);
     }
+
+    function externalSwipe(event: Event) {
+      const detail = (event as CustomEvent<SwipeRequest>).detail;
+      if (!detail || detail.targetUserId !== targetUserId || detail.source === "gesture" || exitingRef.current) return;
+      animateExit(detail.action, Math.max(180, detail.duration || 240));
+    }
+
     window.addEventListener("tunu:swipe-reset", reset);
+    window.addEventListener("tunu:swipe-action", externalSwipe);
     return () => {
       window.removeEventListener("tunu:swipe-reset", reset);
+      window.removeEventListener("tunu:swipe-action", externalSwipe);
       if (resetTimer.current) clearTimeout(resetTimer.current);
       if (visualFrame.current != null) window.cancelAnimationFrame(visualFrame.current);
     };
@@ -232,11 +259,12 @@ export default function SwipeableCard({ targetUserId, children }: Props) {
 
     setSwipePreview(action);
     setDragging(false);
+    exitingRef.current = true;
     setExiting(true);
     setTransition(duration);
     moveTo(destination);
 
-    const detail: SwipeRequest = { targetUserId, action, duration };
+    const detail: SwipeRequest = { targetUserId, action, duration, source: "gesture" };
     window.dispatchEvent(new CustomEvent<SwipeRequest>("tunu:swipe-action", { detail }));
   }
 

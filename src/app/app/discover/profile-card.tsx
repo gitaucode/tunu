@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronUp, Heart, MapPin, X } from "lucide-react";
 import OfficialBadge from "@/components/official-badge";
@@ -69,76 +69,137 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
   const isSeeded = Boolean(profile.is_seeded);
   const isVerified = Boolean(profile.is_verified);
   const [expanded, setExpanded] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const historyPushedRef = useRef(false);
   const interestLabels = profile.interest_labels?.split("||").filter(Boolean) || [];
   const targetPhotoId = photos[0]?.id || profile.photo_id || null;
+  const historyMarker = `tunu-profile-${profile.user_id}`;
+
+  function openExpanded() {
+    if (!showActions || expanded) return;
+
+    if (typeof window !== "undefined") {
+      const currentState = window.history.state && typeof window.history.state === "object"
+        ? window.history.state
+        : {};
+      window.history.pushState({ ...currentState, tunuProfileOverlay: historyMarker }, "", window.location.href);
+      historyPushedRef.current = true;
+    }
+
+    setExpanded(true);
+  }
+
+  function closeExpanded() {
+    let shouldPopHistory = false;
+
+    if (typeof window !== "undefined" && historyPushedRef.current) {
+      const state = window.history.state as { tunuProfileOverlay?: string } | null;
+      shouldPopHistory = state?.tunuProfileOverlay === historyMarker;
+    }
+
+    historyPushedRef.current = false;
+    setExpanded(false);
+
+    if (shouldPopHistory) {
+      window.setTimeout(() => window.history.back(), 0);
+    }
+  }
 
   useEffect(() => {
     if (!expanded) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.body.classList.add("tunu-profile-open");
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setExpanded(false);
+      if (event.key === "Escape") closeExpanded();
+    }
+
+    function onPopState() {
+      historyPushedRef.current = false;
+      setExpanded(false);
     }
 
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("popstate", onPopState);
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.body.classList.remove("tunu-profile-open");
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("popstate", onPopState);
     };
   }, [expanded]);
 
   const fullProfile = showActions && expanded && typeof document !== "undefined" ? createPortal(
-    <div
-      className={sheet.backdrop}
-      data-no-swipe
-      role="presentation"
-      onPointerDown={(event) => {
-        if (event.target === event.currentTarget) setExpanded(false);
-      }}
-    >
+    <div className={sheet.backdrop} data-no-swipe role="presentation">
       <section className={sheet.sheet} role="dialog" aria-modal="true" aria-labelledby={`profile-details-${profile.user_id}`}>
-        <div className={sheet.hero}>
-          {photos.length ? (
-            <DiscoverPhotoCarousel
-              key={`detail-${profile.user_id}`}
-              photos={photos}
-              displayName={profile.display_name}
-              preloadNext
-            />
-          ) : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
-          <button type="button" className={sheet.close} onClick={() => setExpanded(false)} aria-label="Close full profile">
-            <X size={20} strokeWidth={2} />
-          </button>
-        </div>
+        <button type="button" className={sheet.close} onClick={closeExpanded} aria-label="Close full profile">
+          <X size={22} strokeWidth={2} />
+        </button>
 
         <div className={sheet.scroll}>
-          <div className={sheet.identity}>
-            <div>
-              <h2 id={`profile-details-${profile.user_id}`}>
-                <span>{profile.display_name}, {profile.age}</span>
-                {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
-              </h2>
-              <LocationLine profile={profile} className={sheet.location} />
-            </div>
-            <div className={sheet.safety}>
-              {isSeeded
-                ? <SeededProfileInfo />
-                : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />}
-            </div>
+          <div className={sheet.hero}>
+            {photos.length ? (
+              <DiscoverPhotoCarousel
+                key={`detail-${profile.user_id}`}
+                photos={photos}
+                displayName={profile.display_name}
+                preloadNext
+                priority
+                variant="immersive"
+                activeIndex={photoIndex}
+                onIndexChange={setPhotoIndex}
+              />
+            ) : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
           </div>
 
-          {profile.dating_intention ? <div className={sheet.intent}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-          {profile.bio ? <p className={sheet.bio}>{profile.bio}</p> : null}
-          {interestLabels.length ? <div className={sheet.tags}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div> : null}
-          {profile.sharedInterests > 0 ? <p className={sheet.shared}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
-          {profile.prompt_key && profile.prompt_answer ? (
-            <div className={sheet.prompt}>
-              <small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small>
-              <p>{profile.prompt_answer}</p>
+          <div className={sheet.content}>
+            <div className={sheet.identity}>
+              <div>
+                <h2 id={`profile-details-${profile.user_id}`}>
+                  <span>{profile.display_name}, {profile.age}</span>
+                  {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+                </h2>
+                <LocationLine profile={profile} className={sheet.location} />
+              </div>
+              <div className={sheet.safety}>
+                {isSeeded
+                  ? <SeededProfileInfo />
+                  : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />}
+              </div>
             </div>
-          ) : null}
+
+            {profile.dating_intention ? (
+              <div className={sheet.intent}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div>
+            ) : null}
+
+            {profile.bio ? (
+              <section className={sheet.section}>
+                <span className={sheet.sectionLabel}>ABOUT</span>
+                <p className={sheet.bio}>{profile.bio}</p>
+              </section>
+            ) : null}
+
+            {interestLabels.length ? (
+              <section className={sheet.section}>
+                <div className={sheet.sectionHeading}>
+                  <span className={sheet.sectionLabel}>INTERESTS</span>
+                  {profile.sharedInterests > 0 ? <strong>{profile.sharedInterests} shared</strong> : null}
+                </div>
+                <div className={sheet.tags}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div>
+              </section>
+            ) : null}
+
+            {profile.prompt_key && profile.prompt_answer ? (
+              <section className={`${sheet.section} ${sheet.prompt}`}>
+                <small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small>
+                <p>{profile.prompt_answer}</p>
+              </section>
+            ) : null}
+
+            <div className={sheet.profileEnd} aria-hidden="true"><span>tunu✳</span></div>
+          </div>
         </div>
 
         <div className={sheet.actions}>
@@ -148,7 +209,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
             isSeeded={isSeeded}
             viewerPhotoId={viewerPhotoId || null}
             targetPhotoId={targetPhotoId}
-            onDismiss={() => setExpanded(false)}
+            onDismiss={closeExpanded}
           />
         </div>
       </section>
@@ -167,6 +228,8 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               displayName={profile.display_name}
               preloadNext={showActions}
               priority={priorityPhoto}
+              activeIndex={showActions ? photoIndex : undefined}
+              onIndexChange={showActions ? setPhotoIndex : undefined}
             />
           ) : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
         </div>
@@ -179,8 +242,8 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               </h2>
               <LocationLine profile={profile} className={`${styles.locationLine} ${polish.location}`} />
               {showActions ? (
-                <button type="button" className={sheet.openButton} onClick={() => setExpanded(true)} aria-label={`View ${profile.display_name}'s full profile`}>
-                  View full profile <ChevronUp size={14} strokeWidth={2.2} />
+                <button type="button" className={sheet.openButton} onClick={openExpanded} aria-label={`View ${profile.display_name}'s full profile`}>
+                  View profile <ChevronUp size={14} strokeWidth={2.2} />
                 </button>
               ) : null}
             </div>
