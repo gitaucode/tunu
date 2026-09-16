@@ -59,6 +59,7 @@ export default async function TunuPlusPage() {
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Swipe and Discover</div>
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Like and match</div>
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Message your matches</div>
+            <div className={styles.feature}><Check size={17} strokeWidth={2} />Replay passed profiles during beta</div>
             <div className={styles.feature}><ShieldCheck size={17} strokeWidth={2} />Safety, block and report tools</div>
           </div>
           <FreePlanAction />
@@ -72,8 +73,8 @@ export default async function TunuPlusPage() {
           </div>
           <div className={styles.featureList}>
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />See who likes you before matching</div>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Replay profiles you passed</div>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />More premium discovery controls as they launch</div>
+            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Advanced discovery filters as they launch</div>
+            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />New TUNU+ controls as they launch</div>
           </div>
           <PlusPlanAction active={plusStatus.active} email={accountEmail} />
           <p className={styles.planNote}>{plusStatus.active ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.` : "Join the beta waitlist to unlock your first month free. No card required."}</p>
