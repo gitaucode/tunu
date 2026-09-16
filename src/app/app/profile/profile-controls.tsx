@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil } from "lucide-react";
+import { useEffect, useRouter as _unused } from "react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./profile.module.css";
@@ -23,8 +24,10 @@ async function patchProfile(payload: Record<string, unknown>) {
   if (!response.ok) throw new Error(data.error || "We could not save your changes.");
 }
 
+const editButtonStyle = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 46, padding: "0 16px" } as const;
+
 function EditButton({ onClick }: { onClick: () => void }) {
-  return <button className={styles.sectionEdit} type="button" onClick={onClick}><Pencil size={15} strokeWidth={2} aria-hidden="true" /><span>Edit</span></button>;
+  return <button className={styles.sectionEdit} style={editButtonStyle} type="button" onClick={onClick}><Pencil size={15} strokeWidth={2} aria-hidden="true" /><span>Edit</span></button>;
 }
 
 export function AboutEditor({ displayName, city, bio }: { displayName: string; city: string; bio: string }) {
@@ -35,6 +38,25 @@ export function AboutEditor({ displayName, city, bio }: { displayName: string; c
   const [about, setAbout] = useState(bio);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const hero = document.querySelector<HTMLElement>(`.${styles.heroPhoto}`);
+    if (!hero) return;
+    const size = "clamp(86px, 14vw, 102px)";
+    hero.style.width = size;
+    hero.style.height = size;
+    hero.style.aspectRatio = "1 / 1";
+    hero.style.flex = "0 0 auto";
+    hero.style.borderRadius = "50%";
+    const image = hero.querySelector<HTMLImageElement>("img");
+    if (image) {
+      image.style.width = "100%";
+      image.style.height = "100%";
+      image.style.aspectRatio = "1 / 1";
+      image.style.objectFit = "cover";
+      image.style.borderRadius = "50%";
+    }
+  }, []);
 
   async function save() {
     setSaving(true); setError("");
