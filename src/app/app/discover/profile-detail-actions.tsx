@@ -18,6 +18,21 @@ type Props = {
 type DiscoveryAction = "interest" | "pass";
 
 const iconProps = { strokeWidth: 1.9, absoluteStrokeWidth: true, "aria-hidden": true as const };
+const REWIND_STORAGE_KEY = "tunu:last-swipe";
+
+function writeRewind(targetUserId: string, action: DiscoveryAction) {
+  try {
+    window.sessionStorage.setItem(REWIND_STORAGE_KEY, JSON.stringify({
+      targetUserId,
+      action,
+      createdAt: Date.now(),
+    }));
+  } catch {}
+}
+
+function clearRewind() {
+  try { window.sessionStorage.removeItem(REWIND_STORAGE_KEY); } catch {}
+}
 
 export default function ProfileDetailActions({
   targetUserId,
@@ -78,6 +93,9 @@ export default function ProfileDetailActions({
     }
 
     haptic(action === "interest" ? 12 : 8);
+
+    if (data.seeded || data.matched) clearRewind();
+    else writeRewind(targetUserId, action);
 
     if (data.matched) {
       setConversationId(data.conversationId);
