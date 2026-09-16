@@ -13,8 +13,23 @@ type TapStart = {
   time: number;
 };
 
+type Props = {
+  photos: Photo[];
+  displayName: string;
+  preloadNext?: boolean;
+  priority?: boolean;
+  variant?: "card" | "immersive";
+  activeIndex?: number;
+  onIndexChange?: (index: number) => void;
+};
+
 function photoSrc(id: string) {
   return `/api/photos/${id}`;
+}
+
+function normalizeIndex(index: number, length: number) {
+  if (!length) return 0;
+  return ((index % length) + length) % length;
 }
 
 export default function DiscoverPhotoCarousel({
@@ -22,14 +37,15 @@ export default function DiscoverPhotoCarousel({
   displayName,
   preloadNext = true,
   priority = false,
-}: {
-  photos: Photo[];
-  displayName: string;
-  preloadNext?: boolean;
-  priority?: boolean;
-}) {
-  const [index, setIndex] = useState(0);
-  const indexRef = useRef(0);
+  variant = "card",
+  activeIndex,
+  onIndexChange,
+}: Props) {
+  const controlled = typeof activeIndex === "number";
+  const controlledIndex = normalizeIndex(activeIndex ?? 0, photos.length);
+  const [internalIndex, setInternalIndex] = useState(controlledIndex);
+  const index = controlled ? controlledIndex : normalizeIndex(internalIndex, photos.length);
+  const indexRef = useRef(index);
   const tapStart = useRef<TapStart | null>(null);
   const readyPhotos = useRef<Set<string>>(new Set());
   const preloaders = useRef<Map<string, HTMLImageElement>>(new Map());
@@ -44,9 +60,10 @@ export default function DiscoverPhotoCarousel({
     navigationToken.current += 1;
     readyPhotos.current.clear();
     preloaders.current.clear();
-    setIndex(0);
-    indexRef.current = 0;
-  }, [photos]);
+    const nextIndex = normalizeIndex(activeIndex ?? 0, photos.length);
+    indexRef.current = nextIndex;
+    if (!controlled) setInternalIndex(nextIndex);
+  }, [photos, controlled, activeIndex]);
 
   useEffect(() => {
     if (!preloadNext || photos.length <= 1) return;
@@ -110,9 +127,16 @@ export default function DiscoverPhotoCarousel({
     return true;
   }
 
+  function commitIndex(nextIndex: number) {
+    const normalized = normalizeIndex(nextIndex, photos.length);
+    indexRef.current = normalized;
+    if (!controlled) setInternalIndex(normalized);
+    onIndexChange?.(normalized);
+  }
+
   async function move(direction: -1 | 1) {
     if (photos.length <= 1) return;
-    const targetIndex = (indexRef.current + direction + photos.length) % photos.length;
+    const targetIndex = normalizeIndex(indexRef.current + direction, photos.length);
     const target = photos[targetIndex];
     if (!target) return;
 
@@ -120,13 +144,14 @@ export default function DiscoverPhotoCarousel({
     const ready = await waitUntilReady(target);
     if (!ready || token !== navigationToken.current) return;
 
-    indexRef.current = targetIndex;
-    setIndex(targetIndex);
+    commitIndex(targetIndex);
   }
+
+  const immersive = variant === "immersive";
 
   return (
     <div
-      className={styles.photoCarousel}
+      className={`${styles.photoCarousel} ${immersive ? styles.photoCarouselImmersive : ""}`}
       aria-label={photos.length > 1 ? `Photo ${index + 1} of ${photos.length}. Tap the left or right side to change photos.` : `${displayName}'s profile photo`}
       onPointerDown={(event) => {
         if (photos.length <= 1) return;
@@ -166,11 +191,21 @@ export default function DiscoverPhotoCarousel({
         fetchPriority={priority ? "high" : "low"}
         onLoad={() => readyPhotos.current.add(active.id)}
       />
-      <div className={styles.photoTop}>
-        <span>{index + 1} / {photos.length}</span>
+
+      {immersive && photos.length > 1 ? (
+        <div className={styles.photoProgress} aria-hidden="true">
+          {photos.map((photo, photoIndex) => (
+            <span key={photo.id} className={photoIndex === index ? styles.photoProgressActive : undefined} />
+          ))}
+        </div>
+      ) : null}
+
+      <div className={`${styles.photoTop} ${immersive ? styles.photoTopImmersive : ""}`}>
+        {!immersive ? <span>{index + 1} / {photos.length}</span> : <span className={styles.photoCountImmersive}>{index + 1} / {photos.length}</span>}
         {active.visibility !== "public" ? <span>{active.visibility === "after_match" ? "After match" : "Private photo"}</span> : null}
       </div>
-      {photos.length > 1 ? (
+
+      {photos.length > 1 && !immersive ? (
         <>
           <button type="button" className={`${styles.photoArrow} ${styles.photoArrowLeft}`} onClick={() => void move(-1)} aria-label="Previous photo"><ChevronLeftIcon size={22} /></button>
           <button type="button" className={`${styles.photoArrow} ${styles.photoArrowRight}`} onClick={() => void move(1)} aria-label="Next photo"><ChevronRightIcon size={22} /></button>
