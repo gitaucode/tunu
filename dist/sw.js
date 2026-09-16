@@ -1,10 +1,11 @@
-const CACHE_NAME = "tunu-shell-v5";
+const CACHE_NAME = "tunu-shell-v6";
 const STATIC_ASSETS = [
   "/offline.html",
-  "/pwa/tunu-180.png",
-  "/pwa/tunu-192.png",
-  "/pwa/tunu-512.png",
-  "/pwa/tunu-maskable-512.png",
+  "/pwa/tunu-180.png?v=2",
+  "/pwa/tunu-192.png?v=2",
+  "/pwa/tunu-512.png?v=2",
+  "/pwa/tunu-maskable-512.png?v=2",
+  "/pwa/tunu-splash-logo-256.png?v=2",
 ];
 
 self.addEventListener("install", (event) => {
@@ -22,7 +23,7 @@ self.addEventListener("activate", (event) => {
       .filter((key) => key.startsWith("tunu-shell-") && key !== CACHE_NAME)
       .map((key) => caches.delete(key)));
     if (self.registration.navigationPreload) {
-      await self.registration.navigationPreload.enable()
+      await self.registration.navigationPreload.enable();
     }
     await self.clients.claim();
   })());
@@ -103,8 +104,8 @@ self.addEventListener("push", (event) => {
     body: "You have new activity on TUNU.",
     tag: "tunu-activity",
     renotify: true,
-    icon: "/pwa/tunu-192.png",
-    badge: "/pwa/tunu-192.png",
+    icon: "/pwa/tunu-192.png?v=2",
+    badge: "/pwa/tunu-192.png?v=2",
     data: { url: "/app/notifications" },
   }));
 });
