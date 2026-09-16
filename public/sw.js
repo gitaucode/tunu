@@ -1,11 +1,11 @@
-const CACHE_NAME = "tunu-shell-v7";
+const CACHE_NAME = "tunu-shell-v8";
 const STATIC_ASSETS = [
   "/offline.html",
-  "/pwa/tunu-180.png?v=2",
-  "/pwa/tunu-192.png?v=2",
-  "/pwa/tunu-512.png?v=2",
-  "/pwa/tunu-maskable-512.png?v=2",
-  "/pwa/tunu-splash-logo-256.png?v=2",
+  "/pwa/tunu-180.png?v=3",
+  "/pwa/tunu-192.png?v=3",
+  "/pwa/tunu-512.png?v=3",
+  "/pwa/tunu-maskable-512.png?v=3",
+  "/pwa/tunu-splash-logo-256.png?v=3",
 ];
 
 self.addEventListener("install", (event) => {
@@ -55,15 +55,8 @@ self.addEventListener("fetch", (event) => {
         let response;
 
         if (isAppNavigation(url)) {
-          // For /app/* navigations, bypass navigation preload entirely and
-          // always fetch directly with cache:"no-store". This prevents the
-          // browser (and any intermediate HTTP cache) from serving a stale
-          // HTML document after a deployment, which was causing the installed
-          // PWA to render an older app UI even though JS/CSS were up to date.
           response = await fetch(request, { cache: "no-store" });
         } else {
-          // Marketing pages and other routes can benefit from navigation preload
-          // because staleness is not a critical concern there.
           const preloaded = await event.preloadResponse;
           response = preloaded || await fetch(request);
         }
@@ -73,16 +66,12 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       } catch {
-        // Offline or network failure — show the offline shell.
         return (await recoveryPage()) || Response.error();
       }
     })());
     return;
   }
 
-  // Let Next.js JavaScript and CSS use the browser/CDN cache directly.
-  // Caching these URLs in the service worker can pin an older app build when
-  // a generated chunk keeps the same pathname across deployments.
   if (url.pathname.startsWith("/_next/static/")) return;
 
   if (!url.pathname.startsWith("/pwa/")) return;
@@ -104,8 +93,8 @@ self.addEventListener("push", (event) => {
     body: "You have new activity on TUNU.",
     tag: "tunu-activity",
     renotify: true,
-    icon: "/pwa/tunu-192.png?v=2",
-    badge: "/pwa/tunu-192.png?v=2",
+    icon: "/pwa/tunu-192.png?v=3",
+    badge: "/pwa/tunu-192.png?v=3",
     data: { url: "/app/notifications" },
   }));
 });
