@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import SwipeableCard from "../discover/swipeable-card";
 import ProfileCard from "../discover/profile-card";
 import polish from "../discover/discover-card-polish.module.css";
@@ -36,16 +37,26 @@ type SwipeRequest = {
 };
 
 type Props = {
-  current: CardData;
-  next: CardData | null;
+  cards: CardData[];
   viewerPhotoId?: string | null;
 };
 
-export default function SwipeDeck({ current, next, viewerPhotoId }: Props) {
+export default function SwipeDeck({ cards, viewerPhotoId }: Props) {
+  const router = useRouter();
+  const [index, setIndex] = useState(0);
   const [promoted, setPromoted] = useState(false);
   const promoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const current = cards[index] || null;
+  const next = cards[index + 1] || null;
 
   useEffect(() => {
+    setIndex(0);
+    setPromoted(false);
+  }, [cards[0]?.profile.user_id]);
+
+  useEffect(() => {
+    if (!current) return;
+
     function handleSwipe(event: Event) {
       const detail = (event as CustomEvent<SwipeRequest>).detail;
       if (!next || !detail || detail.targetUserId !== current.profile.user_id) return;
@@ -62,14 +73,31 @@ export default function SwipeDeck({ current, next, viewerPhotoId }: Props) {
       setPromoted(false);
     }
 
+    function handleCommitted(event: Event) {
+      const detail = (event as CustomEvent<{ targetUserId?: string }>).detail;
+      if (detail?.targetUserId !== current.profile.user_id) return;
+      if (promoteTimer.current) clearTimeout(promoteTimer.current);
+
+      if (next) {
+        setIndex((value) => value + 1);
+        setPromoted(false);
+      } else {
+        router.refresh();
+      }
+    }
+
     window.addEventListener("tunu:swipe-action", handleSwipe);
     window.addEventListener("tunu:swipe-reset", handleReset);
+    window.addEventListener("tunu:swipe-committed", handleCommitted);
     return () => {
       window.removeEventListener("tunu:swipe-action", handleSwipe);
       window.removeEventListener("tunu:swipe-reset", handleReset);
+      window.removeEventListener("tunu:swipe-committed", handleCommitted);
       if (promoteTimer.current) clearTimeout(promoteTimer.current);
     };
-  }, [current.profile.user_id, next]);
+  }, [current, next, router]);
+
+  if (!current) return null;
 
   if (promoted && next) {
     return (
