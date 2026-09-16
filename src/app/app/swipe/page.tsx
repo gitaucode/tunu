@@ -6,6 +6,7 @@ import { getCurrentSession } from "@/lib/session";
 import { ArrowUpRightIcon } from "@/components/directional-icons";
 import DiscoverPreferences from "../discover/discover-preferences";
 import SwipeDeck from "./swipe-deck";
+import ReplayPassedButton from "./replay-passed-button";
 import styles from "../discover/discover.module.css";
 import polish from "../discover/discover-card-polish.module.css";
 
@@ -115,7 +116,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
   const discoveryLabel = discoveryKey ? DISCOVERY_LABELS[discoveryKey] : null;
 
   const env = await getCloudflareEnv();
-  const [viewer, preferences, viewerInterests, candidates] = await Promise.all([
+  const [viewer, preferences, viewerInterests, candidates, replayable] = await Promise.all([
     env.DB.prepare(`
       SELECT p.city, p.latitude, p.longitude,
         (SELECT pp.id FROM profile_photos pp WHERE pp.user_id = p.user_id ORDER BY pp.is_primary DESC, pp.position ASC, pp.created_at ASC LIMIT 1) AS photo_id
@@ -138,11 +139,25 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
       LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
       WHERE p.user_id <> ? AND p.profile_completed_at IS NOT NULL AND p.is_discoverable = 1 AND u.status = 'active'
         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id) OR (b.blocker_id = p.user_id AND b.blocked_id = ?))
+        AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = ? AND r.reported_user_id = p.user_id)
         AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.user_id)
         AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = p.user_id)
         AND NOT EXISTS (SELECT 1 FROM seeded_profile_actions spa WHERE spa.viewer_user_id = ? AND spa.seeded_user_id = p.user_id)
       ORDER BY p.updated_at DESC LIMIT 120
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
+    env.DB.prepare(`
+      SELECT
+        (SELECT COUNT(*) FROM passes ps
+          WHERE ps.sender_id = ?
+            AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = ps.recipient_id)
+            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = ps.recipient_id)
+            AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = ? AND r.reported_user_id = ps.recipient_id))
+        +
+        (SELECT COUNT(*) FROM seeded_profile_actions spa
+          WHERE spa.viewer_user_id = ? AND spa.action = 'pass'
+            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = spa.seeded_user_id)
+            AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = ? AND r.reported_user_id = spa.seeded_user_id)) AS count
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
   ]);
 
   const minAge = preferences?.min_age ?? 21;
@@ -199,6 +214,8 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     };
   });
 
+  const canReplayPasses = !discoveryLabel && Number(replayable?.count || 0) > 0;
+
   return (
     <main className={`${styles.page} ${polish.pageClip}`}>
       <header className={styles.header}>
@@ -215,7 +232,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         <Link href="/app/discover">Browse Discover <ArrowUpRightIcon size={13} /></Link>
       </div>
 
-      {!cards.length ? <section className={styles.emptyState}><div className={styles.emptyMark}><UsersRound size={32} strokeWidth={1.7} aria-hidden="true" /></div><h2>{discoveryLabel ? `No ${discoveryLabel.toLowerCase()} profiles right now.` : "You're all caught up for now."}</h2><p>{discoveryLabel ? "Try another Discover category or check back later." : "There are no unseen profiles inside your current filters. Try widening them or check back later."}</p></section> : (
+      {!cards.length ? <section className={styles.emptyState}><div className={styles.emptyMark}><UsersRound size={32} strokeWidth={1.7} aria-hidden="true" /></div><h2>{discoveryLabel ? `No ${discoveryLabel.toLowerCase()} profiles right now.` : "You're all caught up for now."}</h2><p>{discoveryLabel ? "Try another Discover category or check back later." : canReplayPasses ? "You’ve seen everyone in your current filters. Want another look?" : "There are no unseen profiles inside your current filters. Try widening them or check back later."}</p>{canReplayPasses ? <ReplayPassedButton /> : null}</section> : (
         <div className={`${styles.layout} ${polish.layout} ${polish.stackViewport}`}>
           <SwipeDeck cards={cards} viewerPhotoId={viewer?.photo_id || null} />
         </div>
