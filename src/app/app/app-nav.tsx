@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Bell,
   Compass,
+  Crown,
   Flame,
   LogOut,
   MessageCircle,
@@ -149,6 +150,10 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
 
               <div className={styles.accountDivider} />
 
+              <Link prefetch href="/app/plus" role="menuitem" onClick={() => setMenuOpen(false)}>
+                <Crown size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span>TUNU+</span>
+              </Link>
               <Link prefetch href="/app/profile" role="menuitem" onClick={() => setMenuOpen(false)}>
                 <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
                 <span>Profile</span>
