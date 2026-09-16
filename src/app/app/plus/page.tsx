@@ -42,8 +42,8 @@ export default async function TunuPlusPage() {
     <main className={styles.page}>
       <header className={styles.hero}>
         <span className={styles.eyebrow}>TUNU+</span>
-        <h1>More freedom to meet your person.</h1>
-        <p>Keep the core TUNU experience free. TUNU+ adds more control, flexibility and room to explore.</p>
+        <h1>More control. Same real dating.</h1>
+        <p>TUNU Free keeps the core experience open. TUNU+ adds extra control around discovery without putting matching or messaging behind a paywall.</p>
       </header>
 
       <section className={styles.plans} aria-label="TUNU plans">
@@ -55,10 +55,11 @@ export default async function TunuPlusPage() {
           <div className={styles.featureList}>
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Create your profile</div>
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Swipe and Discover</div>
-            <div className={styles.feature}><Check size={17} strokeWidth={2} />Match and message</div>
+            <div className={styles.feature}><Check size={17} strokeWidth={2} />Like and match</div>
+            <div className={styles.feature}><Check size={17} strokeWidth={2} />Message your matches</div>
             <div className={styles.feature}><ShieldCheck size={17} strokeWidth={2} />Safety, block and report tools</div>
           </div>
-          <p className={styles.planNote}>TUNU will always keep the core dating experience usable without a subscription.</p>
+          <p className={styles.planNote}>The core dating experience stays useful without a subscription.</p>
         </article>
 
         <article className={`${styles.plan} ${styles.plus}`}>
@@ -67,14 +68,16 @@ export default async function TunuPlusPage() {
             <div className={styles.price}><strong>{price}</strong><span>per month</span></div>
           </div>
           <div className={styles.featureList}>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Unlimited likes</div>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />See who likes you</div>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Rewind accidental passes</div>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Advanced filters</div>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Incognito and Travel Mode</div>
+            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />See who likes you before matching</div>
+            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Replay profiles you passed</div>
+            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />More premium discovery controls as they launch</div>
           </div>
-          <button className={styles.disabledButton} type="button" disabled>Payments open after beta</button>
-          <p className={styles.planNote}>Beta pricing is fixed by your onboarding country and reviewed monthly.</p>
+          {plusStatus.active ? (
+            <div className={styles.activeButton}>TUNU+ active</div>
+          ) : (
+            <button className={styles.disabledButton} type="button" disabled>Payments open after beta</button>
+          )}
+          <p className={styles.planNote}>During beta, referrals are the main way to unlock TUNU+ before payments open.</p>
         </article>
       </section>
 
@@ -97,7 +100,7 @@ export default async function TunuPlusPage() {
         <div className={styles.stats}>
           <div className={styles.stat}><strong>{qualified}</strong><span>successful invites</span></div>
           <div className={styles.stat}><strong>{pending}</strong><span>pending invites</span></div>
-          <div className={styles.stat}><strong>{rewardDays}</strong><span>Premium days earned</span></div>
+          <div className={styles.stat}><strong>{rewardDays}</strong><span>TUNU+ days earned</span></div>
         </div>
       </section>
 
