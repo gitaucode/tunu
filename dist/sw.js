@@ -1,11 +1,10 @@
-const CACHE_NAME = "tunu-shell-v8";
+const CACHE_NAME = "tunu-shell-v9";
 const STATIC_ASSETS = [
   "/offline.html",
   "/pwa/tunu-180.png?v=3",
   "/pwa/tunu-192.png?v=3",
-  "/pwa/tunu-512.png?v=3",
-  "/pwa/tunu-maskable-512.png?v=3",
-  "/pwa/tunu-splash-logo-256.png?v=3",
+  "/pwa/tunu-splash-logo-256.png?v=4",
+  "/pwa/tunu-splash-logo-512.png?v=4",
 ];
 
 self.addEventListener("install", (event) => {
@@ -33,10 +32,6 @@ async function recoveryPage() {
   return caches.match("/offline.html");
 }
 
-/**
- * Returns true for any navigation whose destination is the authenticated app
- * shell: /app and /app/* (e.g. /app/swipe, /app/messages).
- */
 function isAppNavigation(url) {
   const p = url.pathname;
   return p === "/app" || p.startsWith("/app/");
@@ -73,7 +68,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.pathname.startsWith("/_next/static/")) return;
-
   if (!url.pathname.startsWith("/pwa/")) return;
 
   event.respondWith((async () => {
