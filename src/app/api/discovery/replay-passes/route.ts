@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
 
 export async function POST(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
@@ -14,6 +15,11 @@ export async function POST(request: Request) {
   const env = await getCloudflareEnv();
   const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
   if (restricted) return restricted;
+
+  const plusStatus = await getTunuPlusStatus(env, session.user.id);
+  if (!plusStatus.active) {
+    return NextResponse.json({ error: "TUNU+ is required to replay passed profiles.", plusRequired: true }, { status: 403 });
+  }
 
   const [realPasses, seededPasses] = await Promise.all([
     env.DB.prepare(`
