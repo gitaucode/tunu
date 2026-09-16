@@ -4,6 +4,7 @@ import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { ensureReferralCode, formatTunuPlusPrice, getTunuPlusStatus, REFERRAL_REWARD_DAYS } from "@/lib/tunu-plus";
 import InviteActions from "./invite-actions";
+import { FreePlanAction, PlusPlanAction } from "./plan-actions";
 import styles from "./plus.module.css";
 
 function formatDate(timestamp: number | null) {
@@ -37,6 +38,7 @@ export default async function TunuPlusPage() {
   const pending = Math.max(0, Number(referralStats?.total || 0) - qualified);
   const rewardDays = Number(referralStats?.reward_days || 0);
   const inviteUrl = `https://jointunu.com/signup/ref/${referralCode}`;
+  const accountEmail = String(session.user.email || "");
 
   return (
     <main className={styles.page}>
@@ -59,6 +61,7 @@ export default async function TunuPlusPage() {
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Message your matches</div>
             <div className={styles.feature}><ShieldCheck size={17} strokeWidth={2} />Safety, block and report tools</div>
           </div>
+          <FreePlanAction />
           <p className={styles.planNote}>The core dating experience stays useful without a subscription.</p>
         </article>
 
@@ -72,12 +75,8 @@ export default async function TunuPlusPage() {
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Replay profiles you passed</div>
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />More premium discovery controls as they launch</div>
           </div>
-          {plusStatus.active ? (
-            <div className={styles.activeButton}>TUNU+ active</div>
-          ) : (
-            <button className={styles.disabledButton} type="button" disabled>Payments open after beta</button>
-          )}
-          <p className={styles.planNote}>During beta, referrals are the main way to unlock TUNU+ before payments open.</p>
+          <PlusPlanAction active={plusStatus.active} email={accountEmail} />
+          <p className={styles.planNote}>{plusStatus.active ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.` : "Join the beta waitlist to unlock your first month free. No card required."}</p>
         </article>
       </section>
 
@@ -107,7 +106,7 @@ export default async function TunuPlusPage() {
       <section className={styles.status}>
         <div>
           <strong>{plusStatus.active ? "TUNU+ is active" : "You’re currently on TUNU Free"}</strong>
-          <div><span>{plusStatus.active ? `Premium access until ${formatDate(plusStatus.plusUntil)}.` : "Refer a friend to unlock your first month free."}</span></div>
+          <div><span>{plusStatus.active ? `Premium access until ${formatDate(plusStatus.plusUntil)}.` : "Choose TUNU+ above to join the beta waitlist and unlock a month free."}</span></div>
         </div>
         <Gift size={20} strokeWidth={1.8} aria-hidden="true" />
       </section>
