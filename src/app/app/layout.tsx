@@ -105,7 +105,11 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
         <Link href="/app/swipe" className={styles.logo} aria-label="TUNU home">
-          <img src="/brand/Tunu-Logo.png" alt="TUNU" />
+          <img
+            src="/brand/Tunu-Logo.png"
+            alt="TUNU"
+            style={{ display: "block", height: 36, width: "auto", maxWidth: 150, objectFit: "contain" }}
+          />
         </Link>
         <AppNav
           displayName={shell.display_name || session.user.name || "TUNU member"}
