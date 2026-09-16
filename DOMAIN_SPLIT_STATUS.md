@@ -79,6 +79,12 @@ Do **not** conclude that `/app/swipe` will 404 merely because the root site is s
 
 The service worker is also same-origin on `jointunu.com`, so it can handle navigations to `/app/*` and notification targets such as `/app/notifications`.
 
+### Launch splash behavior
+
+The launch splash is intentionally the OS/browser PWA splash generated from the manifest icon plus `background_color`.
+
+`PwaOnlyGate` no longer renders a second React splash while standalone detection is pending; it returns `null` instead. This avoids the previous double-logo flash. Do not diagnose the absence of a React splash as a missing asset or re-add one automatically.
+
 ## Canonical environment URLs
 
 These values are intentional in production:
