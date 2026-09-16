@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
+const tunuBuildVersion = process.env.TUNU_BUILD_VERSION || `${Date.now()}`;
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -30,6 +32,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_TUNU_BUILD_VERSION: tunuBuildVersion,
+  },
   images: {
     remotePatterns: [
       {
