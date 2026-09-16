@@ -66,6 +66,19 @@ function isoToBirthday(value: string) {
   return match ? `${match[2]} / ${match[3]} / ${match[1]}` : "";
 }
 
+function birthdayInputIssue(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length >= 2) {
+    const month = Number(digits.slice(0, 2));
+    if (month < 1 || month > 12) return "Start with the month, not the day. Example: 05 / 24 / 1998.";
+  }
+  if (digits.length >= 4) {
+    const day = Number(digits.slice(2, 4));
+    if (day < 1 || day > 31) return "That day doesn’t look right. Enter month first, then day, then year.";
+  }
+  return null;
+}
+
 function getInterestLabel(id: string) {
   for (const group of INTEREST_GROUPS) {
     for (const item of group[1]) {
@@ -107,6 +120,7 @@ export default function ProfileForm({
   const [promptAnswer, setPromptAnswer] = useState(initialData?.promptAnswer || "");
 
   const progress = useMemo(() => Math.round(((step + 1) / TOTAL_STEPS) * 100), [step]);
+  const birthdayIssue = useMemo(() => birthdayInputIssue(birthdayInput), [birthdayInput]);
 
   useEffect(() => {
     try {
@@ -205,9 +219,18 @@ export default function ProfileForm({
       return false;
     }
     if (step === 1) {
+      const digits = birthdayInput.replace(/\D/g, "");
+      if (birthdayIssue) {
+        setError(birthdayIssue);
+        return false;
+      }
+      if (digits.length !== 8) {
+        setError("Enter all 8 digits: month, day, then 4-digit year. Example: 05 / 24 / 1998.");
+        return false;
+      }
       const iso = birthdayToIso(birthdayInput);
       if (!iso) {
-        setError("Enter your birthday as MM / DD / YYYY.");
+        setError("That date doesn’t exist. Check the month, day and year, then try again.");
         return false;
       }
       setDateOfBirth(iso);
@@ -287,7 +310,7 @@ export default function ProfileForm({
       <div className={styles.flowBody}>
         {step === 0 && <section className={styles.stepScreen}><h1>What should we call you?</h1><input className={styles.bigInput} value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={40} autoFocus /><p className={styles.helper}>This is how it&apos;ll appear on your profile.</p></section>}
 
-        {step === 1 && <section className={styles.stepScreen}><h1>When&apos;s your birthday?</h1><input className={styles.bigDate} type="text" inputMode="numeric" autoComplete="bday" placeholder="MM / DD / YYYY" value={birthdayInput} onChange={(e) => setBirthdayInput(maskBirthday(e.target.value))} maxLength={14} autoFocus /><p className={styles.helper}>Your profile shows your age, not your birthday.</p></section>}
+        {step === 1 && <section className={styles.stepScreen}><h1>When&apos;s your birthday?</h1><input className={styles.bigDate} type="text" inputMode="numeric" autoComplete="bday" placeholder="MM / DD / YYYY" value={birthdayInput} onChange={(e) => { setBirthdayInput(maskBirthday(e.target.value)); setError(""); }} maxLength={14} autoFocus /><p className={styles.helper}><strong>Month first, then day, then year.</strong><br />Example: 05 / 24 / 1998. Your profile only shows your age.</p>{birthdayIssue ? <p style={{ margin: 0, padding: "12px 14px", borderRadius: 14, background: "#fff0ee", color: "#9a392f", fontSize: 14, fontWeight: 800, lineHeight: 1.45 }}>{birthdayIssue}</p> : null}</section>}
 
         {step === 2 && <section className={styles.stepScreen}><h1>Where are you based?</h1><input className={styles.bigInput} placeholder="Mombasa" value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} autoFocus /><select className={styles.bigSelect} value={countryCode} onChange={(e) => setCountryCode(e.target.value)}><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="RW">Rwanda</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option></select><button type="button" className={styles.locationButton} onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : coords ? "Location added ✓" : "Use my location"}</button><p className={styles.helper}>Your exact location is never shown on your profile.</p></section>}
 
