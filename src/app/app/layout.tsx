@@ -104,7 +104,9 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <AppRefresh />
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
-        <Link href="/app/swipe" className={styles.logo}>tunu<span>✳</span></Link>
+        <Link href="/app/swipe" className={styles.logo} aria-label="TUNU home">
+          <img src="/brand/Tunu-Logo.png" alt="TUNU" />
+        </Link>
         <AppNav
           displayName={shell.display_name || session.user.name || "TUNU member"}
           photoId={shell.photo_id}
