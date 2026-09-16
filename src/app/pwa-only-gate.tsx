@@ -27,27 +27,31 @@ function isStandalonePwa() {
 export default function PwaOnlyGate({ children }: Readonly<{ children: ReactNode }>) {
   const pathname = usePathname();
   const protectedPath = useMemo(() => isPwaOnlyPath(pathname || "/"), [pathname]);
-  const [allowed, setAllowed] = useState<boolean | null>(protectedPath ? null : true);
+  const [clientAllowed, setClientAllowed] = useState(false);
 
   useEffect(() => {
-    if (!protectedPath) {
-      setAllowed(true);
+    if (!protectedPath || process.env.NODE_ENV !== "production") {
+      setClientAllowed(true);
       return;
     }
 
-    if (process.env.NODE_ENV !== "production" || isStandalonePwa()) {
-      setAllowed(true);
+    if (isStandalonePwa()) {
+      setClientAllowed(true);
       return;
     }
 
-    setAllowed(false);
     window.location.replace(`${MARKETING_URL}/?install=1`);
   }, [protectedPath]);
 
-  // Android/Chrome owns the installed PWA splash. Do not render a second
-  // application splash behind it. Once the standalone check resolves, enter
-  // the app directly.
-  if (process.env.NODE_ENV !== "production" || !protectedPath || allowed === true) return children;
+  if (process.env.NODE_ENV !== "production" || !protectedPath) return children;
 
-  return null;
+  // CSS reveals this wrapper at first paint in standalone/fullscreen display
+  // mode, before React hydrates. clientAllowed is a compatibility fallback for
+  // installed browsers that expose navigator.standalone instead of the media
+  // query. Regular browser visits stay hidden while they redirect to install.
+  return (
+    <div className={`tunu-pwa-only-content${clientAllowed ? " tunu-pwa-only-content-client" : ""}`}>
+      {children}
+    </div>
+  );
 }
