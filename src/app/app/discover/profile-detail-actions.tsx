@@ -105,7 +105,7 @@ export default function ProfileDetailActions({
 
     const duration = 240;
     window.dispatchEvent(new CustomEvent("tunu:swipe-action", {
-      detail: { targetUserId, action, duration },
+      detail: { targetUserId, action, duration, source: "detail" },
     }));
     onDismiss();
     window.setTimeout(() => router.refresh(), duration - 10);
