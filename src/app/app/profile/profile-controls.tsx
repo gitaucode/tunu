@@ -1,9 +1,8 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { useEffect, useRouter as _unused } from "react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./profile.module.css";
 import privacyStyles from "./photo-privacy.module.css";
 
