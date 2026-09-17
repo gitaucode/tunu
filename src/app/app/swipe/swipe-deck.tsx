@@ -26,7 +26,7 @@ type Profile = {
   is_verified: number;
 };
 
-type CardData = {
+export type SwipeCardData = {
   profile: Profile;
   photos: Photo[];
 };
@@ -37,11 +37,13 @@ type SwipeRequest = {
 };
 
 type Props = {
-  cards: CardData[];
+  cards: SwipeCardData[];
   viewerPhotoId?: string | null;
+  hasMoreCandidates: boolean;
+  onExhausted: () => void;
 };
 
-export default function SwipeDeck({ cards, viewerPhotoId }: Props) {
+export default function SwipeDeck({ cards, viewerPhotoId, hasMoreCandidates, onExhausted }: Props) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const [promoted, setPromoted] = useState(false);
@@ -81,9 +83,16 @@ export default function SwipeDeck({ cards, viewerPhotoId }: Props) {
       if (next) {
         setIndex((value) => value + 1);
         setPromoted(false);
-      } else {
-        router.refresh();
+        return;
       }
+
+      if (hasMoreCandidates) {
+        router.refresh();
+        return;
+      }
+
+      setPromoted(false);
+      onExhausted();
     }
 
     window.addEventListener("tunu:swipe-action", handleSwipe);
@@ -95,7 +104,7 @@ export default function SwipeDeck({ cards, viewerPhotoId }: Props) {
       window.removeEventListener("tunu:swipe-committed", handleCommitted);
       if (promoteTimer.current) clearTimeout(promoteTimer.current);
     };
-  }, [current, next, router]);
+  }, [current, hasMoreCandidates, next, onExhausted, router]);
 
   if (!current) return null;
 
