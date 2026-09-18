@@ -1,18 +1,18 @@
 .marketing {
   overflow-x: clip;
 &{
-  --cream:#fff8ef;
-  --cream-deep:#f5ecdf;
-  --ink:#2e2030;
-  --muted:#6f626d;
-  --violet:#8f67b5;
-  --violet-soft:#e9ddf4;
-  --coral:#f27e68;
+  --cream:var(--tunu-bg);
+  --cream-deep:#f8ebe8;
+  --ink:var(--tunu-plum);
+  --muted:var(--tunu-muted);
+  --violet:var(--tunu-violet);
+  --violet-soft:var(--tunu-lilac);
+  --coral:var(--tunu-pink);
   --peach:#f6c9b8;
   --butter:#f6df73;
   --rose:#f1bac7;
-  --line:#ded2ca;
-  --white:#fffdf9;
+  --line:var(--tunu-border);
+  --white:var(--tunu-surface);
 }
 *{box-sizing:border-box}
 
