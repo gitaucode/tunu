@@ -109,7 +109,7 @@ export default function LoginPage() {
       <div className={styles.shell}>
         <header className={styles.authHeader}>
           <Link href="/login" className={styles.logo} aria-label="TUNU">
-            <img src="/pwa/tunu-splash-logo-256.png?v=2" alt="TUNU" width={110} height={110} style={{ display: "block", width: 110, height: "auto" }} />
+            <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" width={136} height={34} style={{ display: "block", width: 136, height: "auto" }} />
           </Link>
         </header>
 
