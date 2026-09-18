@@ -273,7 +273,7 @@ export default function PwaBootstrap() {
       <button type="button" className={styles.close} onClick={dismiss} aria-label="Dismiss install prompt">
         <X size={17} strokeWidth={2} />
       </button>
-      <img className={styles.icon} src="/pwa/tunu-192.png?v=2" alt="" />
+      <img className={styles.icon} src="/pwa/tunu-app-icon-192.png?v=1" alt="" />
       <div className={styles.copy}>
         <strong>Install TUNU</strong>
         <span>Open TUNU full-screen from your Home Screen.</span>

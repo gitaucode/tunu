@@ -19,7 +19,7 @@ function requestInstall(){window.dispatchEvent(new Event("tunu:request-install")
 return <div className="marketing">
 <header className="header shell">
   <a className="wordmark" href="#" aria-label="TUNU home">
-    <img src="/pwa/tunu-splash-logo-256.png?v=2" alt="TUNU" style={{ display: "block", width: 110, height: "auto" }} />
+    <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" style={{ display: "block", width: 132, height: "auto" }} />
   </a>
   <nav id="marketing-nav" className={menuOpen ? "open" : ""} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
     <a href="#why-tunu">Why TUNU</a>
@@ -195,7 +195,7 @@ return <div className="marketing">
   <div className="footer-main">
     <div>
       <a className="wordmark footer-logo" href="#">
-        <img src="/pwa/tunu-splash-logo-256.png?v=2" alt="TUNU" style={{ display: "block", width: 110, height: "auto" }} />
+        <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" style={{ display: "block", width: 132, height: "auto" }} />
       </a>
       <p>Lesbian dating, made to feel easy.</p>
     </div>
