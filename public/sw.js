@@ -1,6 +1,7 @@
-const CACHE_NAME = "tunu-shell-v12";
+const CACHE_NAME = "tunu-shell-v13";
 const STATIC_ASSETS = [
   "/offline.html",
+  "/pwa/tunu-mark.svg?v=2",
   "/pwa/tunu-app-icon-180.png?v=1",
   "/pwa/tunu-app-icon-192.png?v=1",
   "/pwa/tunu-app-icon-512.png?v=1",
