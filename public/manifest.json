@@ -6,8 +6,8 @@
   "start_url": "/app/swipe",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#fef6f4",
+  "theme_color": "#fef6f4",
   "prefer_related_applications": false,
   "icons": [
     {
