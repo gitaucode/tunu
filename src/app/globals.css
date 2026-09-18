@@ -96,6 +96,6 @@ main section:first-of-type > div:has(> a[href="#photos"]) > img {
 
   body {
     padding-top: env(safe-area-inset-top);
-    background: #fff8f3;
+    background: #fef6f4;
   }
 }
