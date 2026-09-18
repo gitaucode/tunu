@@ -1,16 +1,37 @@
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --cream: #fff8ef;
-  --cream-deep: #f5ecdf;
-  --ink: #2e2030;
-  --muted: #6f626d;
-  --violet: #8f67b5;
-  --violet-deep: #7650a8;
-  --coral: #f27e68;
-  --lilac: #e9ddf4;
-  --line: #ded2ca;
-  --white: #fffdf9;
+  /* TUNU core brand system */
+  --tunu-pink: #f18aa4;
+  --tunu-charcoal: #404040;
+  --tunu-plum: #33203a;
+  --tunu-bg: #fef6f4;
+  --tunu-surface: #fffdf9;
+  --tunu-lilac: #f0e4f6;
+  --tunu-lilac-strong: #e6d4f0;
+  --tunu-violet: #8f67b5;
+  --tunu-violet-deep: #7650a8;
+  --tunu-muted: #6f626d;
+  --tunu-border: rgba(51, 32, 58, .10);
+  --tunu-border-strong: rgba(51, 32, 58, .16);
+
+  --tunu-radius-sm: 14px;
+  --tunu-radius-md: 22px;
+  --tunu-radius-lg: 32px;
+  --tunu-radius-xl: 48px;
+  --tunu-radius-pill: 999px;
+
+  /* Backwards-compatible aliases while older surfaces are migrated. */
+  --cream: var(--tunu-bg);
+  --cream-deep: #f8ebe8;
+  --ink: var(--tunu-plum);
+  --muted: var(--tunu-muted);
+  --violet: var(--tunu-violet);
+  --violet-deep: var(--tunu-violet-deep);
+  --coral: var(--tunu-pink);
+  --lilac: var(--tunu-lilac);
+  --line: var(--tunu-border);
+  --white: var(--tunu-surface);
 }
 
 * { box-sizing: border-box; }
@@ -96,6 +117,6 @@ main section:first-of-type > div:has(> a[href="#photos"]) > img {
 
   body {
     padding-top: env(safe-area-inset-top);
-    background: #fef6f4;
+    background: var(--tunu-bg);
   }
 }
