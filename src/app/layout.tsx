@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   applicationName: BRAND_NAME,
   title: `${BRAND_NAME} | Lesbian dating, made to feel easy`,
   description: "Lesbian dating, made to feel easy.",
-  manifest: "/manifest.json?v=5",
+  manifest: "/manifest.json?v=6",
   icons: {
     icon: [
       { url: "/pwa/tunu-app-icon-192.png?v=1", sizes: "192x192", type: "image/png" },
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#ffffff",
+  themeColor: "#fef6f4",
   colorScheme: "light",
 };
 
