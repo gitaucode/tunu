@@ -126,7 +126,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
 
               <Link prefetch href="/app/plus" role="menuitem" className={styles.plusMenuCard} onClick={() => setMenuOpen(false)}>
                 <span className={styles.plusMenuIcon}><Crown size={18} strokeWidth={1.9} aria-hidden="true" /></span>
-                <span className={styles.plusMenuCopy}><strong>{plusActive ? "TUNU+ active" : "Meet TUNU+"}</strong><small>{plusActive ? "View your plan and rewards" : "See likes and replay passed profiles"}</small></span>
+                <span className={styles.plusMenuCopy}><strong>{plusActive ? "TUNU+ active" : "Meet TUNU+"}</strong><small>{plusActive ? "View your plan and rewards" : "See likes and premium discovery controls"}</small></span>
               </Link>
 
               <div className={styles.accountDivider} />
