@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BarChart3,
   MessageSquareWarning,
+  Palette,
   Radio,
   Settings2,
   ShieldCheck,
@@ -28,6 +29,7 @@ const navItems = [
   { href: "/admin/actions", label: "Action log", icon: ShieldCheck },
   { href: "/admin/product-signals", label: "Product signals", icon: BarChart3 },
   { href: "/admin/app-controls", label: "App controls", icon: Settings2 },
+  { href: "/admin/branding", label: "Branding", icon: Palette },
   { href: "/admin/system", label: "System", icon: Radio },
 ] as const;
 
@@ -38,6 +40,7 @@ const pageTitles: Record<string, string> = {
   "/admin/actions": "Action log",
   "/admin/product-signals": "Product signals",
   "/admin/app-controls": "App controls",
+  "/admin/branding": "Branding",
   "/admin/system": "System",
 };
 
