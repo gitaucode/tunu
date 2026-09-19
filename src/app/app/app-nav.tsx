@@ -35,7 +35,7 @@ export function Icon({ name }: { name: NavItem["icon"] }) {
   return <Compass {...props} />;
 }
 
-export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages, unreadNotifications, plusActive }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number; unreadNotifications: number; plusActive: boolean }) {
+export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages, unreadNotifications, plusActive, plusEnabled }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number; unreadNotifications: number; plusActive: boolean; plusEnabled: boolean }) {
   const pathname = usePathname();
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -121,15 +121,18 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
             <div className={styles.accountDropdown} role="menu">
               <div className={styles.accountIdentity}>
                 <span className={styles.accountAvatarLarge}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
-                <div><strong>{displayName}</strong><span>{plusActive ? "TUNU+ member" : "TUNU Free"}</span></div>
+                <div><strong>{displayName}</strong><span>{plusActive ? "TUNU+ member" : plusEnabled ? "TUNU Free" : "TUNU member"}</span></div>
               </div>
 
-              <Link prefetch href="/app/plus" role="menuitem" className={styles.plusMenuCard} onClick={() => setMenuOpen(false)}>
-                <span className={styles.plusMenuIcon}><Crown size={18} strokeWidth={1.9} aria-hidden="true" /></span>
-                <span className={styles.plusMenuCopy}><strong>{plusActive ? "TUNU+ active" : "Meet TUNU+"}</strong><small>{plusActive ? "View your plan and rewards" : "See likes and premium discovery controls"}</small></span>
-              </Link>
-
-              <div className={styles.accountDivider} />
+              {plusEnabled ? (
+                <>
+                  <Link prefetch href="/app/plus" role="menuitem" className={styles.plusMenuCard} onClick={() => setMenuOpen(false)}>
+                    <span className={styles.plusMenuIcon}><Crown size={18} strokeWidth={1.9} aria-hidden="true" /></span>
+                    <span className={styles.plusMenuCopy}><strong>{plusActive ? "TUNU+ active" : "Meet TUNU+"}</strong><small>{plusActive ? "View your plan and rewards" : "See likes and premium discovery controls"}</small></span>
+                  </Link>
+                  <div className={styles.accountDivider} />
+                </>
+              ) : null}
 
               <Link prefetch href="/app/profile" role="menuitem" onClick={() => setMenuOpen(false)}><UserRound size={18} strokeWidth={1.8} aria-hidden="true" /><span>Profile</span></Link>
               <Link prefetch href="/app/settings" role="menuitem" onClick={() => setMenuOpen(false)}><Settings size={18} strokeWidth={1.8} aria-hidden="true" /><span>Settings</span></Link>
