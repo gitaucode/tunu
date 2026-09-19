@@ -63,7 +63,7 @@ export default async function TunuPlusPage() {
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Swipe and Discover</div>
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Like and match</div>
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Message your matches</div>
-            <div className={styles.feature}><Check size={17} strokeWidth={2} />Replay passed profiles during beta</div>
+            {appSettings.replayEnabled ? <div className={styles.feature}><Check size={17} strokeWidth={2} />Replay passed profiles during beta</div> : null}
             <div className={styles.feature}><ShieldCheck size={17} strokeWidth={2} />Safety, block and report tools</div>
           </div>
           <FreePlanAction />
@@ -81,17 +81,17 @@ export default async function TunuPlusPage() {
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />New TUNU+ controls as they launch</div>
           </div>
           <PlusPlanAction active={plusStatus.active} email={accountEmail} rewardDays={appSettings.waitlistRewardDays} />
-          <p className={styles.planNote}>{plusStatus.active ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.` : "Join the beta waitlist to unlock your first month free. No card required."}</p>
+          <p className={styles.planNote}>{plusStatus.active ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.` : appSettings.waitlistRewardDays > 0 ? `Join the beta waitlist to unlock ${appSettings.waitlistRewardDays} days free. No card required.` : "Join the beta waitlist. No card required."}</p>
         </article>
       </section>
 
       {appSettings.referralsEnabled ? <section className={styles.referral}>
         <div className={styles.referralHeader}>
           <div>
-            <h2>Give a month. Get a month.</h2>
+            <h2>Give TUNU+. Get TUNU+.</h2>
             <p>Invite a friend to TUNU. When she joins and completes her profile with the required photos, you both get {appSettings.referralRewardDays} days of TUNU+.</p>
           </div>
-          <span className={styles.rewardBadge}>1 friend = 1 month</span>
+          <span className={styles.rewardBadge}>1 friend = {appSettings.referralRewardDays} days each</span>
         </div>
 
         <div className={styles.codeBox}>
@@ -111,7 +111,7 @@ export default async function TunuPlusPage() {
       <section className={styles.status}>
         <div>
           <strong>{plusStatus.active ? "TUNU+ is active" : "You’re currently on TUNU Free"}</strong>
-          <div><span>{plusStatus.active ? `Premium access until ${formatDate(plusStatus.plusUntil)}.` : "Choose TUNU+ above to join the beta waitlist and unlock a month free."}</span></div>
+          <div><span>{plusStatus.active ? `Premium access until ${formatDate(plusStatus.plusUntil)}.` : appSettings.waitlistRewardDays > 0 ? `Choose TUNU+ above to join the beta waitlist and unlock ${appSettings.waitlistRewardDays} days free.` : "Choose TUNU+ above to join the beta waitlist."}</span></div>
         </div>
         <Gift size={20} strokeWidth={1.8} aria-hidden="true" />
       </section>
