@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   BRAND_FONT_OPTIONS,
+  BRAND_FONT_WEIGHT_OPTIONS,
   DEFAULT_BRAND_SETTINGS,
   contrastRatio,
   type BrandFont,
+  type BrandFontWeight,
   type BrandSettings,
   type WordmarkMode,
 } from "@/lib/brand-settings";
@@ -171,6 +173,8 @@ export default function BrandingForm({ initialSettings, canEdit }: Props) {
     "--preview-ui-font": fontStack(settings.uiFont),
     "--preview-heading-font": fontStack(settings.headingFont),
     "--preview-wordmark-font": fontStack(settings.wordmarkFont),
+    "--preview-wordmark-weight": String(settings.wordmarkWeight),
+    "--preview-wordmark-color": settings.wordmarkColor,
   } as React.CSSProperties;
 
   return (
@@ -189,21 +193,32 @@ export default function BrandingForm({ initialSettings, canEdit }: Props) {
           <section className={styles.panel}>
             <header><div><span>BRAND ASSETS</span><h3>Logo & wordmark</h3></div></header>
             <div className={styles.assetGrid}>
-              <label className={styles.assetCard}>
+              <div className={styles.assetCard}>
                 <span>Logo mark</span>
                 <div className={styles.assetPreview}>
                   <img src={markPreview || `/api/brand/mark?v=${assetVersion}`} alt="Current TUNU logo mark" />
                 </div>
                 <small>PNG, JPG or WebP. Transparent PNG/WebP works best.</small>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.markEnabled}
+                  className={settings.markEnabled ? styles.assetSwitchOn : styles.assetSwitchOff}
+                  onClick={() => update("markEnabled", !settings.markEnabled)}
+                  disabled={!canEdit || saving}
+                >
+                  <span><i /></span>
+                  <b>{settings.markEnabled ? "Icon shown" : "Icon hidden"}</b>
+                </button>
                 <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!canEdit || saving} onChange={(event) => setMarkFile(event.target.files?.[0] || null)} />
                 <b>{markFile ? markFile.name : "Replace logo mark"}</b>
-              </label>
+              </div>
 
               <div className={styles.assetCard}>
                 <span>Wordmark</span>
                 <div className={styles.assetPreviewWide}>
                   {settings.wordmarkMode === "text" ? (
-                    <strong style={{ fontFamily: fontStack(settings.wordmarkFont) }}>TUNU</strong>
+                    <strong style={{ fontFamily: fontStack(settings.wordmarkFont), fontWeight: settings.wordmarkWeight, color: settings.wordmarkColor }}>TUNU</strong>
                   ) : (
                     <img src={wordmarkPreview || `/api/brand/wordmark?v=${assetVersion}`} alt="Current TUNU wordmark" />
                   )}
@@ -227,6 +242,8 @@ export default function BrandingForm({ initialSettings, canEdit }: Props) {
               <label><span>App / UI font</span><small>Body text, navigation, forms and controls</small><select value={settings.uiFont} disabled={!canEdit || saving} onChange={(e) => update("uiFont", e.target.value as BrandFont)}>{BRAND_FONT_OPTIONS.map((font) => <option key={font}>{font}</option>)}</select></label>
               <label><span>Heading font</span><small>Page titles and major section headings</small><select value={settings.headingFont} disabled={!canEdit || saving} onChange={(e) => update("headingFont", e.target.value as BrandFont)}>{BRAND_FONT_OPTIONS.map((font) => <option key={font}>{font}</option>)}</select></label>
               <label><span>Text wordmark font</span><small>Used only when Wordmark is set to Text</small><select value={settings.wordmarkFont} disabled={!canEdit || saving} onChange={(e) => update("wordmarkFont", e.target.value as BrandFont)}>{BRAND_FONT_OPTIONS.map((font) => <option key={font}>{font}</option>)}</select></label>
+              <label><span>Wordmark weight</span><small>Controls how light or bold the text logo appears</small><select value={settings.wordmarkWeight} disabled={!canEdit || saving || settings.wordmarkMode !== "text"} onChange={(e) => update("wordmarkWeight", Number(e.target.value) as BrandFontWeight)}>{BRAND_FONT_WEIGHT_OPTIONS.map((weight) => <option key={weight} value={weight}>{weight}</option>)}</select></label>
+              <label><span>Wordmark color</span><small>Independent color for the text logo</small><div className={styles.fontColorControl}><input type="color" value={validHex(settings.wordmarkColor) ? settings.wordmarkColor : "#000000"} disabled={!canEdit || saving || settings.wordmarkMode !== "text"} onChange={(e) => update("wordmarkColor", e.target.value)} /><input type="text" value={settings.wordmarkColor} maxLength={7} disabled={!canEdit || saving || settings.wordmarkMode !== "text"} onChange={(e) => update("wordmarkColor", e.target.value)} /></div></label>
             </div>
           </section>
 
@@ -256,8 +273,8 @@ export default function BrandingForm({ initialSettings, canEdit }: Props) {
           <div className={styles.previewCanvas}>
             <header className={styles.previewHeader}>
               <div className={styles.previewBrand}>
-                <img src={markPreview || `/api/brand/mark?v=${assetVersion}`} alt="" />
-                {settings.wordmarkMode === "text" ? <strong>TUNU</strong> : null}
+{settings.markEnabled ? <img src={markPreview || `/api/brand/mark?v=${assetVersion}`} alt="" /> : null}
+                {settings.wordmarkMode === "text" ? <strong style={{ color: settings.wordmarkColor, fontWeight: settings.wordmarkWeight }}>TUNU</strong> : settings.markEnabled ? null : <img className={styles.previewWordmarkImage} src={wordmarkPreview || `/api/brand/wordmark?v=${assetVersion}`} alt="TUNU" />}
               </div>
               <span>Discover</span>
             </header>

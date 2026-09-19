@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppSettings } from "@/lib/app-settings";
+import { getBrandSettings } from "@/lib/brand-settings";
+import BrandWordmark from "@/components/brand-wordmark";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
@@ -34,7 +36,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim(),
   );
 
-  const [shell, plusStatus, appSettings] = await Promise.all([
+  const [shell, plusStatus, appSettings, brandSettings] = await Promise.all([
     env.DB.prepare(`
       SELECT
         au."emailVerified" AS email_verified,
@@ -90,6 +92,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     `).bind(session.user.id).first<ShellState>(),
     getTunuPlusStatus(env, session.user.id),
     getAppSettings(env.DB),
+    getBrandSettings(env.DB),
   ]);
 
   if (!shell) redirect("/login");
@@ -108,7 +111,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     return (
       <main className={maintenanceStyles.page}>
         <section className={maintenanceStyles.card}>
-          <img src="/api/brand/mark" alt="" width={48} height={48} />
+{brandSettings.markEnabled ? <img src="/api/brand/mark" alt="" width={48} height={48} /> : <BrandWordmark width={132} />}
           <span>TUNU MAINTENANCE</span>
           <h1>We’ll be right back.</h1>
           <p>{appSettings.maintenanceMessage}</p>
@@ -129,7 +132,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
         <Link href="/app/swipe" className={styles.logo} aria-label="TUNU home">
-          <img src="/api/brand/mark" alt="" width={32} height={32} style={{ display: "block", width: 32, height: 32 }} />
+{brandSettings.markEnabled ? <img src="/api/brand/mark" alt="" width={32} height={32} style={{ display: "block", width: 32, height: 32 }} /> : <BrandWordmark width={112} />}
         </Link>
         <AppNav
           displayName={shell.display_name || session.user.name || "TUNU member"}

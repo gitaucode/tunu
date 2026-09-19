@@ -9,6 +9,8 @@ export const BRAND_FONT_OPTIONS = [
 
 export type BrandFont = typeof BRAND_FONT_OPTIONS[number];
 export type WordmarkMode = "image" | "text";
+export const BRAND_FONT_WEIGHT_OPTIONS = [400, 500, 600, 700, 800] as const;
+export type BrandFontWeight = typeof BRAND_FONT_WEIGHT_OPTIONS[number];
 
 export type BrandSettings = {
   primary: string;
@@ -21,6 +23,9 @@ export type BrandSettings = {
   headingFont: BrandFont;
   wordmarkFont: BrandFont;
   wordmarkMode: WordmarkMode;
+  markEnabled: boolean;
+  wordmarkWeight: BrandFontWeight;
+  wordmarkColor: string;
   markKey: string | null;
   wordmarkKey: string | null;
 };
@@ -36,6 +41,9 @@ export const DEFAULT_BRAND_SETTINGS: BrandSettings = {
   headingFont: "Manrope",
   wordmarkFont: "Outfit",
   wordmarkMode: "image",
+  markEnabled: true,
+  wordmarkWeight: 800,
+  wordmarkColor: "#33203a",
   markKey: null,
   wordmarkKey: null,
 };
@@ -51,12 +59,16 @@ export const BRAND_SETTING_KEYS = {
   headingFont: "brand_heading_font",
   wordmarkFont: "brand_wordmark_font",
   wordmarkMode: "brand_wordmark_mode",
+  markEnabled: "brand_mark_enabled",
+  wordmarkWeight: "brand_wordmark_weight",
+  wordmarkColor: "brand_wordmark_color",
   markKey: "brand_mark_key",
   wordmarkKey: "brand_wordmark_key",
 } as const;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const FONT_SET = new Set<string>(BRAND_FONT_OPTIONS);
+const FONT_WEIGHT_SET = new Set<number>(BRAND_FONT_WEIGHT_OPTIONS);
 
 function color(value: string | undefined, fallback: string) {
   const normalized = String(value || "").trim().toLowerCase();
@@ -80,6 +92,9 @@ export function brandSettingsFromRows(rows: Array<{ key: string; value: string }
     headingFont: font(values.get(BRAND_SETTING_KEYS.headingFont), DEFAULT_BRAND_SETTINGS.headingFont),
     wordmarkFont: font(values.get(BRAND_SETTING_KEYS.wordmarkFont), DEFAULT_BRAND_SETTINGS.wordmarkFont),
     wordmarkMode: values.get(BRAND_SETTING_KEYS.wordmarkMode) === "text" ? "text" : "image",
+    markEnabled: values.get(BRAND_SETTING_KEYS.markEnabled) !== "false",
+    wordmarkWeight: FONT_WEIGHT_SET.has(Number(values.get(BRAND_SETTING_KEYS.wordmarkWeight))) ? Number(values.get(BRAND_SETTING_KEYS.wordmarkWeight)) as BrandFontWeight : DEFAULT_BRAND_SETTINGS.wordmarkWeight,
+    wordmarkColor: color(values.get(BRAND_SETTING_KEYS.wordmarkColor), DEFAULT_BRAND_SETTINGS.wordmarkColor),
     markKey: values.get(BRAND_SETTING_KEYS.markKey)?.trim() || null,
     wordmarkKey: values.get(BRAND_SETTING_KEYS.wordmarkKey)?.trim() || null,
   };
@@ -117,6 +132,10 @@ export function validateBrandSettings(input: Partial<BrandSettings>): BrandSetti
   if (next.wordmarkMode !== "image" && next.wordmarkMode !== "text") {
     throw new Error("Choose image or text wordmark mode.");
   }
+  if (typeof next.markEnabled !== "boolean") throw new Error("Logo mark visibility must be on or off.");
+  if (!FONT_WEIGHT_SET.has(next.wordmarkWeight)) throw new Error("Choose a supported wordmark font weight.");
+  if (!HEX.test(next.wordmarkColor)) throw new Error("Wordmark font color must be a 6-digit hex color.");
+  next.wordmarkColor = next.wordmarkColor.toLowerCase();
 
   if (contrastRatio(next.text, next.background) < 4.5 || contrastRatio(next.text, next.surface) < 4.5) {
     throw new Error("Text needs stronger contrast against the background and surface colors.");
@@ -179,5 +198,7 @@ export function brandCssVariables(settings: BrandSettings) {
     "--tunu-font-ui": fontStack(settings.uiFont),
     "--tunu-font-heading": fontStack(settings.headingFont),
     "--tunu-font-wordmark": fontStack(settings.wordmarkFont),
+    "--tunu-wordmark-weight": String(settings.wordmarkWeight),
+    "--tunu-wordmark-color": settings.wordmarkColor,
   } as const;
 }
