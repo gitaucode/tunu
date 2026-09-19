@@ -67,7 +67,7 @@ export default async function AdminMembersPage({
     bindings.push(term, term);
   }
 
-  const members = await env.DB.prepare(`
+  const memberQuery = env.DB.prepare(`
     SELECT
       u.id,
       u.email,
@@ -99,7 +99,9 @@ export default async function AdminMembersPage({
       blocked_by_count DESC,
       u.created_at DESC
     LIMIT 100
-  `).bind(...bindings).all<{
+  `);
+  const memberStatement = bindings.length ? memberQuery.bind(...bindings) : memberQuery;
+  const members = await memberStatement.all<{
     id: string;
     email: string;
     status: string;
