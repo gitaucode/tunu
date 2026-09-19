@@ -130,7 +130,7 @@ export default async function BillingPage() {
                 <div><span>Amount</span><strong>{subscription.amount && subscription.currency ? money(subscription.amount, subscription.currency) : "Not available"}</strong></div>
                 <div><span>Next payment</span><strong>{date(subscription.next_payment_at)}</strong></div>
               </div>
-              {manageable ? <ManageSubscription /> : null}
+              {manageable ? <ManageSubscription canCancel={["active", "attention"].includes(subscription.status)} /> : null}
             </>
           ) : (
             <div className={styles.empty}>
