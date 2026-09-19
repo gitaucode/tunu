@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWordmark from "@/components/brand-wordmark";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { LockKeyhole, Mail, UserRound } from "lucide-react";
@@ -152,7 +153,7 @@ export default function SignUpPage() {
       <div className={styles.shell}>
         <header className={styles.authHeader}>
           <Link href="/signup" className={styles.logo} aria-label="TUNU">
-            <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" width={136} height={34} style={{ display: "block", width: 136, height: "auto" }} />
+            <BrandWordmark width={136} />
           </Link>
         </header>
 
