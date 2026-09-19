@@ -11,6 +11,7 @@ import {
   Plane,
   Sparkles,
 } from "lucide-react";
+import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import styles from "./discover-hub.module.css";
@@ -89,7 +90,7 @@ export default async function DiscoverHubPage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [viewer, candidates] = await Promise.all([
+  const [viewer, candidates, appSettings] = await Promise.all([
     env.DB.prepare("SELECT city, latitude, longitude FROM profiles WHERE user_id = ?")
       .bind(session.user.id)
       .first<{ city: string | null; latitude: number | null; longitude: number | null }>(),
@@ -124,10 +125,12 @@ export default async function DiscoverHubPage() {
       ORDER BY p.profile_completed_at DESC
       LIMIT 120
     `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
+    getAppSettings(env.DB),
   ]);
 
   const hasLocation = viewer?.latitude != null && viewer?.longitude != null;
-  const ranked = candidates.results.map((candidate) => ({
+  const availableCandidates = appSettings.seededProfilesEnabled ? candidates.results : candidates.results.filter((candidate) => !candidate.is_seeded);
+  const ranked = availableCandidates.map((candidate) => ({
     ...candidate,
     distance: hasLocation && candidate.latitude != null && candidate.longitude != null
       ? distanceKm(viewer!.latitude!, viewer!.longitude!, candidate.latitude, candidate.longitude)
