@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { CreditCard, Smartphone, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, CreditCard, Smartphone, X } from "lucide-react";
 import SuccessIcon from "@/components/success-icon";
 import styles from "./plus.module.css";
 
+type PlanKey = "weekly" | "monthly" | "annual";
+type PaymentMethod = "card" | "mpesa";
 type CheckoutMode =
   | "card_weekly"
   | "card_monthly"
@@ -30,6 +32,43 @@ type ClaimResponse = {
   error?: string;
 };
 
+const PLANS: Record<PlanKey, {
+  name: string;
+  badge: string;
+  price: string;
+  period: string;
+  description: string;
+}> = {
+  weekly: {
+    name: "1 Week",
+    badge: "TRY IT",
+    price: "KES 450",
+    period: "7 days",
+    description: "Just testing the waters? Start here.",
+  },
+  monthly: {
+    name: "1 Month",
+    badge: "MOST POPULAR",
+    price: "KES 1,500",
+    period: "30 days",
+    description: "Flexible access for regular dating.",
+  },
+  annual: {
+    name: "1 Year",
+    badge: "BEST VALUE",
+    price: "KES 14,000",
+    period: "365 days",
+    description: "Stay on TUNU+ for the year and save more.",
+  },
+};
+
+function checkoutMode(plan: PlanKey, method: PaymentMethod): CheckoutMode {
+  if (method === "card") return `card_${plan}` as CheckoutMode;
+  if (plan === "weekly") return "mpesa_7d";
+  if (plan === "monthly") return "mpesa_30d";
+  return "mpesa_365d";
+}
+
 export function FreePlanAction() {
   return (
     <Link href="/app/swipe" className={styles.freePlanButton} prefetch>
@@ -53,17 +92,29 @@ export function PlusPlanAction({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const [paying, setPaying] = useState<CheckoutMode | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<PlanKey>("monthly");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
 
-  async function checkout(mode: CheckoutMode) {
-    if (paying) return;
-    setPaying(mode);
+  const planReadiness = useMemo(() => ({
+    weekly: weeklyReady,
+    monthly: monthlyReady,
+    annual: annualReady,
+  }), [weeklyReady, monthlyReady, annualReady]);
+
+  const selected = PLANS[selectedPlan];
+  const selectedMode = checkoutMode(selectedPlan, paymentMethod);
+  const methodReady = paymentMethod === "mpesa" || planReadiness[selectedPlan];
+
+  async function checkout() {
+    if (paying || !methodReady) return;
+    setPaying(selectedMode);
     setError("");
 
     try {
       const response = await fetch("/api/billing/paystack/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
+        body: JSON.stringify({ mode: selectedMode }),
       });
       const data = await response.json().catch(() => null) as { authorizationUrl?: string; error?: string } | null;
       if (!response.ok || !data?.authorizationUrl) {
@@ -117,72 +168,116 @@ export function PlusPlanAction({
         <div className={styles.modalBackdrop} role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget && !joining && !paying) setOpen(false);
         }}>
-          <section className={styles.waitlistModal} role="dialog" aria-modal="true" aria-labelledby="plus-waitlist-title">
+          <section
+            className={`${styles.waitlistModal} ${kenyaCheckout ? styles.checkoutModal : ""}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="plus-waitlist-title"
+          >
             <button type="button" className={styles.modalClose} onClick={() => setOpen(false)} aria-label="Close" disabled={joining || Boolean(paying)}>
               <X size={20} strokeWidth={2} />
             </button>
 
             {kenyaCheckout ? (
-              <div className={styles.modalBody}>
-                <span className={styles.modalEyebrow}>CHOOSE YOUR TUNU+ PLAN</span>
-                <h2 id="plus-waitlist-title">How long do you want TUNU+?</h2>
-                <p>Use a card for automatic renewal, or choose M-PESA for prepaid access with no automatic renewal.</p>
+              <div className={styles.checkoutBody}>
+                <header className={styles.checkoutHeader}>
+                  <span className={styles.modalEyebrow}>TUNU+</span>
+                  <h2 id="plus-waitlist-title">Choose your TUNU+ plan</h2>
+                  <p>Pick how long you want full TUNU+ access.</p>
+                </header>
 
-                <div className={styles.paymentSection}>
-                  <div className={styles.paymentSectionTitle}>
-                    <CreditCard size={17} />
-                    <span><strong>Card subscription</strong><small>Renews automatically</small></span>
-                  </div>
-                  <div className={styles.paymentChoices}>
-                    <button type="button" onClick={() => void checkout("card_weekly")} disabled={Boolean(paying) || !weeklyReady}>
-                      <span>
-                        <strong>Weekly <em>TRY IT</em></strong>
-                        <small>Just testing the waters? Full TUNU+ for 7 days.</small>
-                      </span>
-                      <b>KES 450</b>
-                    </button>
-                    <button type="button" onClick={() => void checkout("card_monthly")} disabled={Boolean(paying) || !monthlyReady}>
-                      <span>
-                        <strong>Monthly <em>MOST POPULAR</em></strong>
-                        <small>Flexible access for regular dating.</small>
-                      </span>
-                      <b>KES 1,500</b>
-                    </button>
-                    <button type="button" onClick={() => void checkout("card_annual")} disabled={Boolean(paying) || !annualReady}>
-                      <span>
-                        <strong>Annual <em>BEST VALUE</em></strong>
-                        <small>Stay on TUNU+ for the year and save more.</small>
-                      </span>
-                      <b>KES 14,000</b>
-                    </button>
-                  </div>
+                <div className={styles.planScroller} aria-label="Choose a TUNU+ duration">
+                  {(Object.keys(PLANS) as PlanKey[]).map((planKey) => {
+                    const plan = PLANS[planKey];
+                    const selectedNow = selectedPlan === planKey;
+                    return (
+                      <button
+                        key={planKey}
+                        type="button"
+                        className={selectedNow ? styles.planOptionSelected : styles.planOption}
+                        aria-pressed={selectedNow}
+                        onClick={() => {
+                          setSelectedPlan(planKey);
+                          setError("");
+                        }}
+                        disabled={Boolean(paying)}
+                      >
+                        <span className={styles.planOptionTop}>
+                          <em>{plan.badge}</em>
+                          {selectedNow ? <span className={styles.planCheck}><Check size={15} /></span> : null}
+                        </span>
+                        <strong>{plan.name}</strong>
+                        <small>{plan.description}</small>
+                        <b>{plan.price}</b>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className={styles.paymentSection}>
-                  <div className={styles.paymentSectionTitle}>
-                    <Smartphone size={17} />
-                    <span><strong>M-PESA prepaid</strong><small>No automatic renewal</small></span>
-                  </div>
-                  <div className={styles.paymentChoices}>
-                    <button type="button" onClick={() => void checkout("mpesa_7d")} disabled={Boolean(paying)}>
-                      <span><strong>7 days</strong><small>Try TUNU+ with less commitment.</small></span>
-                      <b>KES 450</b>
-                    </button>
-                    <button type="button" onClick={() => void checkout("mpesa_30d")} disabled={Boolean(paying)}>
-                      <span><strong>30 days</strong><small>One month of full TUNU+ access.</small></span>
-                      <b>KES 1,500</b>
-                    </button>
-                    <button type="button" onClick={() => void checkout("mpesa_365d")} disabled={Boolean(paying)}>
-                      <span><strong>365 days</strong><small>The best prepaid value for the year.</small></span>
-                      <b>KES 14,000</b>
-                    </button>
-                  </div>
-                </div>
+                <section className={styles.includedBox}>
+                  <span>Included with TUNU+</span>
+                  <div><Check size={16} />See who likes you before matching</div>
+                  <div><Check size={16} />Advanced discovery filters</div>
+                  <div><Check size={16} />New premium controls as they launch</div>
+                </section>
 
-                <small>
-                  {paying ? "Opening secure Paystack checkout…" : "Payments are processed by Paystack. TUNU never receives your card PIN or M-PESA PIN."}
-                </small>
-                {error ? <div className={styles.modalError} role="alert">{error}</div> : null}
+                <section className={styles.paymentMethodSection}>
+                  <div className={styles.paymentMethodHeader}>
+                    <strong>How would you like to pay?</strong>
+                    <span>{selected.price} for {selected.period}</span>
+                  </div>
+
+                  <div className={styles.paymentMethodChoices}>
+                    <button
+                      type="button"
+                      className={paymentMethod === "card" ? styles.paymentMethodSelected : styles.paymentMethod}
+                      aria-pressed={paymentMethod === "card"}
+                      onClick={() => {
+                        setPaymentMethod("card");
+                        setError("");
+                      }}
+                      disabled={Boolean(paying)}
+                    >
+                      <span className={styles.methodIcon}><CreditCard size={18} /></span>
+                      <span><strong>Card</strong><small>Renews automatically</small></span>
+                      <i>{paymentMethod === "card" ? "Selected" : "Choose"}</i>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={paymentMethod === "mpesa" ? styles.paymentMethodSelected : styles.paymentMethod}
+                      aria-pressed={paymentMethod === "mpesa"}
+                      onClick={() => {
+                        setPaymentMethod("mpesa");
+                        setError("");
+                      }}
+                      disabled={Boolean(paying)}
+                    >
+                      <span className={styles.methodIcon}><Smartphone size={18} /></span>
+                      <span><strong>M-PESA</strong><small>One-time payment</small></span>
+                      <i>{paymentMethod === "mpesa" ? "Selected" : "Choose"}</i>
+                    </button>
+                  </div>
+                </section>
+
+                <footer className={styles.checkoutFooter}>
+                  <p>
+                    {paymentMethod === "card"
+                      ? `Renews every ${selected.period === "7 days" ? "week" : selected.period === "30 days" ? "month" : "year"} until cancelled.`
+                      : "One-time payment. No automatic renewal."}
+                  </p>
+                  {!methodReady ? <span className={styles.checkoutUnavailable}>This card plan is not configured yet.</span> : null}
+                  {error ? <div className={styles.modalError} role="alert">{error}</div> : null}
+                  <button
+                    type="button"
+                    className={styles.checkoutContinue}
+                    onClick={() => void checkout()}
+                    disabled={Boolean(paying) || !methodReady}
+                  >
+                    {paying ? "Opening Paystack…" : `Continue for ${selected.price}`}
+                  </button>
+                  <small>Secure checkout by Paystack. TUNU never receives your card PIN or M-PESA PIN.</small>
+                </footer>
               </div>
             ) : success ? (
               <div className={styles.successState}>

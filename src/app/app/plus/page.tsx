@@ -44,7 +44,7 @@ export default async function TunuPlusPage({
   ]);
 
   const countryCode = String(profile?.country_code || "").toUpperCase();
-  const price = countryCode === "KE" ? "KES 450" : formatTunuPlusPrice(countryCode);
+  const price = countryCode === "KE" ? "From KES 450" : formatTunuPlusPrice(countryCode);
   const pricePeriod = countryCode === "KE" ? "per week" : "per month";
   const billingReady = Boolean(env.PAYSTACK_SECRET_KEY?.trim());
   const weeklyReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_WEEKLY?.trim());
