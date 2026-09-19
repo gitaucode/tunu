@@ -121,13 +121,13 @@ async function paystackRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<PaystackResponse<T>> {
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${getSecret(env)}`);
+  headers.set("Content-Type", "application/json");
+
   const response = await fetch(`${PAYSTACK_API}${path}`, {
     ...init,
-    headers: {
-      Authorization: `Bearer ${getSecret(env)}`,
-      "Content-Type": "application/json",
-      ...(init.headers || {}),
-    },
+    headers,
   });
 
   const payload = await response.json().catch(() => null) as PaystackResponse<T> | null;
@@ -173,6 +173,17 @@ export async function getPaystackSubscriptionManageLink(
   return paystackRequest<SubscriptionManageData>(
     env,
     `/subscription/${encodeURIComponent(subscriptionCode)}/manage/link`,
+    { method: "GET" },
+  );
+}
+
+async function fetchPaystackSubscription(
+  env: CloudflareEnv,
+  subscriptionCode: string,
+) {
+  return paystackRequest<PaystackSubscriptionData>(
+    env,
+    `/subscription/${encodeURIComponent(subscriptionCode)}`,
     { method: "GET" },
   );
 }
@@ -295,7 +306,7 @@ async function subscriptionUser(
   const localPurchase = await env.DB.prepare(`
     SELECT 1 AS ok
     FROM billing_transactions
-    WHERE user_id = ? AND kind = 'subscription_initial' AND status = 'success'
+    WHERE user_id = ? AND kind = 'subscription_initial' AND status IN ('pending','success')
     ORDER BY created_at DESC
     LIMIT 1
   `).bind(user.id).first<{ ok: number }>();
@@ -416,13 +427,35 @@ export async function processPaystackWebhook(
     const eventKey = `subscription.create:${code}`;
     if (!code || await eventAlreadyProcessed(env, eventKey)) return { handled: Boolean(code), duplicate: true };
 
-    const customerEmail = typeof subscription.customer === "object" && subscription.customer
-      ? subscription.customer.email
+    let resolved = subscription;
+    let customerEmail = typeof resolved.customer === "object" && resolved.customer
+      ? resolved.customer.email
       : null;
+
+    if (!customerEmail || typeof resolved.plan !== "object") {
+      try {
+        const fetched = await fetchPaystackSubscription(env, code);
+        resolved = fetched.data;
+        customerEmail = typeof resolved.customer === "object" && resolved.customer
+          ? resolved.customer.email
+          : customerEmail;
+      } catch (error) {
+        console.error("TUNU could not fetch Paystack subscription details", error);
+      }
+    }
+
+    const configuredPlan = env.PAYSTACK_PLAN_KES_MONTHLY?.trim();
+    const resolvedPlan = typeof resolved.plan === "object" && resolved.plan
+      ? resolved.plan.plan_code?.trim()
+      : null;
+    if (configuredPlan && resolvedPlan && resolvedPlan !== configuredPlan) {
+      return { handled: false };
+    }
+
     const userId = await subscriptionUser(env, code, customerEmail);
     if (!userId) return { handled: false };
 
-    await upsertSubscription(env, userId, subscription);
+    await upsertSubscription(env, userId, resolved);
     await rememberEvent(env, eventKey, event, code);
     return { handled: true };
   }
