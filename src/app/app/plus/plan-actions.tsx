@@ -81,7 +81,7 @@ export function PlusPlanAction({ active, email, rewardDays }: PlusPlanActionProp
                   <span>No card. No payment required.</span>
                 </div>
                 <Link href="/app/swipe" className={styles.modalPrimary} prefetch>
-                  Start using TUNU+
+                  {rewardDays > 0 ? "Start using TUNU+" : "Back to TUNU"}
                 </Link>
               </div>
             ) : (
