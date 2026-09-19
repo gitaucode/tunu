@@ -65,6 +65,12 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        source: "/",
+        has: [{ type: "host", value: "^admin\\.jointunu\\.com$" }],
+        destination: "https://admin.jointunu.com/admin",
+        permanent: false,
+      },
+      {
         source: "/admin/:path*",
         has: [{ type: "host", value: "^jointunu\\.com$" }],
         destination: "https://admin.jointunu.com/admin/:path*",
@@ -75,15 +81,6 @@ const nextConfig: NextConfig = {
         has: [{ type: "host", value: "^app\\.jointunu\\.com$" }],
         destination: "https://admin.jointunu.com/admin/:path*",
         permanent: false,
-      },
-    ];
-  },
-  async rewrites() {
-    return [
-      {
-        source: "/",
-        has: [{ type: "host", value: "^admin\\.jointunu\\.com$" }],
-        destination: "/admin",
       },
     ];
   },
