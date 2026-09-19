@@ -5,7 +5,7 @@ import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
 
 const REPORT_STATUSES = new Set(["open", "reviewing", "resolved", "dismissed"]);
-const USER_STATUSES = new Set(["active", "paused", "under_review", "suspended", "banned"]);
+const USER_STATUSES = new Set(["active", "under_review", "suspended", "banned"]);
 
 export async function POST(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
