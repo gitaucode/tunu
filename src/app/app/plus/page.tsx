@@ -4,7 +4,7 @@ import { Check, ShieldCheck, Sparkles } from "lucide-react";
 import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
-import { ensureReferralCode, formatTunuPlusPrice, getTunuPlusStatus } from "@/lib/tunu-plus";
+import { ensureReferralCode, getTunuPlusStatus } from "@/lib/tunu-plus";
 import InviteActions from "./invite-actions";
 import { FreePlanAction, PlusPlanAction } from "./plan-actions";
 import styles from "./plus.module.css";
@@ -51,8 +51,9 @@ export default async function TunuPlusPage({
   ]);
 
   const countryCode = String(profile?.country_code || "").toUpperCase();
-  const price = countryCode === "KE" ? "KES 1,500" : formatTunuPlusPrice(countryCode);
-  const pricePeriod = "per month";
+  const kenyaBillingAvailable = countryCode === "KE" && Boolean(env.PAYSTACK_SECRET_KEY?.trim());
+  const price = kenyaBillingAvailable ? "KES 1,500" : "Coming soon";
+  const pricePeriod = kenyaBillingAvailable ? "per month" : "in your country";
   const hasRecurringCard = Boolean(
     subscription?.status && !["cancelled", "completed"].includes(subscription.status),
   );
