@@ -37,7 +37,10 @@ export default async function AdminPaymentsPage() {
 
   const since = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
   const paystackReady = Boolean(env.PAYSTACK_SECRET_KEY?.trim());
-  const recurringReady = paystackReady && Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
+  const weeklyReady = Boolean(env.PAYSTACK_PLAN_KES_WEEKLY?.trim());
+  const monthlyReady = Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
+  const annualReady = Boolean(env.PAYSTACK_PLAN_KES_ANNUAL?.trim());
+  const recurringReady = paystackReady && weeklyReady && monthlyReady && annualReady;
 
   const [metrics, transactions, subscriptions] = await Promise.all([
     env.DB.prepare(`
@@ -123,7 +126,7 @@ export default async function AdminPaymentsPage() {
             <p>Paystack transaction references, amounts and subscription state only. Card numbers and payment PINs are never stored by TUNU.</p>
           </div>
           <b className={styles.provider}>
-            {!paystackReady ? "Paystack setup required" : recurringReady ? "Paystack ready" : "M-PESA ready · card plan missing"}
+            {!paystackReady ? "Paystack setup required" : recurringReady ? "Paystack ready" : "Paystack connected · card plans incomplete"}
           </b>
         </section>
 
