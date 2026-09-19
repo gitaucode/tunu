@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getAdminRole } from "@/lib/admin";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import PlusNudge from "../plus-nudge";
 import ChangePassword from "./change-password";
+import DataControls from "./data-controls";
 import NotificationSettings from "./notification-settings";
 import SignOutButton from "./sign-out-button";
 import styles from "./settings.module.css";
@@ -20,7 +22,7 @@ export default async function SettingsPage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [profile, plusStatus] = await Promise.all([
+  const [profile, plusStatus, adminRole] = await Promise.all([
     env.DB.prepare(`
       SELECT
         p.display_name,
@@ -40,18 +42,20 @@ export default async function SettingsPage() {
       allow_introductions: number;
     }>(),
     getTunuPlusStatus(env, session.user.id),
+    getAdminRole(env.DB, session.user.id),
   ]);
 
-  let notificationPreferences = { matches: true, messages: true, likes: true, introductions: true };
+  let notificationPreferences = { matches: true, messages: true, likes: true, introductions: true, emailActivity: false };
   try {
     const row = await env.DB.prepare(`
-      SELECT push_matches, push_messages, push_likes, push_introductions
+      SELECT push_matches, push_messages, push_likes, push_introductions, email_activity
       FROM user_settings WHERE user_id = ? LIMIT 1
     `).bind(session.user.id).first<{
       push_matches: number;
       push_messages: number;
       push_likes: number;
       push_introductions: number;
+      email_activity: number;
     }>();
     if (row) {
       notificationPreferences = {
@@ -59,6 +63,7 @@ export default async function SettingsPage() {
         messages: Boolean(row.push_messages),
         likes: Boolean(row.push_likes),
         introductions: Boolean(row.push_introductions),
+        emailActivity: Boolean(row.email_activity),
       };
     }
   } catch {
@@ -86,7 +91,7 @@ export default async function SettingsPage() {
         variant="strip"
         active={plusStatus.active}
         title={plusStatus.active ? "Your TUNU+ access is active" : "You’re on TUNU Free"}
-        description={plusStatus.active ? "See your plan status, rewards and referral progress." : "Unlock Likes you and replay passed profiles with TUNU+. During beta, one successful referral gives you both a month free."}
+        description={plusStatus.active ? "See your plan status, rewards and referral progress." : "See who likes you and get extra discovery controls with TUNU+. During beta, one successful referral gives you both a month free."}
         cta={plusStatus.active ? "View TUNU+" : "Explore TUNU+"}
       />
 
@@ -128,10 +133,24 @@ export default async function SettingsPage() {
           <Link href="/#safety" className={styles.secondaryAction}>Open safety guidance</Link>
         </section>
 
+        {adminRole ? (
+          <section className={styles.card}>
+            <div className={styles.cardHeading}><span>INTERNAL</span><h2>Moderation tools</h2></div>
+            <p className={styles.copy}>Review reports, account status and moderation activity. Access is limited to TUNU moderators and admins.</p>
+            <Link href="/app/admin" className={styles.secondaryAction}>Open admin dashboard</Link>
+          </section>
+        ) : null}
+
         <section className={`${styles.card} ${styles.accountCard}`}>
           <div className={styles.cardHeading}><span>SESSION</span><h2>Signed in on this device</h2></div>
           <p className={styles.copy}>Signing out does not hide or delete your TUNU profile.</p>
           <SignOutButton />
+        </section>
+
+        <section className={`${styles.card} ${styles.dataCard}`}>
+          <div className={styles.cardHeading}><span>YOUR DATA</span><h2>Data & deletion</h2></div>
+          <p className={styles.copy}>Download a copy of your TUNU data, remove all profile photos, or permanently delete your account.</p>
+          <DataControls />
         </section>
       </div>
     </main>
