@@ -59,8 +59,9 @@ function daySeries(days: number, now: number) {
 
 export async function getAdminAnalytics(env: CloudflareEnv, rangeDays: AnalyticsRange): Promise<AdminAnalyticsData> {
   const now = Math.floor(Date.now() / 1000);
-  const since = now - rangeDays * 24 * 60 * 60;
-  const since7 = now - 7 * 24 * 60 * 60;
+  const todayStart = Math.floor(now / 86400) * 86400;
+  const since = todayStart - (rangeDays - 1) * 24 * 60 * 60;
+  const since7 = todayStart - 6 * 24 * 60 * 60;
 
   const [
     signupCount,
