@@ -97,6 +97,7 @@ export function UserStatusAction({
     <div className={styles.actionBox}>
       <select value={status} onChange={(event) => setStatus(event.target.value)} disabled={saving}>
         <option value="active">Active</option>
+        <option value="paused">Paused</option>
         <option value="under_review">Under review</option>
         <option value="suspended">Suspended</option>
         <option value="banned">Banned</option>
@@ -107,5 +108,35 @@ export function UserStatusAction({
       </button>
       {error ? <span className={styles.inlineError}>{error}</span> : null}
     </div>
+  );
+}
+
+
+export function EmailTestButton({ configured }: { configured: boolean }) {
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function sendTest() {
+    if (sending || !configured) return;
+    setSending(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/email-test", { method: "POST" });
+      const data = await response.json().catch(() => ({})) as { error?: string };
+      setMessage(response.ok ? "Test email sent." : data.error || "Test failed.");
+    } catch {
+      setMessage("Check your connection and try again.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <span className={styles.emailTest}>
+      <button type="button" onClick={() => void sendTest()} disabled={!configured || sending}>
+        {sending ? "Sending…" : "Send test email"}
+      </button>
+      {message ? <small>{message}</small> : null}
+    </span>
   );
 }
