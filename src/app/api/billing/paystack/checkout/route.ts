@@ -141,7 +141,7 @@ export async function POST(request: Request) {
     ).bind(session.user.id).first<{ status: string }>();
     if (existing && !["cancelled", "completed"].includes(existing.status)) {
       return NextResponse.json({
-        error: "You already have a card subscription. Change it from Billing, or pay with M-PESA to add extra days.",
+        error: "You already have a card subscription. Manage or cancel it from Billing, or use M-PESA to add prepaid days.",
       }, { status: 409 });
     }
   }
