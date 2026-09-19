@@ -55,7 +55,7 @@ function isActive(pathname: string, href: string) {
 
 export function AdminShell({ adminEmail, role, queueCount, children }: AdminShellProps) {
   const pathname = usePathname();
-  const title = pageTitles[pathname] || "Admin";
+  const title = pageTitles[pathname] || (pathname.startsWith("/admin/members/") ? "Member details" : "Admin");
 
   return (
     <main className={styles.adminShell}>
