@@ -6,6 +6,7 @@ import {
   BarChart3,
   MessageSquareWarning,
   Radio,
+  Settings2,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const navItems = [
   { href: "/admin/members", label: "Members", icon: Users },
   { href: "/admin/actions", label: "Action log", icon: ShieldCheck },
   { href: "/admin/product-signals", label: "Product signals", icon: BarChart3 },
+  { href: "/admin/app-controls", label: "App controls", icon: Settings2 },
   { href: "/admin/system", label: "System", icon: Radio },
 ] as const;
 
@@ -35,6 +37,7 @@ const pageTitles: Record<string, string> = {
   "/admin/members": "Members",
   "/admin/actions": "Action log",
   "/admin/product-signals": "Product signals",
+  "/admin/app-controls": "App controls",
   "/admin/system": "System",
 };
 

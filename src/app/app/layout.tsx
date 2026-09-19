@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
@@ -9,6 +10,7 @@ import MobileNav from "./mobile-nav";
 import PlusIntroNudge from "./plus-intro-nudge";
 import PullToRefresh from "./pull-to-refresh";
 import styles from "./shell.module.css";
+import maintenanceStyles from "./maintenance.module.css";
 
 const RESTRICTED_STATUSES = new Set(["suspended", "banned", "deleted"]);
 
@@ -32,7 +34,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim(),
   );
 
-  const [shell, plusStatus] = await Promise.all([
+  const [shell, plusStatus, appSettings] = await Promise.all([
     env.DB.prepare(`
       SELECT
         au."emailVerified" AS email_verified,
@@ -87,6 +89,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       LIMIT 1
     `).bind(session.user.id).first<ShellState>(),
     getTunuPlusStatus(env, session.user.id),
+    getAppSettings(env.DB),
   ]);
 
   if (!shell) redirect("/login");
@@ -100,6 +103,20 @@ export default async function AppLayout({ children }: Readonly<{ children: React
 
   if (shell.status && RESTRICTED_STATUSES.has(shell.status)) redirect("/account-restricted");
   if (!shell.profile_completed_at) redirect("/onboarding?resume=1");
+
+  if (appSettings.maintenanceMode) {
+    return (
+      <main className={maintenanceStyles.page}>
+        <section className={maintenanceStyles.card}>
+          <img src="/pwa/tunu-mark.svg?v=2" alt="" width={48} height={48} />
+          <span>TUNU MAINTENANCE</span>
+          <h1>We’ll be right back.</h1>
+          <p>{appSettings.maintenanceMessage}</p>
+          <small>Your account and profile are safe. Try again shortly.</small>
+        </section>
+      </main>
+    );
+  }
 
   const incomingLikes = Number(shell.likes_count || 0);
   const unreadMessages = Number(shell.unread_messages || 0);
@@ -121,10 +138,11 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           unreadMessages={unreadMessages}
           unreadNotifications={unreadNotifications}
           plusActive={plusStatus.active}
+          plusEnabled={appSettings.plusEnabled}
         />
       </header>
       <div className={styles.main} id="app-content">{children}</div>
-      <PlusIntroNudge plusActive={plusStatus.active} />
+      {appSettings.plusEnabled ? <PlusIntroNudge plusActive={plusStatus.active} /> : null}
       <MobileNav incomingLikes={incomingLikes} unreadMessages={unreadMessages} />
     </div>
   );

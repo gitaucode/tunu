@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { tryTrackEvent } from "@/lib/analytics";
 import { getAuth } from "@/lib/auth";
+import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { ALLOWED_IMAGE_TYPES, imageMimeMatchesBytes } from "@/lib/image-upload";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
-import { REFERRAL_REWARD_DAYS } from "@/lib/tunu-plus";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_PREVIEW_SIZE = 2 * 1024 * 1024;
@@ -51,6 +51,7 @@ export async function POST(request: Request) {
   }
 
   const env = await getCloudflareEnv();
+  const appSettings = await getAppSettings(env.DB);
   const profile = await env.DB.prepare("SELECT user_id, profile_completed_at FROM profiles WHERE user_id = ?")
     .bind(session.user.id)
     .first<{ user_id: string; profile_completed_at: number | null }>();
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
     await env.DB.batch(statements);
 
     const referralCode = readCookie(request, "tunu_ref").trim().toUpperCase();
-    if (referralCode) {
+    if (appSettings.referralsEnabled && referralCode) {
       try {
         const inviter = await env.DB.prepare(`
           SELECT rc.user_id
@@ -126,12 +127,12 @@ export async function POST(request: Request) {
         ).bind(session.user.id).first<{ id: string }>();
 
         if (inviter?.user_id && inviter.user_id !== session.user.id && !existingReferral) {
-          const rewardSeconds = REFERRAL_REWARD_DAYS * 24 * 60 * 60;
+          const rewardSeconds = appSettings.referralRewardDays * 24 * 60 * 60;
           await env.DB.batch([
             env.DB.prepare(`
               INSERT INTO referrals (id, inviter_user_id, invited_user_id, code, status, reward_days, created_at, qualified_at)
               VALUES (?, ?, ?, ?, 'qualified', ?, ?, ?)
-            `).bind(crypto.randomUUID(), inviter.user_id, session.user.id, referralCode, REFERRAL_REWARD_DAYS, now, now),
+            `).bind(crypto.randomUUID(), inviter.user_id, session.user.id, referralCode, appSettings.referralRewardDays, now, now),
             env.DB.prepare(`
               INSERT INTO tunu_plus_entitlements (user_id, plus_until, last_source, updated_at)
               VALUES (?, ?, 'referral', ?)

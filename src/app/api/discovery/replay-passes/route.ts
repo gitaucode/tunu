@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { tryTrackEvent } from "@/lib/analytics";
+import { getAppSettings } from "@/lib/app-settings";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
@@ -15,6 +16,11 @@ export async function POST(request: Request) {
   const env = await getCloudflareEnv();
   const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
   if (restricted) return restricted;
+
+  const appSettings = await getAppSettings(env.DB);
+  if (!appSettings.replayEnabled) {
+    return NextResponse.json({ error: "Replay is temporarily unavailable." }, { status: 403 });
+  }
 
   const [realPasses, seededPasses] = await Promise.all([
     env.DB.prepare(`

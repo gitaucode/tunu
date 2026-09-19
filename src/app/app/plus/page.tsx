@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { Check, Gift, ShieldCheck, Sparkles } from "lucide-react";
+import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
-import { ensureReferralCode, formatTunuPlusPrice, getTunuPlusStatus, REFERRAL_REWARD_DAYS } from "@/lib/tunu-plus";
+import { ensureReferralCode, formatTunuPlusPrice, getTunuPlusStatus } from "@/lib/tunu-plus";
 import InviteActions from "./invite-actions";
 import { FreePlanAction, PlusPlanAction } from "./plan-actions";
 import styles from "./plus.module.css";
@@ -17,6 +18,9 @@ export default async function TunuPlusPage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
+  const appSettings = await getAppSettings(env.DB);
+  if (!appSettings.plusEnabled) redirect("/app/swipe");
+
   const [profile, plusStatus, referralCode, referralStats] = await Promise.all([
     env.DB.prepare("SELECT country_code FROM profiles WHERE user_id = ? LIMIT 1")
       .bind(session.user.id)
@@ -59,7 +63,7 @@ export default async function TunuPlusPage() {
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Swipe and Discover</div>
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Like and match</div>
             <div className={styles.feature}><Check size={17} strokeWidth={2} />Message your matches</div>
-            <div className={styles.feature}><Check size={17} strokeWidth={2} />Replay passed profiles during beta</div>
+            {appSettings.replayEnabled ? <div className={styles.feature}><Check size={17} strokeWidth={2} />Replay passed profiles during beta</div> : null}
             <div className={styles.feature}><ShieldCheck size={17} strokeWidth={2} />Safety, block and report tools</div>
           </div>
           <FreePlanAction />
@@ -76,18 +80,18 @@ export default async function TunuPlusPage() {
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Advanced discovery filters as they launch</div>
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />New TUNU+ controls as they launch</div>
           </div>
-          <PlusPlanAction active={plusStatus.active} email={accountEmail} />
-          <p className={styles.planNote}>{plusStatus.active ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.` : "Join the beta waitlist to unlock your first month free. No card required."}</p>
+          <PlusPlanAction active={plusStatus.active} email={accountEmail} rewardDays={appSettings.waitlistRewardDays} />
+          <p className={styles.planNote}>{plusStatus.active ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.` : appSettings.waitlistRewardDays > 0 ? `Join the beta waitlist to unlock ${appSettings.waitlistRewardDays} days free. No card required.` : "Join the beta waitlist. No card required."}</p>
         </article>
       </section>
 
-      <section className={styles.referral}>
+      {appSettings.referralsEnabled ? <section className={styles.referral}>
         <div className={styles.referralHeader}>
           <div>
-            <h2>Give a month. Get a month.</h2>
-            <p>Invite a friend to TUNU. When she joins and completes her profile with the required photos, you both get {REFERRAL_REWARD_DAYS} days of TUNU+.</p>
+            <h2>Give TUNU+. Get TUNU+.</h2>
+            <p>Invite a friend to TUNU. When she joins and completes her profile with the required photos, you both get {appSettings.referralRewardDays} days of TUNU+.</p>
           </div>
-          <span className={styles.rewardBadge}>1 friend = 1 month</span>
+          <span className={styles.rewardBadge}>1 friend = {appSettings.referralRewardDays} days each</span>
         </div>
 
         <div className={styles.codeBox}>
@@ -102,12 +106,12 @@ export default async function TunuPlusPage() {
           <div className={styles.stat}><strong>{pending}</strong><span>pending invites</span></div>
           <div className={styles.stat}><strong>{rewardDays}</strong><span>TUNU+ days earned</span></div>
         </div>
-      </section>
+      </section> : null}
 
       <section className={styles.status}>
         <div>
           <strong>{plusStatus.active ? "TUNU+ is active" : "You’re currently on TUNU Free"}</strong>
-          <div><span>{plusStatus.active ? `Premium access until ${formatDate(plusStatus.plusUntil)}.` : "Choose TUNU+ above to join the beta waitlist and unlock a month free."}</span></div>
+          <div><span>{plusStatus.active ? `Premium access until ${formatDate(plusStatus.plusUntil)}.` : appSettings.waitlistRewardDays > 0 ? `Choose TUNU+ above to join the beta waitlist and unlock ${appSettings.waitlistRewardDays} days free.` : "Choose TUNU+ above to join the beta waitlist."}</span></div>
         </div>
         <Gift size={20} strokeWidth={1.8} aria-hidden="true" />
       </section>
