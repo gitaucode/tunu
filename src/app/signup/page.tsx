@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import BrandWordmark from "@/components/brand-wordmark";
-import BrandWordmark from "@/components/brand-wordmark";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { LockKeyhole, Mail, UserRound } from "lucide-react";
