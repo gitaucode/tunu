@@ -1,5 +1,7 @@
 import type { CloudflareEnv } from "@/lib/cloudflare";
 
+type HeaderReader = Pick<Headers, "get">;
+
 export type AdminRole = "moderator" | "admin";
 
 export type AdminIdentity = {
@@ -68,7 +70,7 @@ async function getAccessKeys(teamDomain: string) {
   return cached;
 }
 
-async function verifyAccessJwt(headers: Headers, env: CloudflareEnv) {
+async function verifyAccessJwt(headers: HeaderReader, env: CloudflareEnv) {
   const teamDomain = env.CF_ACCESS_TEAM_DOMAIN?.trim();
   const audience = env.CF_ACCESS_AUD?.trim();
   if (!teamDomain || !audience) {
@@ -150,7 +152,7 @@ async function verifyAccessJwt(headers: Headers, env: CloudflareEnv) {
 
 export async function getAdminAccess(
   db: D1Database,
-  headers: Headers,
+  headers: HeaderReader,
   env: CloudflareEnv,
 ): Promise<AccessCheck> {
   const access = await verifyAccessJwt(headers, env);
