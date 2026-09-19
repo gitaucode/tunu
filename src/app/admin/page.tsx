@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { canManageAccountStatus, getAdminRole, isAdminHostname } from "@/lib/admin";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import AdminLogin from "./admin-login";
 import { EmailTestButton, ReportAction, UserStatusAction } from "./moderation-actions";
 import styles from "./admin.module.css";
 
@@ -22,7 +23,7 @@ export default async function AdminDashboardPage() {
   if (!isAdminHostname(host)) redirect("https://admin.jointunu.com");
 
   const session = await getCurrentSession();
-  if (!session) redirect("https://jointunu.com/login");
+  if (!session) return <AdminLogin />;
 
   const env = await getCloudflareEnv();
   const role = await getAdminRole(env.DB, session.user.id);
