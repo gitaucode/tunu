@@ -104,7 +104,15 @@ export default async function TunuPlusPage({
             billingReady={billingReady}
             cardReady={cardReady}
           />
-          <p className={styles.planNote}>{plusStatus.active ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.` : appSettings.waitlistRewardDays > 0 ? `Join the beta waitlist to unlock ${appSettings.waitlistRewardDays} days free. No card required.` : "Join the beta waitlist. No card required."}</p>
+          <p className={styles.planNote}>
+            {plusStatus.active
+              ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.`
+              : countryCode === "KE" && billingReady
+                ? "Pay monthly by card or buy 30 days with M-PESA."
+                : appSettings.waitlistRewardDays > 0
+                  ? `Join the beta waitlist to unlock ${appSettings.waitlistRewardDays} days free. No card required.`
+                  : "Join the beta waitlist. No card required."}
+          </p>
         </article>
       </section>
 
@@ -134,7 +142,15 @@ export default async function TunuPlusPage({
       <section className={styles.status}>
         <div>
           <strong>{plusStatus.active ? "TUNU+ is active" : "You’re currently on TUNU Free"}</strong>
-          <div><span>{plusStatus.active ? `Premium access until ${formatDate(plusStatus.plusUntil)}.` : appSettings.waitlistRewardDays > 0 ? `Choose TUNU+ above to join the beta waitlist and unlock ${appSettings.waitlistRewardDays} days free.` : "Choose TUNU+ above to join the beta waitlist."}</span></div>
+          <div><span>{
+            plusStatus.active
+              ? `Premium access until ${formatDate(plusStatus.plusUntil)}.`
+              : countryCode === "KE" && billingReady
+                ? "Choose card monthly billing or a one-time 30-day M-PESA payment above."
+                : appSettings.waitlistRewardDays > 0
+                  ? `Choose TUNU+ above to join the beta waitlist and unlock ${appSettings.waitlistRewardDays} days free.`
+                  : "Choose TUNU+ above to join the beta waitlist."
+          }</span></div>
         </div>
         <Gift size={20} strokeWidth={1.8} aria-hidden="true" />
       </section>
