@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import BrandWordmark from "@/components/brand-wordmark";
-import BrandWordmark from "@/components/brand-wordmark";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
