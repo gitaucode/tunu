@@ -456,11 +456,15 @@ export async function processPaystackWebhook(
       }
     }
 
-    const configuredPlan = env.PAYSTACK_PLAN_KES_MONTHLY?.trim();
+    const configuredPlans = [
+      env.PAYSTACK_PLAN_KES_WEEKLY?.trim(),
+      env.PAYSTACK_PLAN_KES_MONTHLY?.trim(),
+      env.PAYSTACK_PLAN_KES_ANNUAL?.trim(),
+    ].filter((value): value is string => Boolean(value));
     const resolvedPlan = typeof resolved.plan === "object" && resolved.plan
       ? resolved.plan.plan_code?.trim()
       : null;
-    if (configuredPlan && resolvedPlan && resolvedPlan !== configuredPlan) {
+    if (configuredPlans.length && resolvedPlan && !configuredPlans.includes(resolvedPlan)) {
       return { handled: false };
     }
 
