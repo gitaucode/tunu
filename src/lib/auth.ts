@@ -33,7 +33,6 @@ export async function getAuth() {
 
   const appUrl = normalizeUrl(env.APP_URL?.trim() || "https://jointunu.com");
   const marketingUrl = normalizeUrl(env.MARKETING_URL?.trim() || "https://jointunu.com");
-  const adminUrl = normalizeUrl(env.ADMIN_URL?.trim() || "https://admin.jointunu.com");
   const configuredAuthUrl = env.BETTER_AUTH_URL?.trim();
   const authBaseUrl = normalizeUrl(configuredAuthUrl || appUrl);
 
@@ -53,7 +52,6 @@ export async function getAuth() {
     trustedOrigins: [
       appUrl,
       marketingUrl,
-      adminUrl,
       LEGACY_APP_URL,
       "https://www.jointunu.com",
       "https://*.stephen-gitau.workers.dev",
@@ -149,12 +147,6 @@ export async function getAuth() {
     },
     advanced: {
       useSecureCookies: isProduction,
-      ...(isProduction ? {
-        crossSubDomainCookies: {
-          enabled: true,
-          domain: "jointunu.com",
-        },
-      } : {}),
       database: {
         generateId: "uuid",
       },
