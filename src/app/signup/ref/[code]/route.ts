@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
@@ -12,6 +13,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   }
 
   const env = await getCloudflareEnv();
+  const appSettings = await getAppSettings(env.DB);
+  if (!appSettings.referralsEnabled) {
+    signupUrl.searchParams.set("invite", "disabled");
+    const response = NextResponse.redirect(signupUrl);
+    response.cookies.set("tunu_ref", "", { path: "/", maxAge: 0 });
+    return response;
+  }
+
   const referral = await env.DB.prepare(`
     SELECT rc.user_id
     FROM referral_codes rc
