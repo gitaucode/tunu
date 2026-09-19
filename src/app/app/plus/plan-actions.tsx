@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { X } from "lucide-react";
+import { CreditCard, Smartphone, X } from "lucide-react";
 import SuccessIcon from "@/components/success-icon";
 import styles from "./plus.module.css";
 
@@ -10,6 +10,9 @@ type PlusPlanActionProps = {
   active: boolean;
   email: string;
   rewardDays: number;
+  countryCode: string;
+  billingReady: boolean;
+  cardReady: boolean;
 };
 
 type ClaimResponse = {
@@ -25,11 +28,34 @@ export function FreePlanAction() {
   );
 }
 
-export function PlusPlanAction({ active, email, rewardDays }: PlusPlanActionProps) {
+export function PlusPlanAction({ active, email, rewardDays, countryCode, billingReady, cardReady }: PlusPlanActionProps) {
   const [open, setOpen] = useState(false);
   const [joining, setJoining] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
+  const [paying, setPaying] = useState<"card_monthly" | "mpesa_30d" | null>(null);
+
+  async function checkout(mode: "card_monthly" | "mpesa_30d") {
+    if (paying) return;
+    setPaying(mode);
+    setError("");
+
+    try {
+      const response = await fetch("/api/billing/paystack/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode }),
+      });
+      const data = await response.json().catch(() => null) as { authorizationUrl?: string; error?: string } | null;
+      if (!response.ok || !data?.authorizationUrl) {
+        throw new Error(data?.error || "Could not start checkout.");
+      }
+      window.location.assign(data.authorizationUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start checkout.");
+      setPaying(null);
+    }
+  }
 
   async function joinWaitlist() {
     if (joining) return;
@@ -52,25 +78,54 @@ export function PlusPlanAction({ active, email, rewardDays }: PlusPlanActionProp
   }
 
   if (active) {
-    return <div className={styles.activeButton}>TUNU+ active</div>;
+    return (
+      <div className={styles.activeActions}>
+        <div className={styles.activeButton}>TUNU+ active</div>
+        <Link href="/app/plus/billing" className={styles.billingLink}>Billing & payments</Link>
+      </div>
+    );
   }
+
+  const kenyaCheckout = countryCode === "KE" && billingReady;
 
   return (
     <>
       <button type="button" className={styles.plusPlanButton} onClick={() => setOpen(true)}>
-        {rewardDays > 0 ? `Get ${rewardDays} days free` : "Join waitlist"}
+        {kenyaCheckout ? "Get TUNU+" : rewardDays > 0 ? `Get ${rewardDays} days free` : "Join waitlist"}
       </button>
 
       {open ? (
         <div className={styles.modalBackdrop} role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget && !joining) setOpen(false);
+          if (event.target === event.currentTarget && !joining && !paying) setOpen(false);
         }}>
           <section className={styles.waitlistModal} role="dialog" aria-modal="true" aria-labelledby="plus-waitlist-title">
-            <button type="button" className={styles.modalClose} onClick={() => setOpen(false)} aria-label="Close" disabled={joining}>
+            <button type="button" className={styles.modalClose} onClick={() => setOpen(false)} aria-label="Close" disabled={joining || Boolean(paying)}>
               <X size={20} strokeWidth={2} />
             </button>
 
-            {success ? (
+            {kenyaCheckout ? (
+              <div className={styles.modalBody}>
+                <span className={styles.modalEyebrow}>PAY WITH PAYSTACK</span>
+                <h2 id="plus-waitlist-title">Choose how you want TUNU+.</h2>
+                <p>Card gives you automatic monthly renewal. M-PESA gives you 30 days at a time with no automatic renewal.</p>
+
+                <div className={styles.paymentChoices}>
+                  <button type="button" onClick={() => void checkout("card_monthly")} disabled={Boolean(paying) || !cardReady}>
+                    <CreditCard size={20} />
+                    <span><strong>Card · monthly</strong><small>{cardReady ? "Renews automatically each month" : "Monthly card plan needs setup"}</small></span>
+                    <b>{paying === "card_monthly" ? "Opening…" : "Choose"}</b>
+                  </button>
+                  <button type="button" onClick={() => void checkout("mpesa_30d")} disabled={Boolean(paying)}>
+                    <Smartphone size={20} />
+                    <span><strong>M-PESA · 30 days</strong><small>One payment. No automatic renewal.</small></span>
+                    <b>{paying === "mpesa_30d" ? "Opening…" : "Choose"}</b>
+                  </button>
+                </div>
+
+                <small>Payments are processed by Paystack. TUNU never receives your card PIN or M-PESA PIN.</small>
+                {error ? <div className={styles.modalError} role="alert">{error}</div> : null}
+              </div>
+            ) : success ? (
               <div className={styles.successState}>
                 <SuccessIcon className={styles.rewardSuccessIcon} title="Success" />
                 <span className={styles.modalEyebrow}>TUNU+ BETA</span>
