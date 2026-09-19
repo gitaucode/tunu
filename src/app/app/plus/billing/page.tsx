@@ -136,7 +136,7 @@ export default async function BillingPage() {
             <div className={styles.empty}>
               <CreditCard size={20} />
               <strong>No recurring card subscription</strong>
-              <span>M-PESA 30-day access does not renew automatically.</span>
+              <span>M-PESA prepaid access does not renew automatically.</span>
             </div>
           )}
         </section>
