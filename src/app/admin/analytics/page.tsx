@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { analyticsRange, getAdminAnalytics, type BreakdownRow } from "@/lib/admin-analytics";
 import { getAdminRequestContext } from "../admin-context";
+import adminStyles from "../admin.module.css";
 import styles from "./analytics.module.css";
 
 const INTENTION_LABELS: Record<string, string> = {
@@ -88,7 +89,8 @@ export default async function AdminAnalyticsPage({
     .format(new Date(data.now * 1000));
 
   return (
-    <div className={styles.stack}>
+    <div className={adminStyles.content}>
+      <div className={styles.stack}>
       <section className={styles.intro}>
         <div>
           <span>ANALYTICS</span>
@@ -191,6 +193,7 @@ export default async function AdminAnalyticsPage({
         <strong>How “active” is measured</strong>
         <span>An engaged member is someone who liked, passed, sent an introduction, sent a message, or swiped a beta profile. This is product engagement, not a login/session metric.</span>
       </section>
+      </div>
     </div>
   );
 }
