@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import BrandWordmark from "@/components/brand-wordmark";
-import BrandWordmark from "@/components/brand-wordmark";
 import { FormEvent, useState } from "react";
 import { Mail } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
