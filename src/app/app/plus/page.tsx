@@ -44,9 +44,12 @@ export default async function TunuPlusPage({
   ]);
 
   const countryCode = String(profile?.country_code || "").toUpperCase();
-  const price = formatTunuPlusPrice(countryCode);
+  const price = countryCode === "KE" ? "KES 450" : formatTunuPlusPrice(countryCode);
+  const pricePeriod = countryCode === "KE" ? "per week" : "per month";
   const billingReady = Boolean(env.PAYSTACK_SECRET_KEY?.trim());
-  const cardReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
+  const weeklyReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_WEEKLY?.trim());
+  const monthlyReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
+  const annualReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_ANNUAL?.trim());
   const qualified = Number(referralStats?.qualified || 0);
   const pending = Math.max(0, Number(referralStats?.total || 0) - qualified);
   const rewardDays = Number(referralStats?.reward_days || 0);
@@ -89,7 +92,7 @@ export default async function TunuPlusPage({
         <article className={`${styles.plan} ${styles.plus}`}>
           <div className={styles.planTop}>
             <h2>TUNU+</h2>
-            <div className={styles.price}><strong>{price}</strong><span>per month</span></div>
+            <div className={styles.price}><strong>{price}</strong><span>{pricePeriod}</span></div>
           </div>
           <div className={styles.featureList}>
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />See who likes you before matching</div>
@@ -102,13 +105,15 @@ export default async function TunuPlusPage({
             rewardDays={appSettings.waitlistRewardDays}
             countryCode={countryCode}
             billingReady={billingReady}
-            cardReady={cardReady}
+            weeklyReady={weeklyReady}
+            monthlyReady={monthlyReady}
+            annualReady={annualReady}
           />
           <p className={styles.planNote}>
             {plusStatus.active
               ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.`
               : countryCode === "KE" && billingReady
-                ? "Pay monthly by card or buy 30 days with M-PESA."
+                ? "Choose weekly, monthly or annual TUNU+ by card, or use M-PESA prepaid."
                 : appSettings.waitlistRewardDays > 0
                   ? `Join the beta waitlist to unlock ${appSettings.waitlistRewardDays} days free. No card required.`
                   : "Join the beta waitlist. No card required."}
@@ -146,7 +151,7 @@ export default async function TunuPlusPage({
             plusStatus.active
               ? `Premium access until ${formatDate(plusStatus.plusUntil)}.`
               : countryCode === "KE" && billingReady
-                ? "Choose card monthly billing or a one-time 30-day M-PESA payment above."
+                ? "Choose weekly, monthly or annual billing above. Card renews automatically; M-PESA is prepaid."
                 : appSettings.waitlistRewardDays > 0
                   ? `Choose TUNU+ above to join the beta waitlist and unlock ${appSettings.waitlistRewardDays} days free.`
                   : "Choose TUNU+ above to join the beta waitlist."
