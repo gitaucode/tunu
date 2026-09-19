@@ -1,5 +1,6 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { canManageAccountStatus, getAdminRole } from "@/lib/admin";
+import { canManageAccountStatus, getAdminRole, isAdminHostname } from "@/lib/admin";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { EmailTestButton, ReportAction, UserStatusAction } from "./moderation-actions";
@@ -16,6 +17,10 @@ function formatDate(timestamp: number) {
 }
 
 export default async function AdminDashboardPage() {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("host") || "";
+  if (!isAdminHostname(host)) redirect("https://admin.jointunu.com");
+
   const session = await getCurrentSession();
   if (!session) redirect("https://jointunu.com/login");
 
