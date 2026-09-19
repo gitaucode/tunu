@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
 
@@ -18,6 +19,13 @@ export async function POST(request: Request) {
   }
 
   const env = await getCloudflareEnv();
+  const appSettings = await getAppSettings(env.DB);
+  if (!appSettings.referralsEnabled) {
+    const response = NextResponse.json({ ok: true, disabled: true });
+    response.cookies.set("tunu_ref", "", { path: "/", maxAge: 0 });
+    return response;
+  }
+
   const referral = await env.DB.prepare(`
     SELECT rc.user_id
     FROM referral_codes rc
