@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { canManageAccountStatus, getAdminRole } from "@/lib/admin";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
-import { ReportAction, UserStatusAction } from "./moderation-actions";
+import { EmailTestButton, ReportAction, UserStatusAction } from "./moderation-actions";
 import styles from "./admin.module.css";
 
 function formatDate(timestamp: number) {
@@ -153,7 +153,7 @@ export default async function AdminDashboardPage() {
       </section>
 
       <section className={styles.deliveryStrip}>
-        <div><strong>Email delivery</strong><span className={emailConfigured ? styles.ok : styles.warn}>{emailConfigured ? "Configured" : "Missing Resend secrets"}</span></div>
+        <div><strong>Email delivery</strong><span className={emailConfigured ? styles.ok : styles.warn}>{emailConfigured ? "Configured" : "Missing Resend secrets"}</span><EmailTestButton configured={emailConfigured} /></div>
         <div><strong>Browser push</strong><span className={pushConfigured ? styles.ok : styles.warn}>{pushConfigured ? "Configured" : "Missing VAPID keys"}</span></div>
       </section>
 
