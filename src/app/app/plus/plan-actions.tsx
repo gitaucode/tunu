@@ -204,7 +204,9 @@ export function PlusPlanAction({
                       >
                         <span className={styles.planOptionTop}>
                           <em>{plan.badge}</em>
-                          {selectedNow ? <span className={styles.planCheck}><Check size={15} /></span> : null}
+                          <span className={selectedNow ? styles.planCheck : styles.planRadio} aria-hidden="true">
+                            {selectedNow ? <Check size={15} /> : null}
+                          </span>
                         </span>
                         <strong>{plan.name}</strong>
                         <small>{plan.description}</small>
