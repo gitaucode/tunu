@@ -285,7 +285,8 @@ export async function applySuccessfulPaystackCharge(
   if (local.kind === "prepaid") {
     await extendTunuPlus(env, local.user_id, Math.max(1, Number(local.access_days || 30)), "paid");
   } else if (local.kind === "subscription_initial") {
-    await setPaidEntitlementAtLeast(env, local.user_id, paidAt + 32 * 24 * 60 * 60);
+    const initialDays = Math.max(1, Number(local.access_days || 30));
+    await setPaidEntitlementAtLeast(env, local.user_id, paidAt + initialDays * 24 * 60 * 60);
   }
 
   return { handled: true, alreadyProcessed: false, userId: local.user_id };
@@ -456,11 +457,15 @@ export async function processPaystackWebhook(
       }
     }
 
-    const configuredPlan = env.PAYSTACK_PLAN_KES_MONTHLY?.trim();
+    const configuredPlans = [
+      env.PAYSTACK_PLAN_KES_WEEKLY?.trim(),
+      env.PAYSTACK_PLAN_KES_MONTHLY?.trim(),
+      env.PAYSTACK_PLAN_KES_ANNUAL?.trim(),
+    ].filter((value): value is string => Boolean(value));
     const resolvedPlan = typeof resolved.plan === "object" && resolved.plan
       ? resolved.plan.plan_code?.trim()
       : null;
-    if (configuredPlan && resolvedPlan && resolvedPlan !== configuredPlan) {
+    if (configuredPlans.length && resolvedPlan && !configuredPlans.includes(resolvedPlan)) {
       return { handled: false };
     }
 

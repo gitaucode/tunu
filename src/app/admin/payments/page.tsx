@@ -24,10 +24,14 @@ function money(amount: number, currency = "KES") {
   }
 }
 
-function kind(value: string) {
-  if (value === "subscription_initial") return "Subscription start";
+function kind(value: string, accessDays: number | null) {
+  if (value === "subscription_initial") {
+    if (accessDays === 7) return "Weekly subscription";
+    if (accessDays === 365) return "Annual subscription";
+    return "Monthly subscription";
+  }
   if (value === "subscription_renewal") return "Subscription renewal";
-  if (value === "prepaid") return "M-PESA 30 days";
+  if (value === "prepaid") return `M-PESA ${accessDays || 30} days`;
   return value.replaceAll("_", " ");
 }
 
@@ -37,7 +41,10 @@ export default async function AdminPaymentsPage() {
 
   const since = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
   const paystackReady = Boolean(env.PAYSTACK_SECRET_KEY?.trim());
-  const recurringReady = paystackReady && Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
+  const weeklyReady = Boolean(env.PAYSTACK_PLAN_KES_WEEKLY?.trim());
+  const monthlyReady = Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
+  const annualReady = Boolean(env.PAYSTACK_PLAN_KES_ANNUAL?.trim());
+  const recurringReady = paystackReady && weeklyReady && monthlyReady && annualReady;
 
   const [metrics, transactions, subscriptions] = await Promise.all([
     env.DB.prepare(`
@@ -64,6 +71,7 @@ export default async function AdminPaymentsPage() {
         bt.currency,
         bt.amount,
         bt.status,
+        bt.access_days,
         bt.paid_at,
         bt.created_at,
         u.email,
@@ -80,6 +88,7 @@ export default async function AdminPaymentsPage() {
       currency: string;
       amount: number;
       status: string;
+      access_days: number | null;
       paid_at: number | null;
       created_at: number;
       email: string;
@@ -123,7 +132,7 @@ export default async function AdminPaymentsPage() {
             <p>Paystack transaction references, amounts and subscription state only. Card numbers and payment PINs are never stored by TUNU.</p>
           </div>
           <b className={styles.provider}>
-            {!paystackReady ? "Paystack setup required" : recurringReady ? "Paystack ready" : "M-PESA ready · card plan missing"}
+            {!paystackReady ? "Paystack setup required" : recurringReady ? "Paystack ready" : "Paystack connected · card plans incomplete"}
           </b>
         </section>
 
@@ -146,7 +155,7 @@ export default async function AdminPaymentsPage() {
           <article>
             <span>M-PESA passes</span>
             <strong>{Number(metrics?.prepaid_30d || 0)}</strong>
-            <small>30-day purchases · 30 days</small>
+            <small>prepaid purchases · 30 days</small>
           </article>
           <article>
             <span>Failed / abandoned</span>
@@ -177,7 +186,7 @@ export default async function AdminPaymentsPage() {
                       <strong>{transaction.display_name || "Unnamed member"}</strong>
                       <small>{transaction.email}</small>
                     </div>
-                    <span className={styles.kind}>{kind(transaction.kind)}</span>
+                    <span className={styles.kind}>{kind(transaction.kind, transaction.access_days)}</span>
                     <span className={styles.amount}>{money(Number(transaction.amount), transaction.currency)}</span>
                     <span className={styles.channel}>{transaction.channel ? transaction.channel.replaceAll("_", " ") : "Paystack"}</span>
                     <span className={`${styles.badge} ${transaction.status === "success" ? styles.success : ["failed", "abandoned", "refunded"].includes(transaction.status) ? styles.failed : ""}`}>{transaction.status}</span>
