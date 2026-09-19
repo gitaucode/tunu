@@ -18,7 +18,9 @@ export type CloudflareEnv = {
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   PAYSTACK_SECRET_KEY?: string;
+  PAYSTACK_PLAN_KES_WEEKLY?: string;
   PAYSTACK_PLAN_KES_MONTHLY?: string;
+  PAYSTACK_PLAN_KES_ANNUAL?: string;
 };
 
 export async function getCloudflareEnv(): Promise<CloudflareEnv> {
