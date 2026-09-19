@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { disablePaystackSubscription } from "@/lib/paystack";
+import { disablePaystackSubscription, fetchPaystackSubscription } from "@/lib/paystack";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 
 export async function POST(request: Request) {
@@ -32,19 +32,41 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No recurring subscription found." }, { status: 404 });
   }
 
-  if (!["active", "attention"].includes(subscription.status)) {
+  if (["cancelled", "completed", "non_renewing"].includes(subscription.status)) {
     return NextResponse.json({ error: "This subscription is already set not to renew." }, { status: 400 });
   }
 
-  if (!subscription.email_token) {
+  let emailToken = subscription.email_token;
+
+  if (!emailToken) {
+    try {
+      const remote = await fetchPaystackSubscription(env, subscription.subscription_code);
+      emailToken = remote.data.email_token || null;
+
+      if (emailToken) {
+        await env.DB.prepare(
+          "UPDATE billing_subscriptions SET email_token = ?, status = ?, updated_at = ? WHERE user_id = ?",
+        ).bind(
+          emailToken,
+          remote.data.status === "active" ? "active" : subscription.status,
+          Math.floor(Date.now() / 1000),
+          session.user.id,
+        ).run();
+      }
+    } catch (error) {
+      console.error("TUNU could not refresh Paystack subscription before cancellation", error);
+    }
+  }
+
+  if (!emailToken) {
     return NextResponse.json(
-      { error: "This subscription cannot be cancelled in-app yet. Use Manage card subscription instead." },
+      { error: "Paystack has not supplied the cancellation token yet. Try again shortly or use Manage payment method." },
       { status: 409 },
     );
   }
 
   try {
-    await disablePaystackSubscription(env, subscription.subscription_code, subscription.email_token);
+    await disablePaystackSubscription(env, subscription.subscription_code, emailToken);
 
     const now = Math.floor(Date.now() / 1000);
     await env.DB.prepare(`
