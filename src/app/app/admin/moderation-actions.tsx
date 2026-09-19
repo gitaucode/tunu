@@ -97,7 +97,7 @@ export function UserStatusAction({
     <div className={styles.actionBox}>
       <select value={status} onChange={(event) => setStatus(event.target.value)} disabled={saving}>
         <option value="active">Active</option>
-        <option value="paused">Paused</option>
+        <option value="paused" disabled>Paused</option>
         <option value="under_review">Under review</option>
         <option value="suspended">Suspended</option>
         <option value="banned">Banned</option>
