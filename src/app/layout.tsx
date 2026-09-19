@@ -39,6 +39,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
+      <head><link rel="stylesheet" href="/api/brand/theme" /></head>
       <body>
         <PwaBootstrap />
         <PwaOnlyGate>{children}</PwaOnlyGate>
