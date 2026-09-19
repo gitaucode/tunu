@@ -9,6 +9,7 @@ import styles from "./plus.module.css";
 type PlusPlanActionProps = {
   active: boolean;
   email: string;
+  rewardDays: number;
 };
 
 type ClaimResponse = {
@@ -24,7 +25,7 @@ export function FreePlanAction() {
   );
 }
 
-export function PlusPlanAction({ active, email }: PlusPlanActionProps) {
+export function PlusPlanAction({ active, email, rewardDays }: PlusPlanActionProps) {
   const [open, setOpen] = useState(false);
   const [joining, setJoining] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -57,7 +58,7 @@ export function PlusPlanAction({ active, email }: PlusPlanActionProps) {
   return (
     <>
       <button type="button" className={styles.plusPlanButton} onClick={() => setOpen(true)}>
-        Get 1 month free
+        {rewardDays > 0 ? `Get ${rewardDays} days free` : "Join waitlist"}
       </button>
 
       {open ? (
@@ -73,10 +74,10 @@ export function PlusPlanAction({ active, email }: PlusPlanActionProps) {
               <div className={styles.successState}>
                 <SuccessIcon className={styles.rewardSuccessIcon} title="Success" />
                 <span className={styles.modalEyebrow}>TUNU+ BETA</span>
-                <h2 id="plus-waitlist-title">You earned 1 month of TUNU+</h2>
-                <p>Thanks for joining the waitlist. Your complimentary 30 days are now active.</p>
+                <h2 id="plus-waitlist-title">{rewardDays > 0 ? `You earned ${rewardDays} days of TUNU+` : "You’re on the TUNU+ waitlist"}</h2>
+                <p>{rewardDays > 0 ? `Thanks for joining the waitlist. Your complimentary ${rewardDays} days are now active.` : "Thanks for joining the waitlist. We’ll let you know when subscriptions launch."}</p>
                 <div className={styles.rewardSummary}>
-                  <strong>30 days free</strong>
+                  <strong>{rewardDays > 0 ? `${rewardDays} days free` : "Waitlist joined"}</strong>
                   <span>No card. No payment required.</span>
                 </div>
                 <Link href="/app/swipe" className={styles.modalPrimary} prefetch>
@@ -87,7 +88,7 @@ export function PlusPlanAction({ active, email }: PlusPlanActionProps) {
               <div className={styles.modalBody}>
                 <span className={styles.modalEyebrow}>TUNU+ BETA</span>
                 <h2 id="plus-waitlist-title">TUNU+ is still in beta</h2>
-                <p>We&apos;re getting subscriptions ready. Join the TUNU+ waitlist and you&apos;ll earn <strong>1 month of TUNU+ free</strong> for being here early.</p>
+                <p>We&apos;re getting subscriptions ready. Join the TUNU+ waitlist and {rewardDays > 0 ? <>you&apos;ll earn <strong>{rewardDays} days of TUNU+ free</strong> for being here early.</> : <>we&apos;ll let you know when TUNU+ subscriptions launch.</>}</p>
 
                 <div className={styles.emailBox}>
                   <span>WAITLIST EMAIL</span>
