@@ -261,7 +261,7 @@ export async function applySuccessfulPaystackCharge(
 
   const now = Math.floor(Date.now() / 1000);
   const paidAt = transactionPaidAt(transaction);
-  await env.DB.prepare(`
+  const claimed = await env.DB.prepare(`
     UPDATE billing_transactions
     SET
       provider_transaction_id = ?,
@@ -269,7 +269,7 @@ export async function applySuccessfulPaystackCharge(
       status = 'success',
       paid_at = ?,
       updated_at = ?
-    WHERE reference = ?
+    WHERE reference = ? AND status <> 'success'
   `).bind(
     transaction.id != null ? String(transaction.id) : null,
     transaction.channel || null,
@@ -277,6 +277,10 @@ export async function applySuccessfulPaystackCharge(
     now,
     reference,
   ).run();
+
+  if (Number(claimed.meta.changes || 0) === 0) {
+    return { handled: true, alreadyProcessed: true, userId: local.user_id };
+  }
 
   if (local.kind === "prepaid") {
     await extendTunuPlus(env, local.user_id, Math.max(1, Number(local.access_days || 30)), "paid");
