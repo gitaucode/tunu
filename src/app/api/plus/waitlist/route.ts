@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
+import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
-import { extendTunuPlus, REFERRAL_REWARD_DAYS } from "@/lib/tunu-plus";
+import { extendTunuPlus } from "@/lib/tunu-plus";
 
 export async function POST(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
@@ -15,6 +16,11 @@ export async function POST(request: Request) {
   const env = await getCloudflareEnv();
   const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
   if (restricted) return restricted;
+
+  const appSettings = await getAppSettings(env.DB);
+  if (!appSettings.plusEnabled) {
+    return NextResponse.json({ error: "TUNU+ is temporarily unavailable." }, { status: 403 });
+  }
 
   const email = String(session.user.email || "").trim().toLowerCase();
   if (!email) {
@@ -38,9 +44,9 @@ export async function POST(request: Request) {
   const newlyClaimed = Number(claim.meta.changes || 0) > 0;
   let plusUntil: number | null = null;
 
-  if (newlyClaimed) {
+  if (newlyClaimed && appSettings.waitlistRewardDays > 0) {
     try {
-      plusUntil = await extendTunuPlus(env, session.user.id, REFERRAL_REWARD_DAYS, "promo");
+      plusUntil = await extendTunuPlus(env, session.user.id, appSettings.waitlistRewardDays, "promo");
     } catch (error) {
       await env.DB.prepare(
         "UPDATE tunu_plus_waitlist SET reward_granted_at = NULL WHERE user_id = ? AND reward_granted_at = ?",
@@ -58,7 +64,7 @@ export async function POST(request: Request) {
     ok: true,
     joined: true,
     newlyClaimed,
-    rewardDays: REFERRAL_REWARD_DAYS,
+    rewardDays: appSettings.waitlistRewardDays,
     plusUntil,
     email,
   });
