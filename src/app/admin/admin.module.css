@@ -616,7 +616,7 @@
   letter-spacing:-.7px;
 }
 
-#signals{margin-top:14px}
+.signalPanel{margin-top:14px}
 
 .emptyState{
   min-height:170px;
