@@ -81,7 +81,11 @@ export default async function BillingPage() {
 
   const manageable = Boolean(
     subscription?.subscription_code
-    && ["active", "non_renewing", "attention"].includes(subscription.status),
+    && !["cancelled", "completed"].includes(subscription.status),
+  );
+  const canCancel = Boolean(
+    subscription?.subscription_code
+    && !["cancelled", "completed", "non_renewing"].includes(subscription.status),
   );
 
   const subscriptionStatusClass = subscription?.status === "active"
@@ -130,7 +134,7 @@ export default async function BillingPage() {
                 <div><span>Amount</span><strong>{subscription.amount && subscription.currency ? money(subscription.amount, subscription.currency) : "Not available"}</strong></div>
                 <div><span>Next payment</span><strong>{date(subscription.next_payment_at)}</strong></div>
               </div>
-              {manageable ? <ManageSubscription canCancel={["active", "attention"].includes(subscription.status)} /> : null}
+              {manageable ? <ManageSubscription canCancel={canCancel} /> : null}
             </>
           ) : (
             <div className={styles.empty}>
