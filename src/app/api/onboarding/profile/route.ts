@@ -1,15 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getProductSettings } from "@/lib/product-settings";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
-
-const ALLOWED_INTERESTS = new Set([
-  "coffee", "books", "travel", "photography", "music", "movies", "art", "food",
-  "fitness", "hiking", "beach", "gaming", "pets", "nightlife", "quiet_nights",
-]);
-const ALLOWED_INTENTIONS = new Set([
-  "long_term", "long_open_short", "dating", "short_open_long", "casual", "friendship", "figuring_out",
-]);
 
 function isAdult(dateOfBirth: string) {
   const dob = new Date(`${dateOfBirth}T00:00:00Z`);
@@ -30,6 +23,7 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const env = await getCloudflareEnv();
+  const productSettings = await getProductSettings(env.DB);
   const existingProfile = await env.DB.prepare(
     "SELECT profile_completed_at FROM profiles WHERE user_id = ? LIMIT 1",
   ).bind(session.user.id).first<{ profile_completed_at: number | null }>();
@@ -60,10 +54,11 @@ export async function POST(request: Request) {
   const countryCode = (body.countryCode?.trim() || "KE").toUpperCase();
   const bio = body.bio?.trim() || "";
   const datingIntention = body.datingIntention?.trim() || "";
-  const minAge = Number(body.minAge ?? 21);
-  const maxAge = Number(body.maxAge ?? 45);
-  const maxDistanceKm = Number(body.maxDistanceKm ?? 50);
-  const interests = [...new Set((body.interests || []).filter((id) => ALLOWED_INTERESTS.has(id)))];
+  const minAge = Number(body.minAge ?? productSettings.onboardingDefaultMinAge);
+  const maxAge = Number(body.maxAge ?? productSettings.onboardingDefaultMaxAge);
+  const maxDistanceKm = Number(body.maxDistanceKm ?? productSettings.onboardingDefaultDistanceKm);
+  const allowedInterests = new Set<string>(productSettings.onboardingInterestIds);
+  const interests = [...new Set((body.interests || []).filter((id) => allowedInterests.has(id)))];
   const promptKey = body.promptKey?.trim() || "";
   const promptAnswer = body.promptAnswer?.trim() || "";
   const hasCoords = Number.isFinite(body.latitude) && Number.isFinite(body.longitude);
@@ -88,7 +83,7 @@ export async function POST(request: Request) {
   if (bio.length < 20 || bio.length > 500) {
     return NextResponse.json({ error: "Write a short bio between 20 and 500 characters." }, { status: 400 });
   }
-  if (!ALLOWED_INTENTIONS.has(datingIntention)) {
+  if (!productSettings.onboardingIntentionIds.includes(datingIntention as never)) {
     return NextResponse.json({ error: "Choose a valid dating intention." }, { status: 400 });
   }
   if (promptAnswer.length > 280) {
@@ -100,8 +95,13 @@ export async function POST(request: Request) {
   if (!Number.isFinite(maxDistanceKm) || maxDistanceKm < 1 || maxDistanceKm > 500) {
     return NextResponse.json({ error: "Distance must be between 1 and 500 km." }, { status: 400 });
   }
-  if (interests.length < 3 || interests.length > 10) {
-    return NextResponse.json({ error: "Choose between 3 and 10 interests." }, { status: 400 });
+  if (interests.length < productSettings.onboardingMinInterests || interests.length > productSettings.onboardingMaxInterests) {
+    return NextResponse.json({
+      error: `Choose between ${productSettings.onboardingMinInterests} and ${productSettings.onboardingMaxInterests} interests.`,
+    }, { status: 400 });
+  }
+  if (promptAnswer && promptKey !== productSettings.onboardingPromptKey) {
+    return NextResponse.json({ error: "Choose the current TUNU profile prompt." }, { status: 400 });
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -131,18 +131,18 @@ export async function POST(request: Request) {
         updated_at = excluded.updated_at
     `).bind(session.user.id, minAge, maxAge, maxDistanceKm, now),
     env.DB.prepare("DELETE FROM profile_interests WHERE user_id = ?").bind(session.user.id),
-    env.DB.prepare("DELETE FROM profile_prompts WHERE user_id = ? AND prompt_key = 'ideal_first_date'").bind(session.user.id),
+    env.DB.prepare("DELETE FROM profile_prompts WHERE user_id = ?").bind(session.user.id),
     ...interests.map((interestId) =>
       env.DB.prepare("INSERT INTO profile_interests (user_id, interest_id) VALUES (?, ?)").bind(session.user.id, interestId),
     ),
   ];
 
-  if (promptKey === "ideal_first_date" && promptAnswer) {
+  if (promptKey === productSettings.onboardingPromptKey && promptAnswer) {
     statements.push(
       env.DB.prepare(`
         INSERT INTO profile_prompts (id, user_id, prompt_key, answer, position)
-        VALUES (?, ?, 'ideal_first_date', ?, 0)
-      `).bind(crypto.randomUUID(), session.user.id, promptAnswer),
+        VALUES (?, ?, ?, ?, 0)
+      `).bind(crypto.randomUUID(), session.user.id, productSettings.onboardingPromptKey, promptAnswer),
     );
   }
 
