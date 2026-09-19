@@ -23,10 +23,13 @@ type AccessJwtPayload = {
 
 type AccessCheck =
   | { ok: true; identity: AdminIdentity }
-  | { ok: false; reason: "missing_config" | "missing_token" | "invalid_token" | "not_admin" };
+  | { ok: false; reason: "missing_config" | "missing_token" | "invalid_token" }
+  | { ok: false; reason: "not_admin"; email: string };
+
+type AccessJwk = JsonWebKey & { kid?: string };
 
 const ADMIN_HOST = "admin.jointunu.com";
-const jwksCache = new Map<string, Promise<JsonWebKey[]>>();
+const jwksCache = new Map<string, Promise<AccessJwk[]>>();
 
 function normalizeUrl(value: string) {
   return value.trim().replace(/\/+$/, "");
@@ -54,7 +57,7 @@ async function getAccessKeys(teamDomain: string) {
       headers: { Accept: "application/json" },
     }).then(async (response) => {
       if (!response.ok) throw new Error("Could not load Cloudflare Access signing keys.");
-      const body = await response.json() as { keys?: JsonWebKey[] };
+      const body = await response.json() as { keys?: AccessJwk[] };
       if (!Array.isArray(body.keys) || body.keys.length === 0) {
         throw new Error("Cloudflare Access returned no signing keys.");
       }
@@ -165,7 +168,7 @@ export async function getAdminAccess(
   }>();
 
   if (!account) {
-    return { ok: false, reason: "not_admin" };
+    return { ok: false, reason: "not_admin", email: access.email };
   }
 
   return {
