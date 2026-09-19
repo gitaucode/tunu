@@ -12,9 +12,10 @@ type Props = {
   viewerPhotoId?: string | null;
   discoveryLabel?: string | null;
   hasMoreCandidates: boolean;
+  replayEnabled: boolean;
 };
 
-export default function SwipeExperience({ cards, viewerPhotoId, discoveryLabel, hasMoreCandidates }: Props) {
+export default function SwipeExperience({ cards, viewerPhotoId, discoveryLabel, hasMoreCandidates, replayEnabled }: Props) {
   const [exhausted, setExhausted] = useState(cards.length === 0);
   const firstCardId = cards[0]?.profile.user_id || null;
 
@@ -30,7 +31,7 @@ export default function SwipeExperience({ cards, viewerPhotoId, discoveryLabel, 
         </div>
         <h2>{discoveryLabel ? `No ${discoveryLabel.toLowerCase()} profiles right now.` : "You're all caught up for now."}</h2>
         <p>{discoveryLabel ? "Try another Discover category or check back later." : "You’ve seen everyone in your current filters. Want another look?"}</p>
-        {!discoveryLabel ? <ReplayPassedButton /> : null}
+        {!discoveryLabel && replayEnabled ? <ReplayPassedButton /> : null}
       </section>
     );
   }
