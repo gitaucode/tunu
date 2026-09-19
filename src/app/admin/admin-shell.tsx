@@ -1,0 +1,110 @@
+"use client";
+
+import {
+  Activity,
+  ArrowUpRight,
+  BarChart3,
+  MessageSquareWarning,
+  Radio,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import styles from "./admin.module.css";
+
+type AdminShellProps = {
+  adminEmail: string;
+  role: string;
+  queueCount: number;
+  children: React.ReactNode;
+};
+
+const navItems = [
+  { href: "/admin", label: "Overview", icon: Activity },
+  { href: "/admin/reports", label: "Reports", icon: MessageSquareWarning, badge: true },
+  { href: "/admin/members", label: "Members", icon: Users },
+  { href: "/admin/actions", label: "Action log", icon: ShieldCheck },
+  { href: "/admin/product-signals", label: "Product signals", icon: BarChart3 },
+  { href: "/admin/system", label: "System", icon: Radio },
+] as const;
+
+const pageTitles: Record<string, string> = {
+  "/admin": "Overview",
+  "/admin/reports": "Reports",
+  "/admin/members": "Members",
+  "/admin/actions": "Action log",
+  "/admin/product-signals": "Product signals",
+  "/admin/system": "System",
+};
+
+function isActive(pathname: string, href: string) {
+  if (href === "/admin") return pathname === "/admin" || pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function AdminShell({ adminEmail, role, queueCount, children }: AdminShellProps) {
+  const pathname = usePathname();
+  const title = pageTitles[pathname] || "Admin";
+
+  return (
+    <main className={styles.adminShell}>
+      <aside className={styles.sidebar}>
+        <div className={styles.brand}>
+          <img src="/pwa/tunu-mark.svg?v=2" alt="" width={34} height={34} />
+          <div>
+            <strong>TUNU</strong>
+            <span>Admin</span>
+          </div>
+        </div>
+
+        <nav className={styles.nav} aria-label="Admin navigation">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={isActive(pathname, item.href) ? styles.navActive : undefined}
+              >
+                <Icon size={16} />
+                {item.label}
+                {"badge" in item && item.badge ? <span>{queueCount}</span> : null}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className={styles.sidebarFooter}>
+          <div className={styles.adminIdentity}>
+            <span className={styles.avatar}>{adminEmail.slice(0, 1).toUpperCase()}</span>
+            <div>
+              <strong>{adminEmail}</strong>
+              <span>{role}</span>
+            </div>
+          </div>
+          <a href="https://jointunu.com" className={styles.sidebarLink}>
+            Open TUNU <ArrowUpRight size={14} />
+          </a>
+        </div>
+      </aside>
+
+      <div className={styles.workspace}>
+        <header className={styles.topbar}>
+          <div>
+            <span className={styles.breadcrumb}>TUNU / Admin</span>
+            <h1>{title}</h1>
+          </div>
+          <div className={styles.topbarMeta}>
+            <span className={styles.rolePill}>{role}</span>
+            <a href="https://jointunu.com" className={styles.secondaryButton}>
+              Open TUNU <ArrowUpRight size={14} />
+            </a>
+          </div>
+        </header>
+
+        {children}
+      </div>
+    </main>
+  );
+}
