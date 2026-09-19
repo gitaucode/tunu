@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { ArrowUpRightIcon } from "@/components/directional-icons";
@@ -114,7 +115,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
   const discoveryLabel = discoveryKey ? DISCOVERY_LABELS[discoveryKey] : null;
 
   const env = await getCloudflareEnv();
-  const [viewer, preferences, viewerInterests, candidates] = await Promise.all([
+  const [viewer, preferences, viewerInterests, candidates, appSettings] = await Promise.all([
     env.DB.prepare(`
       SELECT p.city, p.latitude, p.longitude,
         (SELECT pp.id FROM profile_photos pp WHERE pp.user_id = p.user_id ORDER BY pp.is_primary DESC, pp.position ASC, pp.created_at ASC LIMIT 1) AS photo_id
@@ -143,6 +144,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         AND NOT EXISTS (SELECT 1 FROM seeded_profile_actions spa WHERE spa.viewer_user_id = ? AND spa.seeded_user_id = p.user_id)
       ORDER BY p.updated_at DESC LIMIT 120
     `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
+    getAppSettings(env.DB),
   ]);
 
   const minAge = preferences?.min_age ?? 21;
@@ -175,8 +177,8 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     });
 
   const realCandidates = eligible.filter((candidate) => !candidate.is_seeded);
-  const seededCandidates = eligible.filter((candidate) => Boolean(candidate.is_seeded));
-  const seededSlots = Math.max(0, TARGET_DISCOVERY_POOL - realCandidates.length);
+  const seededCandidates = appSettings.seededProfilesEnabled ? eligible.filter((candidate) => Boolean(candidate.is_seeded)) : [];
+  const seededSlots = appSettings.seededProfilesEnabled ? Math.max(0, TARGET_DISCOVERY_POOL - realCandidates.length) : 0;
   const ranked = seededSlots > 0
     ? [...realCandidates, ...seededCandidates.slice(0, seededSlots)]
     : realCandidates;
@@ -195,7 +197,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
       ? profile.distance < 1 ? "Less than 1 km away" : `${Math.round(profile.distance)} km away`
       : null;
     return {
-      profile: { ...profile, locationText, distanceText },
+      profile: { ...profile, allow_introductions: appSettings.introductionsEnabled ? profile.allow_introductions : 0, locationText, distanceText },
       photos: photoRows[index] || [],
     };
   });
@@ -221,6 +223,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         viewerPhotoId={viewer?.photo_id || null}
         discoveryLabel={discoveryLabel}
         hasMoreCandidates={hasMoreCandidates}
+        replayEnabled={appSettings.replayEnabled}
       />
     </main>
   );
