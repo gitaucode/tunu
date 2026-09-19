@@ -28,10 +28,14 @@ function money(amount: number, currency: string) {
   }
 }
 
-function kindLabel(kind: string) {
-  if (kind === "subscription_initial") return "Monthly subscription";
+function kindLabel(kind: string, accessDays: number | null) {
+  if (kind === "subscription_initial") {
+    if (accessDays === 7) return "Weekly subscription";
+    if (accessDays === 365) return "Annual subscription";
+    return "Monthly subscription";
+  }
   if (kind === "subscription_renewal") return "Subscription renewal";
-  if (kind === "prepaid") return "M-PESA 30-day access";
+  if (kind === "prepaid") return `M-PESA ${accessDays || 30}-day access`;
   return kind.replaceAll("_", " ");
 }
 
@@ -57,7 +61,7 @@ export default async function BillingPage() {
       current_period_end: number | null;
     }>(),
     env.DB.prepare(`
-      SELECT reference, kind, channel, currency, amount, status, paid_at, created_at
+      SELECT reference, kind, channel, currency, amount, status, access_days, paid_at, created_at
       FROM billing_transactions
       WHERE user_id = ?
       ORDER BY created_at DESC
@@ -69,6 +73,7 @@ export default async function BillingPage() {
       currency: string;
       amount: number;
       status: string;
+      access_days: number | null;
       paid_at: number | null;
       created_at: number;
     }>(),
@@ -148,7 +153,7 @@ export default async function BillingPage() {
             {transactions.results.map((transaction) => (
               <article className={styles.transaction} key={transaction.reference}>
                 <div>
-                  <strong>{kindLabel(transaction.kind)}</strong>
+                  <strong>{kindLabel(transaction.kind, transaction.access_days)}</strong>
                   <small>{transaction.channel ? transaction.channel.replaceAll("_", " ") : "Paystack"} · {date(transaction.paid_at || transaction.created_at)}</small>
                 </div>
                 <span className={styles.amount}>{money(Number(transaction.amount), transaction.currency)}</span>
