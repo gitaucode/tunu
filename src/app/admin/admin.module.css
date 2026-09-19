@@ -7,3 +7,25 @@
 .accessPage{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--tunu-bg)}
 .accessCard{width:min(520px,100%);padding:38px;border:1px solid var(--app-border);border-radius:30px;background:var(--tunu-surface);box-shadow:var(--app-shadow-md)}
 .accessCard img{margin-bottom:22px}.accessCard h1{margin:10px 0 10px;font-size:38px;letter-spacing:-2px}.accessCard p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}.accessCard .back{margin-top:24px}
+
+.adminLoginPage{min-height:100vh;display:grid;place-items:center;padding:28px;background:var(--tunu-bg)}
+.adminLoginCard{width:min(480px,100%);padding:34px;border:1px solid var(--app-border);border-radius:30px;background:var(--tunu-surface);box-shadow:var(--app-shadow-md)}
+.adminLoginBrand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.adminLoginBrand>div{display:grid;gap:2px}
+.adminLoginBrand strong{font-size:17px;letter-spacing:-.4px}
+.adminLoginCard h1{margin:0 0 10px;font-size:38px;line-height:1.05;letter-spacing:-2px}
+.adminLoginCard>p{margin:0 0 22px;color:var(--muted);font-size:13px;line-height:1.65}
+.googleButton,.adminLoginSubmit{width:100%;min-height:46px;border-radius:999px;font-size:11px;font-weight:900}
+.googleButton{border:1px solid var(--app-border-strong);background:#fff;color:var(--ink)}
+.googleButton:disabled,.adminLoginSubmit:disabled{opacity:.5;cursor:not-allowed}
+.adminDivider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.7px}
+.adminDivider:before,.adminDivider:after{content:"";height:1px;flex:1;background:rgba(51,32,58,.09)}
+.adminLoginForm{display:grid;gap:13px}
+.adminLoginForm label{display:grid;gap:6px}
+.adminLoginForm label>span{font-size:9px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.adminLoginForm input{height:46px;border:1px solid var(--app-border-strong);border-radius:13px;background:#fff;padding:0 13px;color:var(--ink);outline:none}
+.adminLoginForm input:focus{border-color:var(--tunu-violet);box-shadow:0 0 0 3px rgba(143,103,181,.09)}
+.adminLoginSubmit{border:0;background:var(--tunu-plum);color:#fff;margin-top:3px}
+.adminLoginError{padding:10px 12px;border-radius:12px;background:#fff0ee;color:#8d332c;font-size:10px;line-height:1.45}
+.adminLoginNote{display:block;margin-top:16px;color:var(--muted);font-size:9px;line-height:1.5;text-align:center}
+@media(max-width:560px){.adminLoginPage{padding:16px}.adminLoginCard{padding:26px 20px;border-radius:24px}.adminLoginCard h1{font-size:32px}}
