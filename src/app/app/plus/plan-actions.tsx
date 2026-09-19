@@ -96,10 +96,10 @@ export function PlusPlanAction({ active, email, rewardDays, countryCode, billing
 
       {open ? (
         <div className={styles.modalBackdrop} role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget && !joining) setOpen(false);
+          if (event.target === event.currentTarget && !joining && !paying) setOpen(false);
         }}>
           <section className={styles.waitlistModal} role="dialog" aria-modal="true" aria-labelledby="plus-waitlist-title">
-            <button type="button" className={styles.modalClose} onClick={() => setOpen(false)} aria-label="Close" disabled={joining}>
+            <button type="button" className={styles.modalClose} onClick={() => setOpen(false)} aria-label="Close" disabled={joining || Boolean(paying)}>
               <X size={20} strokeWidth={2} />
             </button>
 
