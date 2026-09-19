@@ -64,6 +64,27 @@ const nextConfig: NextConfig = {
         destination: "/app/swipe",
         permanent: false,
       },
+      {
+        source: "/admin",
+        has: [{ type: "host", value: "^jointunu\\.com$" }],
+        destination: "https://admin.jointunu.com",
+        permanent: false,
+      },
+      {
+        source: "/admin",
+        has: [{ type: "host", value: "^app\\.jointunu\\.com$" }],
+        destination: "https://admin.jointunu.com",
+        permanent: false,
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/",
+        has: [{ type: "host", value: "^admin\\.jointunu\\.com$" }],
+        destination: "/admin",
+      },
     ];
   },
   async headers() {
@@ -74,6 +95,13 @@ const nextConfig: NextConfig = {
         // always shows the current UI after a deployment.
         source: "/app/:path*",
         headers: noStoreHeaders,
+      },
+      {
+        source: "/admin",
+        headers: [
+          ...noStoreHeaders,
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        ],
       },
       {
         // The service worker controls the whole installed PWA. Never let a
