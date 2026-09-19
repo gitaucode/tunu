@@ -27,6 +27,8 @@ export async function GET() {
   --tunu-font-wordmark:"${settings.wordmarkFont}",Arial,sans-serif;
   --tunu-wordmark-image-display:${imageDisplay};
   --tunu-wordmark-text-display:${textDisplay};
+  --tunu-wordmark-weight:${settings.wordmarkWeight};
+  --tunu-wordmark-color:${settings.wordmarkColor};
 }`;
 
   return new Response(css, {
