@@ -369,7 +369,7 @@ export default async function AdminDashboardPage() {
           </div>
 
           <div className={styles.secondaryGrid}>
-            <section id="members" className={`${styles.panel} ${styles.membersPanel}`}>
+            <section id="members" className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
                   <span className={styles.sectionLabel}>MEMBER SAFETY</span>
