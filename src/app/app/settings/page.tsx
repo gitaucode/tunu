@@ -112,7 +112,7 @@ export default async function SettingsPage() {
 
         <section className={styles.card}>
           <div className={styles.cardHeading}><span>NOTIFICATIONS</span><h2>Choose what brings you back</h2></div>
-          <p className={styles.copy}>Everything still appears in TUNU. These controls decide what can also reach this browser.</p>
+          <p className={styles.copy}>Everything still appears in TUNU. These controls decide what can also reach your browser or inbox.</p>
           <NotificationSettings initial={notificationPreferences} vapidPublicKey={env.VAPID_PUBLIC_KEY?.trim() || ""} />
         </section>
 
