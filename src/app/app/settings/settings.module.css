@@ -27,3 +27,5 @@
   .dataAction>button{grid-column:1/-1;width:100%}
   .cancelConfirm{justify-self:start}
 }
+
+.pushControl>.switchOn,.pushControl>.switchOff{min-height:24px;height:24px;padding:0;border:0}
