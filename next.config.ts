@@ -104,6 +104,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/",
+        has: [{ type: "host", value: "^admin\\.jointunu\\.com$" }],
+        headers: [
+          ...noStoreHeaders,
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        ],
+      },
+      {
         // The service worker controls the whole installed PWA. Never let a
         // browser or CDN keep an older worker after a deployment.
         source: "/sw.js",
