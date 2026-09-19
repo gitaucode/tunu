@@ -205,6 +205,7 @@ export default async function AdminMembersPage({
                         userId={user.id}
                         currentStatus={user.status}
                         canManage={canManageAccountStatus(access.identity.role)}
+                        compact
                       />
                     </div>
                   </article>
