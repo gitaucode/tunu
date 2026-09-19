@@ -164,6 +164,12 @@ export default function PwaBootstrap() {
 
     function handleInstalled() {
       markInstalled();
+      void fetch("/api/analytics/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: "pwa_installed" }),
+        keepalive: true,
+      }).catch(() => undefined);
       setInstallPrompt(null);
       setShowIOSSteps(false);
       setShowManualSteps(false);
