@@ -2,10 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppSettings } from "@/lib/app-settings";
 import { getBrandSettings } from "@/lib/brand-settings";
+import { getProductSettings } from "@/lib/product-settings";
 import BrandWordmark from "@/components/brand-wordmark";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
+import AnnouncementBanner from "./announcement-banner";
 import AppRefresh from "./app-refresh";
 import AppNav from "./app-nav";
 import MobileNav from "./mobile-nav";
@@ -36,7 +38,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim(),
   );
 
-  const [shell, plusStatus, appSettings, brandSettings] = await Promise.all([
+  const [shell, plusStatus, appSettings, brandSettings, productSettings] = await Promise.all([
     env.DB.prepare(`
       SELECT
         au."emailVerified" AS email_verified,
@@ -93,6 +95,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     getTunuPlusStatus(env, session.user.id),
     getAppSettings(env.DB),
     getBrandSettings(env.DB),
+    getProductSettings(env.DB),
   ]);
 
   if (!shell) redirect("/login");
@@ -144,6 +147,13 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           plusEnabled={appSettings.plusEnabled}
         />
       </header>
+      {productSettings.announcementEnabled ? (
+        <AnnouncementBanner
+          title={productSettings.announcementTitle}
+          message={productSettings.announcementMessage}
+          dismissible={productSettings.announcementDismissible}
+        />
+      ) : null}
       <div className={styles.main} id="app-content">{children}</div>
       {appSettings.plusEnabled ? <PlusIntroNudge plusActive={plusStatus.active} /> : null}
       <MobileNav incomingLikes={incomingLikes} unreadMessages={unreadMessages} />
