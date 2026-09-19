@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAppSettings } from "@/lib/app-settings";
+import { getProductSettings } from "@/lib/product-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { ArrowUpRightIcon } from "@/components/directional-icons";
@@ -9,8 +10,6 @@ import SwipeExperience from "./swipe-experience";
 import styles from "../discover/discover.module.css";
 import polish from "../discover/discover-card-polish.module.css";
 
-const TARGET_DISCOVERY_POOL = 20;
-const CLIENT_DECK_SIZE = 6;
 
 function getAge(dateOfBirth: string) {
   const today = new Date();
@@ -115,7 +114,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
   const discoveryLabel = discoveryKey ? DISCOVERY_LABELS[discoveryKey] : null;
 
   const env = await getCloudflareEnv();
-  const [viewer, preferences, viewerInterests, candidates, appSettings] = await Promise.all([
+  const [viewer, preferences, viewerInterests, candidates, appSettings, productSettings] = await Promise.all([
     env.DB.prepare(`
       SELECT p.city, p.latitude, p.longitude,
         (SELECT pp.id FROM profile_photos pp WHERE pp.user_id = p.user_id ORDER BY pp.is_primary DESC, pp.position ASC, pp.created_at ASC LIMIT 1) AS photo_id
@@ -145,6 +144,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
       ORDER BY p.updated_at DESC LIMIT 120
     `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
     getAppSettings(env.DB),
+    getProductSettings(env.DB),
   ]);
 
   const minAge = preferences?.min_age ?? 21;
@@ -178,13 +178,13 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
 
   const realCandidates = eligible.filter((candidate) => !candidate.is_seeded);
   const seededCandidates = appSettings.seededProfilesEnabled ? eligible.filter((candidate) => Boolean(candidate.is_seeded)) : [];
-  const seededSlots = appSettings.seededProfilesEnabled ? Math.max(0, TARGET_DISCOVERY_POOL - realCandidates.length) : 0;
+  const seededSlots = appSettings.seededProfilesEnabled ? Math.max(0, productSettings.discoveryPoolTarget - realCandidates.length) : 0;
   const ranked = seededSlots > 0
     ? [...realCandidates, ...seededCandidates.slice(0, seededSlots)]
     : realCandidates;
 
-  const hasMoreCandidates = ranked.length > CLIENT_DECK_SIZE;
-  const visibleProfiles = ranked.slice(0, CLIENT_DECK_SIZE);
+  const hasMoreCandidates = ranked.length > productSettings.swipeDeckSize;
+  const visibleProfiles = ranked.slice(0, productSettings.swipeDeckSize);
   const photoRows = await Promise.all(visibleProfiles.map(async (profile) => {
     const rows = await env.DB.prepare(`SELECT id, visibility FROM profile_photos WHERE user_id = ? ORDER BY is_primary DESC, position ASC, created_at ASC LIMIT 6`)
       .bind(profile.user_id).all<Photo>();
