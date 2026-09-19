@@ -109,6 +109,10 @@ export default async function BillingPage() {
         <span className={styles.planPill}>{plusStatus.active ? "TUNU+ active" : "TUNU Free"}</span>
       </section>
 
+      <Link href="/app/plus?checkout=1" className={styles.changePlan}>
+        Change plan or add time
+      </Link>
+
       <div className={styles.grid}>
         <section className={styles.panel}>
           <header>

@@ -6,6 +6,7 @@ type PlusNudgeProps = {
   title: string;
   description: string;
   cta?: string;
+  href?: string;
   variant?: "strip" | "card" | "gate";
   active?: boolean;
 };
@@ -14,6 +15,7 @@ export default function PlusNudge({
   title,
   description,
   cta = "Explore TUNU+",
+  href = "/app/plus",
   variant = "card",
   active = false,
 }: PlusNudgeProps) {
@@ -25,7 +27,7 @@ export default function PlusNudge({
         <strong>{title}</strong>
         <p>{description}</p>
       </div>
-      <Link href="/app/plus" prefetch className={styles.action}>
+      <Link href={href} prefetch className={styles.action}>
         <span>{cta}</span><ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
       </Link>
     </aside>
