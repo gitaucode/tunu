@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { tryTrackEvent } from "@/lib/analytics";
+import { getAppSettings } from "@/lib/app-settings";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
   if (restricted) return restricted;
 
+  const appSettings = await getAppSettings(env.DB);
+
   const body = await request.json().catch(() => ({})) as {
     targetUserId?: string;
     action?: DiscoveryAction;
@@ -30,6 +33,10 @@ export async function POST(request: Request) {
   const targetUserId = String(body.targetUserId || "");
   const requestedAction = body.action;
   const action = requestedAction === "like" ? "interest" : requestedAction;
+
+  if (action === "intro" && !appSettings.introductionsEnabled) {
+    return NextResponse.json({ error: "Introductions are temporarily unavailable." }, { status: 403 });
+  }
 
   if (!targetUserId || targetUserId === session.user.id || !["interest", "pass", "intro"].includes(String(action))) {
     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
