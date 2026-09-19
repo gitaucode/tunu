@@ -137,7 +137,7 @@ export default async function SettingsPage() {
           <section className={styles.card}>
             <div className={styles.cardHeading}><span>INTERNAL</span><h2>Moderation tools</h2></div>
             <p className={styles.copy}>Review reports, account status and moderation activity. Access is limited to TUNU moderators and admins.</p>
-            <Link href="/app/admin" className={styles.secondaryAction}>Open admin dashboard</Link>
+            <a href="https://admin.jointunu.com" className={styles.secondaryAction}>Open admin dashboard</a>
           </section>
         ) : null}
 

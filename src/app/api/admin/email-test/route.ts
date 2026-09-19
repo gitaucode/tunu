@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
-import { getAdminRole } from "@/lib/admin";
+import { getAdminRole, isAdminHostRequest } from "@/lib/admin";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { sendTunuEmail } from "@/lib/email";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
 
 export async function POST(request: Request) {
+  if (!isAdminHostRequest(request)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const crossSite = rejectCrossSiteMutation(request);
   if (crossSite) return crossSite;
 

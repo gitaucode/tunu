@@ -2,6 +2,7 @@ BETTER_AUTH_SECRET=replace-with-a-long-random-secret
 BETTER_AUTH_URL=https://jointunu.com
 APP_URL=https://jointunu.com
 MARKETING_URL=https://jointunu.com
+ADMIN_URL=https://admin.jointunu.com
 NEXT_PUBLIC_APP_URL=https://jointunu.com
 NEXT_PUBLIC_MARKETING_URL=https://jointunu.com
 RESEND_API_KEY=re_xxxxxxxxx

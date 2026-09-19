@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminRole, canManageAccountStatus } from "@/lib/admin";
+import { getAdminRole, canManageAccountStatus, isAdminHostRequest } from "@/lib/admin";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
@@ -8,6 +8,10 @@ const REPORT_STATUSES = new Set(["open", "reviewing", "resolved", "dismissed"]);
 const USER_STATUSES = new Set(["active", "under_review", "suspended", "banned"]);
 
 export async function POST(request: Request) {
+  if (!isAdminHostRequest(request)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const crossSite = rejectCrossSiteMutation(request);
   if (crossSite) return crossSite;
 

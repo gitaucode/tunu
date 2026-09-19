@@ -17,6 +17,10 @@ const REMIND_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 const UPDATE_CHECK_MS = 5 * 60 * 1000;
 const CURRENT_BUILD_VERSION = process.env.NEXT_PUBLIC_TUNU_BUILD_VERSION || "dev";
 
+function isAdminHost() {
+  return typeof window !== "undefined" && window.location.hostname.toLowerCase() === "admin.jointunu.com";
+}
+
 function isStandalone() {
   const navigatorWithStandalone = navigator as Navigator & { standalone?: boolean };
   return window.matchMedia("(display-mode: standalone)").matches || navigatorWithStandalone.standalone === true;
@@ -70,6 +74,8 @@ export default function PwaBootstrap() {
   const [installedSuccess, setInstalledSuccess] = useState(false);
 
   useEffect(() => {
+    if (isAdminHost()) return;
+
     let registration: ServiceWorkerRegistration | null = null;
     let updateTimer: number | null = null;
     let checking = false;
@@ -140,6 +146,7 @@ export default function PwaBootstrap() {
   }, []);
 
   useEffect(() => {
+    if (isAdminHost()) return;
     if (isStandalone()) return;
     if (!isMobileDevice()) return;
 
@@ -190,6 +197,8 @@ export default function PwaBootstrap() {
   }, []);
 
   useEffect(() => {
+    if (isAdminHost()) return;
+
     function handleInstallRequest() {
       if (isStandalone()) {
         markInstalled();

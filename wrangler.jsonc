@@ -9,11 +9,16 @@
   "vars": {
     "APP_URL": "https://jointunu.com",
     "MARKETING_URL": "https://jointunu.com",
+    "ADMIN_URL": "https://admin.jointunu.com",
     "BETTER_AUTH_URL": "https://jointunu.com"
   },
   "routes": [
     {
       "pattern": "app.jointunu.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "admin.jointunu.com",
       "custom_domain": true
     },
     {
