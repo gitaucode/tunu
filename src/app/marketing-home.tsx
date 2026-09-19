@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpRightIcon } from "@/components/directional-icons";
+import BrandWordmark from "@/components/brand-wordmark";
 import "./marketing.css";
 const content: Record<string, [string, string]> = {
   privacy: ['Your privacy matters.', 'TUNU stores account and profile information, photos and messages to provide the dating service. You can control profile visibility and photo access. Fonts load from Google Fonts and homepage photos load from Pexels. A full privacy policy is still being prepared for launch.'],
@@ -19,7 +20,7 @@ function requestInstall(){window.dispatchEvent(new Event("tunu:request-install")
 return <div className="marketing">
 <header className="header shell">
   <a className="wordmark" href="#" aria-label="TUNU home">
-    <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" style={{ display: "block", width: 132, height: "auto" }} />
+    <BrandWordmark width={132} />
   </a>
   <nav id="marketing-nav" className={menuOpen ? "open" : ""} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
     <a href="#why-tunu">Why TUNU</a>
@@ -195,7 +196,7 @@ return <div className="marketing">
   <div className="footer-main">
     <div>
       <a className="wordmark footer-logo" href="#">
-        <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" style={{ display: "block", width: 132, height: "auto" }} />
+        <BrandWordmark width={132} />
       </a>
       <p>Lesbian dating, made to feel easy.</p>
     </div>
