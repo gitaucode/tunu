@@ -222,7 +222,9 @@ export function PlusPlanAction({
 
   const checkoutCta = kenyaCheckout
     ? active
-      ? "Change plan or extend"
+      ? hasRecurringCard
+        ? "Add prepaid time"
+        : "Extend or subscribe"
       : "Choose TUNU+"
     : rewardDays > 0
       ? `Get ${rewardDays} days free`
@@ -264,8 +266,12 @@ export function PlusPlanAction({
                 <div className={styles.checkoutScroll}>
                   <header className={styles.checkoutHeader}>
                     <span className={styles.modalEyebrow}>TUNU+</span>
-                    <h2 id="plus-waitlist-title">{active ? "Change or extend TUNU+" : "Choose your TUNU+ plan"}</h2>
-                    <p>{active ? "Add prepaid days with M-PESA, or manage card billing from Billing." : "Pick a duration, then how you want to pay."}</p>
+                    <h2 id="plus-waitlist-title">{active ? "Add more TUNU+ time" : "Choose your TUNU+ plan"}</h2>
+                    <p>{active
+                      ? hasRecurringCard
+                        ? "Your card subscription is already active. Add prepaid days with M-PESA, or manage the subscription from Billing."
+                        : "Pick a duration, then choose card subscription or M-PESA prepaid."
+                      : "Pick a duration, then how you want to pay."}</p>
                   </header>
 
                   <div className={styles.planScroller} role="listbox" aria-label="Choose a TUNU+ duration">
@@ -287,7 +293,9 @@ export function PlusPlanAction({
                         >
                           <span className={styles.planOptionTop}>
                             <em>{plan.badge}</em>
-                            {selectedNow ? <span className={styles.planCheck}><Check size={14} /></span> : null}
+                            <span className={selectedNow ? styles.planCheck : styles.planRadio} aria-hidden="true">
+                              {selectedNow ? <Check size={14} /> : null}
+                            </span>
                           </span>
                           <strong>{plan.name}</strong>
                           <b>{plan.price}</b>
@@ -319,10 +327,10 @@ export function PlusPlanAction({
                           setPaymentMethod("card");
                           setError("");
                         }}
-                        disabled={Boolean(paying)}
+                        disabled={Boolean(paying) || hasRecurringCard}
                       >
                         <span className={styles.methodIcon}><CreditCard size={18} /></span>
-                        <span><strong>Card</strong><small>Renews automatically</small></span>
+                        <span><strong>Card</strong><small>{hasRecurringCard ? "Subscription active" : "Renews automatically"}</small></span>
                       </button>
 
                       <button
@@ -352,7 +360,7 @@ export function PlusPlanAction({
                   </p>
                   {cardBlocked ? (
                     <span className={styles.checkoutUnavailable}>
-                      You already have a card subscription. Change the card plan from{" "}
+                      You already have a card subscription. Manage it from{" "}
                       <Link href="/app/plus/billing">Billing</Link>, or pay with M-PESA to add extra days.
                     </span>
                   ) : null}
