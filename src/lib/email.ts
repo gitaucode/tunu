@@ -8,6 +8,8 @@ type SendTunuEmailInput = {
   body: string;
   actionLabel: string;
   actionUrl: string;
+  categoryLabel?: string;
+  footer?: string;
 };
 
 function escapeHtml(value: string) {
@@ -25,18 +27,23 @@ export async function sendTunuEmail(input: SendTunuEmailInput) {
   }
 
   const actionUrl = escapeHtml(input.actionUrl);
+  const categoryLabel = escapeHtml(input.categoryLabel || "TUNU ACCOUNT");
+  const footer = escapeHtml(input.footer || "If you did not request this, you can safely ignore this email.");
   const html = `<!doctype html>
 <html>
-  <body style="margin:0;background:#fbf5ef;font-family:Arial,sans-serif;color:#2e2030">
+  <body style="margin:0;background:#fef6f4;font-family:Arial,sans-serif;color:#33203a">
     <div style="display:none;max-height:0;overflow:hidden">${escapeHtml(input.preheader)}</div>
     <div style="padding:40px 18px">
-      <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #eadfe8;border-radius:28px;padding:34px;box-sizing:border-box">
-        <div style="font-size:26px;font-weight:800;letter-spacing:-1px;margin-bottom:28px">tunu<span style="color:#e77763">✳</span></div>
-        <div style="font-size:10px;font-weight:800;letter-spacing:1.6px;color:#946052;margin-bottom:9px">TUNU ACCOUNT</div>
-        <h1 style="font-size:32px;line-height:1.08;letter-spacing:-1.2px;margin:0 0 14px">${escapeHtml(input.title)}</h1>
-        <p style="font-size:15px;line-height:1.65;color:#6d606c;margin:0 0 26px">${escapeHtml(input.body)}</p>
-        <a href="${actionUrl}" style="display:inline-block;background:#2e2030;color:#fff;text-decoration:none;border-radius:999px;padding:14px 22px;font-size:13px;font-weight:800">${escapeHtml(input.actionLabel)}</a>
-        <p style="font-size:11px;line-height:1.55;color:#968a95;margin:28px 0 0">If you did not request this, you can safely ignore this email.</p>
+      <div style="max-width:520px;margin:0 auto;background:#fffdf9;border:1px solid rgba(51,32,58,.10);border-radius:28px;padding:34px;box-sizing:border-box">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px">
+          <span style="display:inline-block;width:28px;height:28px;border-radius:9px;background:#f18aa4"></span>
+          <span style="font-size:25px;font-weight:800;letter-spacing:-1px;color:#404040">TUNU</span>
+        </div>
+        <div style="font-size:10px;font-weight:800;letter-spacing:1.6px;color:#8f67b5;margin-bottom:9px">${categoryLabel}</div>
+        <h1 style="font-size:32px;line-height:1.08;letter-spacing:-1.2px;margin:0 0 14px;color:#33203a">${escapeHtml(input.title)}</h1>
+        <p style="font-size:15px;line-height:1.65;color:#6f626d;margin:0 0 26px">${escapeHtml(input.body)}</p>
+        <a href="${actionUrl}" style="display:inline-block;background:#33203a;color:#fff;text-decoration:none;border-radius:999px;padding:14px 22px;font-size:13px;font-weight:800">${escapeHtml(input.actionLabel)}</a>
+        <p style="font-size:11px;line-height:1.55;color:#968a95;margin:28px 0 0">${footer}</p>
       </div>
     </div>
   </body>
@@ -54,7 +61,7 @@ export async function sendTunuEmail(input: SendTunuEmailInput) {
       to: [input.to],
       subject: input.subject,
       html,
-      text: `${input.title}\n\n${input.body}\n\n${input.actionLabel}: ${input.actionUrl}\n\nIf you did not request this, you can safely ignore this email.`,
+      text: `${input.title}\n\n${input.body}\n\n${input.actionLabel}: ${input.actionUrl}\n\n${input.footer || "If you did not request this, you can safely ignore this email."}`,
     }),
   });
 
