@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CloudflareEnv } from "@/lib/cloudflare";
+import { sendTunuEmail } from "@/lib/email";
 
 export type TunuNotificationType = "like" | "introduction" | "match" | "message";
 
@@ -14,11 +15,12 @@ type PushSubscriptionRow = {
   endpoint: string;
 };
 
-type PushSettings = {
+type DeliverySettings = {
   push_matches?: number;
   push_messages?: number;
   push_likes?: number;
   push_introductions?: number;
+  email_activity?: number;
 };
 
 function base64UrlEncode(input: ArrayBuffer | Uint8Array | string) {
@@ -39,6 +41,27 @@ function base64UrlDecode(value: string) {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return bytes;
+}
+
+async function getDeliverySettings(env: CloudflareEnv, userId: string) {
+  try {
+    return await env.DB.prepare(`
+      SELECT push_matches, push_messages, push_likes, push_introductions, email_activity
+      FROM user_settings WHERE user_id = ? LIMIT 1
+    `).bind(userId).first<DeliverySettings>();
+  } catch {
+    try {
+      return await env.DB.prepare(`
+        SELECT push_matches, push_messages, push_likes, push_introductions
+        FROM user_settings WHERE user_id = ? LIMIT 1
+      `).bind(userId).first<DeliverySettings>();
+    } catch {
+      return await env.DB.prepare(`
+        SELECT push_matches, push_messages
+        FROM user_settings WHERE user_id = ? LIMIT 1
+      `).bind(userId).first<DeliverySettings>();
+    }
+  }
 }
 
 async function createVapidToken(endpoint: string, env: CloudflareEnv) {
@@ -78,19 +101,7 @@ async function createVapidToken(endpoint: string, env: CloudflareEnv) {
 }
 
 async function pushAllowed(env: CloudflareEnv, userId: string, type: TunuNotificationType) {
-  let settings: PushSettings | null = null;
-  try {
-    settings = await env.DB.prepare(`
-      SELECT push_matches, push_messages, push_likes, push_introductions
-      FROM user_settings WHERE user_id = ? LIMIT 1
-    `).bind(userId).first<PushSettings>();
-  } catch {
-    settings = await env.DB.prepare(`
-      SELECT push_matches, push_messages
-      FROM user_settings WHERE user_id = ? LIMIT 1
-    `).bind(userId).first<PushSettings>();
-  }
-
+  const settings = await getDeliverySettings(env, userId);
   if (type === "match") return settings?.push_matches !== 0;
   if (type === "message") return settings?.push_messages !== 0;
   if (type === "like") return settings?.push_likes === 1;
@@ -133,8 +144,107 @@ async function sendPushNotification(env: CloudflareEnv, userId: string, type: Tu
   }));
 }
 
-function queuePushNotification(env: CloudflareEnv, userId: string, type: TunuNotificationType) {
-  const task = sendPushNotification(env, userId, type);
+function activityEmailCopy(type: TunuNotificationType) {
+  if (type === "match") {
+    return {
+      subject: "You have a new TUNU match",
+      preheader: "Mutual interest just became a match.",
+      title: "You matched.",
+      body: "Someone you liked likes you too. Open TUNU when you’re ready to say hello.",
+      actionLabel: "View your matches",
+      path: "/app/matches",
+    };
+  }
+  if (type === "message") {
+    return {
+      subject: "You have a new TUNU message",
+      preheader: "A match sent you a new message.",
+      title: "Someone said hello.",
+      body: "You have a new message from one of your TUNU matches. Open the app when you’re ready to reply.",
+      actionLabel: "Open messages",
+      path: "/app/messages",
+    };
+  }
+  if (type === "introduction") {
+    return {
+      subject: "You have a new TUNU introduction",
+      preheader: "Someone noticed you on TUNU.",
+      title: "Someone noticed you.",
+      body: "A TUNU member sent you an introduction before matching. Take a look when you’re ready.",
+      actionLabel: "View activity",
+      path: "/app/likes",
+    };
+  }
+  return {
+    subject: "Someone likes you on TUNU",
+    preheader: "You have new activity on TUNU.",
+    title: "Someone likes you.",
+    body: "Someone liked your TUNU profile. Open TUNU to keep discovering and see what happens next.",
+    actionLabel: "Open TUNU",
+    path: "/app/likes",
+  };
+}
+
+async function sendActivityEmail(
+  env: CloudflareEnv,
+  userId: string,
+  type: TunuNotificationType,
+  notificationId: string,
+  createdAt: number,
+) {
+  const apiKey = env.RESEND_API_KEY?.trim();
+  const from = env.TUNU_EMAIL_FROM?.trim();
+  if (!apiKey || !from) return;
+
+  const settings = await getDeliverySettings(env, userId);
+  if (settings?.email_activity !== 1) return;
+
+  const throttleSeconds = type === "message" ? 15 * 60 : type === "like" || type === "introduction" ? 30 * 60 : 5 * 60;
+  const recent = await env.DB.prepare(`
+    SELECT 1 FROM notifications
+    WHERE user_id = ? AND type = ? AND id <> ? AND created_at >= ?
+    LIMIT 1
+  `).bind(userId, type, notificationId, createdAt - throttleSeconds).first();
+  if (recent) return;
+
+  const account = await env.DB.prepare("SELECT email FROM users WHERE id = ? LIMIT 1")
+    .bind(userId)
+    .first<{ email: string }>();
+  if (!account?.email) return;
+
+  const copy = activityEmailCopy(type);
+  const appUrl = (env.APP_URL?.trim() || "https://jointunu.com").replace(/\/+$/, "");
+  await sendTunuEmail({
+    apiKey,
+    from,
+    to: account.email,
+    subject: copy.subject,
+    preheader: copy.preheader,
+    title: copy.title,
+    body: copy.body,
+    actionLabel: copy.actionLabel,
+    actionUrl: `${appUrl}${copy.path}`,
+    categoryLabel: "TUNU ACTIVITY",
+    footer: "You turned on email activity alerts. You can change this anytime in TUNU Settings.",
+  });
+}
+
+function queueNotificationDelivery(
+  env: CloudflareEnv,
+  userId: string,
+  type: TunuNotificationType,
+  notificationId: string,
+  createdAt: number,
+) {
+  const task = Promise.allSettled([
+    sendPushNotification(env, userId, type),
+    sendActivityEmail(env, userId, type, notificationId, createdAt),
+  ]).then((results) => {
+    for (const result of results) {
+      if (result.status === "rejected") console.error("TUNU notification delivery failed", result.reason);
+    }
+  });
+
   void getCloudflareContext({ async: true }).then((runtime) => {
     const ctx = (runtime as unknown as { ctx?: { waitUntil?: (promise: Promise<unknown>) => void } }).ctx;
     if (ctx?.waitUntil) ctx.waitUntil(task);
@@ -149,7 +259,7 @@ export async function createNotification(env: CloudflareEnv, input: Notification
     INSERT INTO notifications (id, user_id, type, payload_json, created_at)
     VALUES (?, ?, ?, ?, ?)
   `).bind(id, input.userId, input.type, JSON.stringify(input.payload || {}), createdAt).run();
-  queuePushNotification(env, input.userId, input.type);
+  queueNotificationDelivery(env, input.userId, input.type, id, createdAt);
   return id;
 }
 
