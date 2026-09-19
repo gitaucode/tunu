@@ -87,10 +87,11 @@ export default async function SettingsPage() {
 
       <PlusNudge
         variant="strip"
+        href={plusStatus.active ? "/app/plus/billing" : "/app/plus"}
         active={plusStatus.active}
-        title={plusStatus.active ? "Your TUNU+ access is active" : "You’re on TUNU Free"}
-        description={plusStatus.active ? "See your plan status, rewards and referral progress." : "See who likes you and get extra discovery controls with TUNU+. During beta, one successful referral gives you both a month free."}
-        cta={plusStatus.active ? "View TUNU+" : "Explore TUNU+"}
+        title={plusStatus.active ? "TUNU+ is active" : "You’re on TUNU Free"}
+        description={plusStatus.active ? "Manage billing, receipts and renewal." : "See who likes you and extra discovery controls with TUNU+."}
+        cta={plusStatus.active ? "Manage billing" : "See plans"}
       />
 
       <div className={styles.grid}>
@@ -99,6 +100,13 @@ export default async function SettingsPage() {
           <div className={styles.rows}>
             <div><span><strong>Profile</strong><small>{profile?.display_name || session.user.name || "TUNU member"}</small></span><Link href="/app/profile">View profile</Link></div>
             <div><span><strong>Email</strong><small>{session.user.email}</small></span></div>
+            <div>
+              <span>
+                <strong>Subscription</strong>
+                <small>{plusStatus.active ? "TUNU+ is active" : "TUNU Free"}</small>
+              </span>
+              <Link href={plusStatus.active ? "/app/plus/billing" : "/app/plus"}>{plusStatus.active ? "Billing" : "Upgrade"}</Link>
+            </div>
           </div>
         </section>
 

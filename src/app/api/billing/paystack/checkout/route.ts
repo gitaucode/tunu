@@ -135,6 +135,17 @@ export async function POST(request: Request) {
     );
   }
 
+  if (mode.startsWith("card_")) {
+    const existing = await env.DB.prepare(
+      "SELECT status FROM billing_subscriptions WHERE user_id = ? LIMIT 1",
+    ).bind(session.user.id).first<{ status: string }>();
+    if (existing && !["cancelled", "completed"].includes(existing.status)) {
+      return NextResponse.json({
+        error: "You already have a card subscription. Manage or cancel it from Billing, or use M-PESA to add prepaid days.",
+      }, { status: 409 });
+    }
+  }
+
   const reference = makeReference(mode);
   const amount = Math.round(option.amountKes * 100);
   const now = Math.floor(Date.now() / 1000);

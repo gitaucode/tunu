@@ -88,6 +88,11 @@ export default async function BillingPage() {
     && !["cancelled", "completed", "non_renewing"].includes(subscription.status),
   );
 
+  const hasRecurringCard = Boolean(
+    subscription?.subscription_code
+    && !["cancelled", "completed"].includes(subscription.status),
+  );
+
   const subscriptionStatusClass = subscription?.status === "active"
     ? styles.statusActive
     : subscription?.status === "attention"
@@ -108,6 +113,10 @@ export default async function BillingPage() {
         </div>
         <span className={styles.planPill}>{plusStatus.active ? "TUNU+ active" : "TUNU Free"}</span>
       </section>
+
+      <Link href="/app/plus?checkout=1" className={styles.changePlan}>
+        {hasRecurringCard ? "Add prepaid time" : plusStatus.active ? "Extend or subscribe" : "See TUNU+ plans"}
+      </Link>
 
       <div className={styles.grid}>
         <section className={styles.panel}>
