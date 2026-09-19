@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminRole, canManageAccountStatus, isAdminHostRequest } from "@/lib/admin";
-import { getAuth } from "@/lib/auth";
+import { canManageAccountStatus, getAdminAccess, isAdminHostRequest } from "@/lib/admin";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation } from "@/lib/request-security";
 
@@ -15,14 +14,13 @@ export async function POST(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
   if (crossSite) return crossSite;
 
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const env = await getCloudflareEnv();
-  const role = await getAdminRole(env.DB, session.user.id);
-  if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const access = await getAdminAccess(env.DB, request.headers, env);
+  if (!access.ok) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
+  const { role, email: actorEmail } = access.identity;
   const body = await request.json().catch(() => ({})) as {
     action?: "report_status" | "user_status";
     reportId?: string;
@@ -55,11 +53,11 @@ export async function POST(request: Request) {
         .bind(status, now, reportId),
       env.DB.prepare(`
         INSERT INTO moderation_actions
-          (id, actor_user_id, target_user_id, report_id, action, notes, metadata_json, created_at)
-        VALUES (?, ?, ?, ?, 'report_status', ?, ?, ?)
+          (id, actor_user_id, actor_email, target_user_id, report_id, action, notes, metadata_json, created_at)
+        VALUES (?, NULL, ?, ?, ?, 'report_status', ?, ?, ?)
       `).bind(
         crypto.randomUUID(),
-        session.user.id,
+        actorEmail,
         report.reported_user_id,
         reportId,
         notes || null,
@@ -78,7 +76,7 @@ export async function POST(request: Request) {
 
     const targetUserId = String(body.targetUserId || "");
     const status = String(body.status || "");
-    if (!targetUserId || targetUserId === session.user.id || !USER_STATUSES.has(status)) {
+    if (!targetUserId || !USER_STATUSES.has(status)) {
       return NextResponse.json({ error: "Invalid account action." }, { status: 400 });
     }
 
@@ -92,11 +90,11 @@ export async function POST(request: Request) {
         .bind(status, now, targetUserId),
       env.DB.prepare(`
         INSERT INTO moderation_actions
-          (id, actor_user_id, target_user_id, action, notes, metadata_json, created_at)
-        VALUES (?, ?, ?, 'user_status', ?, ?, ?)
+          (id, actor_user_id, actor_email, target_user_id, action, notes, metadata_json, created_at)
+        VALUES (?, NULL, ?, ?, 'user_status', ?, ?, ?)
       `).bind(
         crypto.randomUUID(),
-        session.user.id,
+        actorEmail,
         targetUserId,
         notes || null,
         JSON.stringify({ from: target.status, to: status }),
