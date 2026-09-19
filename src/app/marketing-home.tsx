@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpRightIcon } from "@/components/directional-icons";
 import BrandWordmark from "@/components/brand-wordmark";
+import BrandWordmark from "@/components/brand-wordmark";
 import "./marketing.css";
 const content: Record<string, [string, string]> = {
   privacy: ['Your privacy matters.', 'TUNU stores account and profile information, photos and messages to provide the dating service. You can control profile visibility and photo access. Fonts load from Google Fonts and homepage photos load from Pexels. A full privacy policy is still being prepared for launch.'],
