@@ -1,6 +1,5 @@
 import {
   Activity,
-  ArrowUpRight,
   Ban,
   BarChart3,
   CheckCircle2,
@@ -13,11 +12,9 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { canManageAccountStatus, getAdminAccess, isAdminHostname } from "@/lib/admin";
-import { getCloudflareEnv } from "@/lib/cloudflare";
+import { canManageAccountStatus } from "@/lib/admin";
 import { EmailTestButton, ReportAction, UserStatusAction } from "./moderation-actions";
+import { getAdminRequestContext } from "./admin-context";
 import styles from "./admin.module.css";
 
 function formatDate(timestamp: number) {
@@ -49,38 +46,10 @@ function badgeClass(status: string) {
 }
 
 export default async function AdminDashboardPage() {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("host") || "";
-  if (!isAdminHostname(host)) redirect("https://admin.jointunu.com");
+  const { env, access } = await getAdminRequestContext();
+  if (!access.ok) return null;
 
-  const env = await getCloudflareEnv();
-  const access = await getAdminAccess(env.DB, requestHeaders, env);
-  if (!access.ok) {
-    const title = access.reason === "missing_config"
-      ? "Admin verification needs configuration."
-      : access.reason === "not_admin"
-        ? "Admin access required."
-        : "Cloudflare Access verification failed.";
-    const copy = access.reason === "missing_config"
-      ? "TUNU Admin needs the Cloudflare Access team domain and application audience configured before it can verify Access tokens."
-      : access.reason === "not_admin"
-        ? `${access.email} passed Cloudflare Access, but that email has not been granted a TUNU Admin role.`
-        : "This request did not contain a valid Cloudflare Access application token.";
-
-    return (
-      <main className={styles.accessPage}>
-        <section className={styles.accessCard}>
-          <img src="/pwa/tunu-mark.svg?v=2" alt="" width={52} height={52} />
-          <span className={styles.eyebrow}>TUNU INTERNAL</span>
-          <h1>{title}</h1>
-          <p>{copy}</p>
-          <a href="https://jointunu.com" className={styles.secondaryButton}>Return to TUNU</a>
-        </section>
-      </main>
-    );
-  }
-
-  const { role, email: adminEmail } = access.identity;
+  const { role } = access.identity;
   const since = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
 
   const [
@@ -205,52 +174,7 @@ export default async function AdminDashboardPage() {
   ] as const;
 
   return (
-    <main className={styles.adminShell}>
-      <aside className={styles.sidebar}>
-        <div className={styles.brand}>
-          <img src="/pwa/tunu-mark.svg?v=2" alt="" width={34} height={34} />
-          <div>
-            <strong>TUNU</strong>
-            <span>Admin</span>
-          </div>
-        </div>
-
-        <nav className={styles.nav} aria-label="Admin navigation">
-          <a href="#overview" className={styles.navActive}><Activity size={16} />Overview</a>
-          <a href="#reports"><MessageSquareWarning size={16} />Reports <span>{queueCount}</span></a>
-          <a href="#members"><Users size={16} />Members</a>
-          <a href="#actions"><ShieldCheck size={16} />Action log</a>
-          <a href="#signals"><BarChart3 size={16} />Product signals</a>
-          <a href="#system"><Radio size={16} />System</a>
-        </nav>
-
-        <div className={styles.sidebarFooter}>
-          <div className={styles.adminIdentity}>
-            <span className={styles.avatar}>{adminEmail.slice(0, 1).toUpperCase()}</span>
-            <div>
-              <strong>{adminEmail}</strong>
-              <span>{role}</span>
-            </div>
-          </div>
-          <a href="https://jointunu.com" className={styles.sidebarLink}>
-            Open TUNU <ArrowUpRight size={14} />
-          </a>
-        </div>
-      </aside>
-
-      <div className={styles.workspace}>
-        <header className={styles.topbar}>
-          <div>
-            <span className={styles.breadcrumb}>TUNU / Admin</span>
-            <h1>Overview</h1>
-          </div>
-          <div className={styles.topbarMeta}>
-            <span className={styles.rolePill}>{role}</span>
-            <a href="https://jointunu.com" className={styles.secondaryButton}>Open TUNU <ArrowUpRight size={14} /></a>
-          </div>
-        </header>
-
-        <div className={styles.content}>
+    <div className={styles.content}>
           <section id="overview" className={styles.kpiGrid}>
             <article className={styles.kpiCard}>
               <div className={styles.kpiIcon}><Flag size={17} /></div>
@@ -466,8 +390,6 @@ export default async function AdminDashboardPage() {
               </div>
             </div>
           ) : null}
-        </div>
-      </div>
-    </main>
+    </div>
   );
 }

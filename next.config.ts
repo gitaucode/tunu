@@ -65,15 +65,15 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: "/admin",
+        source: "/admin/:path*",
         has: [{ type: "host", value: "^jointunu\\.com$" }],
-        destination: "https://admin.jointunu.com",
+        destination: "https://admin.jointunu.com/admin/:path*",
         permanent: false,
       },
       {
-        source: "/admin",
+        source: "/admin/:path*",
         has: [{ type: "host", value: "^app\\.jointunu\\.com$" }],
-        destination: "https://admin.jointunu.com",
+        destination: "https://admin.jointunu.com/admin/:path*",
         permanent: false,
       },
     ];
@@ -97,7 +97,7 @@ const nextConfig: NextConfig = {
         headers: noStoreHeaders,
       },
       {
-        source: "/admin",
+        source: "/admin/:path*",
         headers: [
           ...noStoreHeaders,
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
