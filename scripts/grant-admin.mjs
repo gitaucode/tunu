@@ -23,16 +23,16 @@ function sql(value) {
 }
 
 const command = `
-INSERT INTO admin_roles (user_id, role, created_at)
-SELECT id, ${sql(role)}, unixepoch()
-FROM users
-WHERE lower(email) = lower(${sql(email)})
-ON CONFLICT(user_id) DO UPDATE SET role = excluded.role;
+INSERT INTO admin_accounts (email, role, disabled_at, created_at, updated_at)
+VALUES (lower(${sql(email)}), ${sql(role)}, NULL, unixepoch(), unixepoch())
+ON CONFLICT(email) DO UPDATE SET
+  role = excluded.role,
+  disabled_at = NULL,
+  updated_at = unixepoch();
 
-SELECT ar.user_id, u.email, ar.role
-FROM admin_roles ar
-JOIN users u ON u.id = ar.user_id
-WHERE lower(u.email) = lower(${sql(email)});
+SELECT email, role, disabled_at
+FROM admin_accounts
+WHERE lower(email) = lower(${sql(email)});
 `.trim();
 
 const result = spawnSync(process.execPath, [
