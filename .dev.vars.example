@@ -6,9 +6,6 @@ ADMIN_URL=https://admin.jointunu.com
 # Required in production for TUNU Admin Access JWT verification.
 CF_ACCESS_TEAM_DOMAIN=
 CF_ACCESS_AUD=
-# Required in production for TUNU Admin Access JWT verification.
-CF_ACCESS_TEAM_DOMAIN=
-CF_ACCESS_AUD=
 NEXT_PUBLIC_APP_URL=https://jointunu.com
 NEXT_PUBLIC_MARKETING_URL=https://jointunu.com
 RESEND_API_KEY=re_xxxxxxxxx
