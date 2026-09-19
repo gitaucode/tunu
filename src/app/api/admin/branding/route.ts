@@ -21,6 +21,9 @@ const EDITABLE_KEYS = [
   ["headingFont", BRAND_SETTING_KEYS.headingFont],
   ["wordmarkFont", BRAND_SETTING_KEYS.wordmarkFont],
   ["wordmarkMode", BRAND_SETTING_KEYS.wordmarkMode],
+  ["markEnabled", BRAND_SETTING_KEYS.markEnabled],
+  ["wordmarkWeight", BRAND_SETTING_KEYS.wordmarkWeight],
+  ["wordmarkColor", BRAND_SETTING_KEYS.wordmarkColor],
 ] as const;
 
 async function requireAdmin(request: Request) {
@@ -124,6 +127,9 @@ export async function POST(request: Request) {
         headingFont: next.headingFont,
         wordmarkFont: next.wordmarkFont,
         wordmarkMode: next.wordmarkMode,
+        markEnabled: next.markEnabled,
+        wordmarkWeight: next.wordmarkWeight,
+        wordmarkColor: next.wordmarkColor,
       }),
       now,
     ),
