@@ -56,10 +56,12 @@ export function UserStatusAction({
   userId,
   currentStatus,
   canManage,
+  compact = false,
 }: {
   userId: string;
   currentStatus: string;
   canManage: boolean;
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(currentStatus);
@@ -91,6 +93,24 @@ export function UserStatusAction({
     } finally {
       setSaving(false);
     }
+  }
+
+  if (compact) {
+    return (
+      <div className={styles.compactActionBox}>
+        <select value={status} onChange={(event) => setStatus(event.target.value)} disabled={saving}>
+          <option value="active">Active</option>
+          <option value="paused">Paused</option>
+          <option value="under_review">Under review</option>
+          <option value="suspended">Suspended</option>
+          <option value="banned">Banned</option>
+        </select>
+        <button type="button" onClick={() => void save()} disabled={saving || status === currentStatus}>
+          {saving ? "Saving…" : "Apply"}
+        </button>
+        {error ? <span className={styles.inlineError}>{error}</span> : null}
+      </div>
+    );
   }
 
   return (
