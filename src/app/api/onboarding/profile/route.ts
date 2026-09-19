@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   if (bio.length < 20 || bio.length > 500) {
     return NextResponse.json({ error: "Write a short bio between 20 and 500 characters." }, { status: 400 });
   }
-  if (!productSettings.onboardingIntentionIds.includes(datingIntention as never)) {
+  if (!new Set<string>(productSettings.onboardingIntentionIds).has(datingIntention)) {
     return NextResponse.json({ error: "Choose a valid dating intention." }, { status: 400 });
   }
   if (promptAnswer.length > 280) {
