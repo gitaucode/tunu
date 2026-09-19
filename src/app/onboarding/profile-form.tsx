@@ -2,22 +2,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  PRODUCT_INTEREST_OPTIONS,
+  PRODUCT_INTENTION_OPTIONS,
+  PRODUCT_PROMPT_OPTIONS,
+  type ProductSettings,
+} from "@/lib/product-settings";
 import styles from "./onboarding.module.css";
 
 const INTEREST_GROUPS = [
-  ["Everyday", [["coffee", "Coffee"], ["books", "Books"], ["quiet_nights", "Quiet nights"], ["pets", "Pets"]]],
-  ["Creativity", [["photography", "Photography"], ["art", "Art"], ["music", "Music"], ["movies", "Movies"]]],
-  ["Food & going out", [["food", "Food"], ["nightlife", "Nightlife"], ["beach", "Beach days"]]],
-  ["Active & outdoors", [["fitness", "Fitness"], ["hiking", "Hiking"], ["travel", "Travel"], ["gaming", "Gaming"]]],
-] as const;
-
-const INTENTIONS = [
-  ["long_term", "Long-term relationship"],
-  ["long_open_short", "Long-term, open to short"],
-  ["dating", "Dating, seeing where it goes"],
-  ["short_open_long", "Short-term, open to long"],
-  ["casual", "Something casual"],
-  ["figuring_out", "Still figuring it out"],
+  ["Everyday", PRODUCT_INTEREST_OPTIONS.filter(([id]) => ["coffee", "books", "quiet_nights", "pets"].includes(id))],
+  ["Creativity", PRODUCT_INTEREST_OPTIONS.filter(([id]) => ["photography", "art", "music", "movies"].includes(id))],
+  ["Food & going out", PRODUCT_INTEREST_OPTIONS.filter(([id]) => ["food", "nightlife", "beach"].includes(id))],
+  ["Active & outdoors", PRODUCT_INTEREST_OPTIONS.filter(([id]) => ["fitness", "hiking", "travel", "gaming"].includes(id))],
 ] as const;
 
 const TOTAL_STEPS = 8;
@@ -92,10 +89,12 @@ export default function ProfileForm({
   userId,
   initialName,
   initialData,
+  productSettings,
 }: {
   userId: string;
   initialName: string;
   initialData?: ProfileFormInitialData;
+  productSettings: ProductSettings;
 }) {
   const router = useRouter();
   const draftKey = `tunu:onboarding-draft:${userId}`;
@@ -111,10 +110,10 @@ export default function ProfileForm({
   const [countryCode, setCountryCode] = useState(initialData?.countryCode || "KE");
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(initialData?.coords || null);
   const [locating, setLocating] = useState(false);
-  const [maxDistanceKm, setMaxDistanceKm] = useState(initialData?.maxDistanceKm ?? 50);
-  const [minAge, setMinAge] = useState(initialData?.minAge ?? 24);
-  const [maxAge, setMaxAge] = useState(initialData?.maxAge ?? 45);
-  const [datingIntention, setDatingIntention] = useState(initialData?.datingIntention || "long_term");
+  const [maxDistanceKm, setMaxDistanceKm] = useState(initialData?.maxDistanceKm ?? productSettings.onboardingDefaultDistanceKm);
+  const [minAge, setMinAge] = useState(initialData?.minAge ?? productSettings.onboardingDefaultMinAge);
+  const [maxAge, setMaxAge] = useState(initialData?.maxAge ?? productSettings.onboardingDefaultMaxAge);
+  const [datingIntention, setDatingIntention] = useState(initialData?.datingIntention || productSettings.onboardingDefaultIntention);
   const [selectedInterests, setSelectedInterests] = useState<string[]>(initialData?.interests || []);
   const [bio, setBio] = useState(initialData?.bio || "");
   const [promptAnswer, setPromptAnswer] = useState(initialData?.promptAnswer || "");
@@ -176,7 +175,7 @@ export default function ProfileForm({
   function toggleInterest(id: string) {
     setSelectedInterests((current) => current.includes(id)
       ? current.filter((item) => item !== id)
-      : current.length < 10 ? [...current, id] : current);
+      : current.length < productSettings.onboardingMaxInterests ? [...current, id] : current);
   }
 
   function goBack() {
@@ -243,8 +242,8 @@ export default function ProfileForm({
       setError("Check your preferred age range.");
       return false;
     }
-    if (step === 6 && selectedInterests.length < 3) {
-      setError("Choose at least 3 interests.");
+    if (step === 6 && selectedInterests.length < productSettings.onboardingMinInterests) {
+      setError(`Choose at least ${productSettings.onboardingMinInterests} interest${productSettings.onboardingMinInterests === 1 ? "" : "s"}.`);
       return false;
     }
     if (step === 7 && bio.trim().length < 20) {
@@ -275,7 +274,7 @@ export default function ProfileForm({
           latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null,
           bio: bio.trim(), datingIntention, minAge, maxAge, maxDistanceKm,
           interests: selectedInterests,
-          promptKey: promptAnswer.trim() ? "ideal_first_date" : null,
+          promptKey: promptAnswer.trim() ? productSettings.onboardingPromptKey : null,
           promptAnswer: promptAnswer.trim() || null,
         }),
       });
@@ -318,11 +317,11 @@ export default function ProfileForm({
 
         {step === 4 && <section className={styles.stepScreen}><h1>What age range feels right?</h1><p className={styles.lead}>Choose the ages you&apos;d like TUNU to prioritize.</p><div className={styles.ageGrid}><label><span>Minimum</span><input type="number" min="18" max="99" value={minAge} onChange={(e) => setMinAge(Number(e.target.value))} /></label><label><span>Maximum</span><input type="number" min="18" max="99" value={maxAge} onChange={(e) => setMaxAge(Number(e.target.value))} /></label></div></section>}
 
-        {step === 5 && <section className={styles.stepScreen}><h1>What are you looking for?</h1><p className={styles.lead}>All good if it changes. Pick what feels closest right now.</p><div className={styles.choiceGrid}>{INTENTIONS.map(([id,label]) => <button key={id} type="button" className={datingIntention === id ? styles.choiceActive : styles.choiceCard} onClick={() => setDatingIntention(id)}>{label}</button>)}</div></section>}
+        {step === 5 && <section className={styles.stepScreen}><h1>What are you looking for?</h1><p className={styles.lead}>All good if it changes. Pick what feels closest right now.</p><div className={styles.choiceGrid}>{PRODUCT_INTENTION_OPTIONS.filter(([id]) => productSettings.onboardingIntentionIds.includes(id)).map(([id,label]) => <button key={id} type="button" className={datingIntention === id ? styles.choiceActive : styles.choiceCard} onClick={() => setDatingIntention(id)}>{label}</button>)}</div></section>}
 
-        {step === 6 && <section className={styles.stepScreen}><h1>What are you into?</h1><p className={styles.lead}>Add 3 to 10 interests to help you find people who share what you love.</p>{selectedInterests.length ? <div className={styles.selectedStrip}>{selectedInterests.map((id) => <button type="button" key={id} onClick={() => toggleInterest(id)}>{getInterestLabel(id)} ×</button>)}</div> : null}<div className={styles.interestSections}>{INTEREST_GROUPS.map(([group,items]) => <div key={group}><h2>{group}</h2><div className={styles.chips}>{items.map(([id,label]) => <button type="button" key={id} className={selectedInterests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggleInterest(id)}>{label}</button>)}</div></div>)}</div></section>}
+        {step === 6 && <section className={styles.stepScreen}><h1>What are you into?</h1><p className={styles.lead}>Add {productSettings.onboardingMinInterests} to {productSettings.onboardingMaxInterests} interests to help you find people who share what you love.</p>{selectedInterests.length ? <div className={styles.selectedStrip}>{selectedInterests.map((id) => <button type="button" key={id} onClick={() => toggleInterest(id)}>{getInterestLabel(id)} ×</button>)}</div> : null}<div className={styles.interestSections}>{INTEREST_GROUPS.map(([group,items]) => { const visibleItems = items.filter(([id]) => productSettings.onboardingInterestIds.includes(id)); return visibleItems.length ? <div key={group}><h2>{group}</h2><div className={styles.chips}>{visibleItems.map(([id,label]) => <button type="button" key={id} className={selectedInterests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggleInterest(id)}>{label}</button>)}</div></div> : null; })}</div></section>}
 
-        {step === 7 && <section className={styles.stepScreen}><h1>Share more about yourself</h1><p className={styles.lead}>Give someone something real to start a conversation with.</p><label className={styles.storyCard}><span>About me</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} placeholder="Introduce yourself in a few lines…" /></label><label className={styles.storyCard}><span>My ideal first date…</span><textarea value={promptAnswer} onChange={(e) => setPromptAnswer(e.target.value)} maxLength={280} placeholder="Optional" /></label><div className={styles.tipCard}>A short, specific intro usually gives someone a much easier reason to say hello.</div></section>}
+        {step === 7 && <section className={styles.stepScreen}><h1>Share more about yourself</h1><p className={styles.lead}>Give someone something real to start a conversation with.</p><label className={styles.storyCard}><span>About me</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} placeholder="Introduce yourself in a few lines…" /></label><label className={styles.storyCard}><span>{PRODUCT_PROMPT_OPTIONS.find(([id]) => id === productSettings.onboardingPromptKey)?.[1] || "A little more about you..."}</span><textarea value={promptAnswer} onChange={(e) => setPromptAnswer(e.target.value)} maxLength={280} placeholder="Optional" /></label><div className={styles.tipCard}>A short, specific intro usually gives someone a much easier reason to say hello.</div></section>}
 
         {error ? <p className={styles.flowError}>{error}</p> : null}
       </div>
