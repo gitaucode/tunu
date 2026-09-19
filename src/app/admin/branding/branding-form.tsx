@@ -298,7 +298,15 @@ export default function BrandingForm({ initialSettings, canEdit }: Props) {
         <div><strong>{canEdit ? "Runtime branding" : "Read-only branding"}</strong><span>{canEdit ? "Brand settings apply on new page requests after saving." : "Only full admins can change the TUNU brand."}</span></div>
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Optional change note" disabled={!canEdit || saving} />
         <button type="button" className={styles.resetButton} onClick={() => void reset()} disabled={!canEdit || saving}>Reset defaults</button>
-        <button type="button" className={styles.saveButton} onClick={() => void save()} disabled={!canEdit || !dirty || saving}>{saving ? "Saving…" : "Save branding"}</button>
+        <button
+          type="button"
+          className={dirty && !saving ? styles.saveButton : styles.savedButton}
+          onClick={() => void save()}
+          disabled={!canEdit || !dirty || saving}
+          aria-live="polite"
+        >
+          {saving ? "Saving…" : dirty ? "Save branding" : "✓ Saved"}
+        </button>
         {message ? <p className={styles.success}>{message}</p> : null}
         {error ? <p className={styles.error}>{error}</p> : null}
       </section>
