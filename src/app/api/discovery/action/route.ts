@@ -3,9 +3,11 @@ import { tryTrackEvent } from "@/lib/analytics";
 import { getAppSettings } from "@/lib/app-settings";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getProductSettings } from "@/lib/product-settings";
 import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
 import { tryCreateNotification } from "@/lib/notifications";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
 
 const INTRO_KEYS = new Set<string>(INTRODUCTION_TEMPLATE_KEYS);
 
@@ -23,7 +25,11 @@ export async function POST(request: Request) {
   const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
   if (restricted) return restricted;
 
-  const appSettings = await getAppSettings(env.DB);
+  const [appSettings, productSettings, plusStatus] = await Promise.all([
+    getAppSettings(env.DB),
+    getProductSettings(env.DB),
+    getTunuPlusStatus(env, session.user.id),
+  ]);
 
   const body = await request.json().catch(() => ({})) as {
     targetUserId?: string;
@@ -64,6 +70,34 @@ export async function POST(request: Request) {
   if (!target) return NextResponse.json({ error: "This profile is no longer available." }, { status: 404 });
 
   const now = Math.floor(Date.now() / 1000);
+
+  if (!target.is_seeded && !plusStatus.active && (action === "interest" || action === "intro")) {
+    const dayStart = Math.floor(now / 86400) * 86400;
+    const usage = await env.DB.prepare(`
+      SELECT
+        (SELECT COUNT(*) FROM likes WHERE sender_id = ? AND created_at >= ?) AS likes_today,
+        (SELECT COUNT(*) FROM introductions WHERE sender_id = ? AND created_at >= ?) AS introductions_today
+    `).bind(session.user.id, dayStart, session.user.id, dayStart).first<{
+      likes_today: number;
+      introductions_today: number;
+    }>();
+
+    const likesToday = Number(usage?.likes_today || 0);
+    const introductionsToday = Number(usage?.introductions_today || 0);
+
+    if (productSettings.freeDailyLikes > 0 && likesToday >= productSettings.freeDailyLikes) {
+      return NextResponse.json({
+        error: "You’ve reached today’s like limit. Try again tomorrow.",
+        limit: "likes",
+      }, { status: 429 });
+    }
+    if (action === "intro" && productSettings.freeDailyIntroductions > 0 && introductionsToday >= productSettings.freeDailyIntroductions) {
+      return NextResponse.json({
+        error: "You’ve reached today’s introduction limit. Try again tomorrow.",
+        limit: "introductions",
+      }, { status: 429 });
+    }
+  }
 
   if (target.is_seeded) {
     if (action === "intro") {
