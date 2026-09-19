@@ -17,6 +17,7 @@
     "seed:beta": "node scripts/seed-beta-profile.mjs",
     "seed:beta:amina": "node scripts/seed-beta-profile.mjs amina",
     "admin:grant": "node scripts/grant-admin.mjs",
+    "admin:revoke": "node scripts/revoke-admin.mjs",
     "prebuild": "npm run clean:next && npm run cf-typegen"
   },
   "dependencies": {

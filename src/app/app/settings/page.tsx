@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getAdminRole } from "@/lib/admin";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
@@ -22,7 +21,7 @@ export default async function SettingsPage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [profile, plusStatus, adminRole] = await Promise.all([
+  const [profile, plusStatus] = await Promise.all([
     env.DB.prepare(`
       SELECT
         p.display_name,
@@ -42,7 +41,6 @@ export default async function SettingsPage() {
       allow_introductions: number;
     }>(),
     getTunuPlusStatus(env, session.user.id),
-    getAdminRole(env.DB, session.user.id),
   ]);
 
   let notificationPreferences = { matches: true, messages: true, likes: true, introductions: true, emailActivity: false };
@@ -133,13 +131,6 @@ export default async function SettingsPage() {
           <Link href="/#safety" className={styles.secondaryAction}>Open safety guidance</Link>
         </section>
 
-        {adminRole ? (
-          <section className={styles.card}>
-            <div className={styles.cardHeading}><span>INTERNAL</span><h2>Moderation tools</h2></div>
-            <p className={styles.copy}>Review reports, account status and moderation activity. Access is limited to TUNU moderators and admins.</p>
-            <a href="https://admin.jointunu.com" className={styles.secondaryAction}>Open admin dashboard</a>
-          </section>
-        ) : null}
 
         <section className={`${styles.card} ${styles.accountCard}`}>
           <div className={styles.cardHeading}><span>SESSION</span><h2>Signed in on this device</h2></div>
