@@ -104,8 +104,8 @@ async function pushAllowed(env: CloudflareEnv, userId: string, type: TunuNotific
   const settings = await getDeliverySettings(env, userId);
   if (type === "match") return settings?.push_matches !== 0;
   if (type === "message") return settings?.push_messages !== 0;
-  if (type === "like") return settings?.push_likes === 1;
-  if (type === "introduction") return settings?.push_introductions === 1;
+  if (type === "like") return settings?.push_likes !== 0;
+  if (type === "introduction") return settings?.push_introductions !== 0;
   return false;
 }
 
