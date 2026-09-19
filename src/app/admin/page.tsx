@@ -106,7 +106,7 @@ export default async function AdminDashboardPage() {
       WHERE status <> 'deleted'
       GROUP BY status
     `).all<{ status: string; count: number }>(),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE status <> 'deleted'").first<{ count: number }>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE status = 'active'").first<{ count: number }>(),
     env.DB.prepare("SELECT COUNT(*) AS count FROM moderation_actions").first<{ count: number }>(),
     env.DB.prepare(`
       SELECT
@@ -438,7 +438,7 @@ export default async function AdminDashboardPage() {
             </section>
           </div>
 
-          <section id="signals" className={styles.panel}>
+          <section id="signals" className={`${styles.panel} ${styles.signalPanel}`}>
             <div className={styles.panelHeader}>
               <div>
                 <span className={styles.sectionLabel}>LAST 30 DAYS</span>
