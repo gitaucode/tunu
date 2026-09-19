@@ -13,11 +13,17 @@ function formatDate(timestamp: number | null) {
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(timestamp * 1000));
 }
 
-export default async function TunuPlusPage() {
+export default async function TunuPlusPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ payment?: string | string[] }>;
+}) {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
+  const params = await searchParams;
+  const paymentState = String(Array.isArray(params.payment) ? params.payment[0] || "" : params.payment || "");
   const appSettings = await getAppSettings(env.DB);
   if (!appSettings.plusEnabled) redirect("/app/swipe");
 
@@ -37,7 +43,10 @@ export default async function TunuPlusPage() {
     `).bind(session.user.id).first<{ total: number; qualified: number; reward_days: number }>(),
   ]);
 
-  const price = formatTunuPlusPrice(profile?.country_code);
+  const countryCode = String(profile?.country_code || "").toUpperCase();
+  const price = formatTunuPlusPrice(countryCode);
+  const billingReady = Boolean(env.PAYSTACK_SECRET_KEY?.trim());
+  const cardReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
   const qualified = Number(referralStats?.qualified || 0);
   const pending = Math.max(0, Number(referralStats?.total || 0) - qualified);
   const rewardDays = Number(referralStats?.reward_days || 0);
@@ -51,6 +60,13 @@ export default async function TunuPlusPage() {
         <h1>More control. Same real dating.</h1>
         <p>TUNU Free keeps the core experience open. TUNU+ adds extra control around discovery without putting matching or messaging behind a paywall.</p>
       </header>
+
+      {paymentState ? (
+        <div className={paymentState === "success" ? styles.paymentSuccess : paymentState === "processing" ? styles.paymentPending : styles.paymentNotice}>
+          <strong>{paymentState === "success" ? "Payment confirmed" : paymentState === "processing" ? "Payment is still processing" : paymentState === "failed" ? "Payment was not completed" : "We’re checking that payment"}</strong>
+          <span>{paymentState === "success" ? "Your TUNU+ access has been updated." : paymentState === "processing" ? "If you completed the payment, Paystack will confirm it shortly." : paymentState === "failed" ? "No TUNU+ access was added. You can try again below." : "If payment succeeded, your access will update after Paystack confirms it."}</span>
+        </div>
+      ) : null}
 
       <section className={styles.plans} aria-label="TUNU plans">
         <article className={styles.plan}>
@@ -80,7 +96,14 @@ export default async function TunuPlusPage() {
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Advanced discovery filters as they launch</div>
             <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />New TUNU+ controls as they launch</div>
           </div>
-          <PlusPlanAction active={plusStatus.active} email={accountEmail} rewardDays={appSettings.waitlistRewardDays} />
+          <PlusPlanAction
+            active={plusStatus.active}
+            email={accountEmail}
+            rewardDays={appSettings.waitlistRewardDays}
+            countryCode={countryCode}
+            billingReady={billingReady}
+            cardReady={cardReady}
+          />
           <p className={styles.planNote}>{plusStatus.active ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.` : appSettings.waitlistRewardDays > 0 ? `Join the beta waitlist to unlock ${appSettings.waitlistRewardDays} days free. No card required.` : "Join the beta waitlist. No card required."}</p>
         </article>
       </section>
