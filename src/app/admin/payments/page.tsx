@@ -155,7 +155,7 @@ export default async function AdminPaymentsPage() {
           <article>
             <span>M-PESA passes</span>
             <strong>{Number(metrics?.prepaid_30d || 0)}</strong>
-            <small>30-day purchases · 30 days</small>
+            <small>prepaid purchases · 30 days</small>
           </article>
           <article>
             <span>Failed / abandoned</span>
