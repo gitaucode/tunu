@@ -7,6 +7,7 @@ export type CloudflareEnv = {
   BETTER_AUTH_URL?: string;
   APP_URL?: string;
   MARKETING_URL?: string;
+  ADMIN_URL?: string;
   RESEND_API_KEY?: string;
   TUNU_EMAIL_FROM?: string;
   GOOGLE_CLIENT_ID?: string;
