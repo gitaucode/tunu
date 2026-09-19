@@ -65,10 +65,29 @@ export default function ProductSettingsForm({ initialSettings, canEdit }: Props)
     value: T,
   ) {
     const current = settings[key] as T[];
-    const next = current.includes(value)
+    const removing = current.includes(value);
+    const next = removing
       ? current.filter((item) => item !== value)
       : [...current, value];
-    update(key, next as ProductSettings[typeof key]);
+
+    if (key === "onboardingIntentionIds" && next.length === 0) return;
+
+    setSettings((state) => {
+      if (key === "onboardingIntentionIds") {
+        const intentionIds = next as ProductIntentionId[];
+        const defaultStillEnabled = intentionIds.includes(state.onboardingDefaultIntention);
+        return {
+          ...state,
+          onboardingIntentionIds: intentionIds,
+          onboardingDefaultIntention: defaultStillEnabled
+            ? state.onboardingDefaultIntention
+            : intentionIds[0],
+        };
+      }
+      return { ...state, onboardingInterestIds: next as ProductInterestId[] };
+    });
+    setMessage("");
+    setError("");
   }
 
   async function save() {
