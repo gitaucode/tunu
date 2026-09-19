@@ -108,7 +108,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     return (
       <main className={maintenanceStyles.page}>
         <section className={maintenanceStyles.card}>
-          <img src="/pwa/tunu-mark.svg?v=2" alt="" width={48} height={48} />
+          <img src="/api/brand/mark" alt="" width={48} height={48} />
           <span>TUNU MAINTENANCE</span>
           <h1>We’ll be right back.</h1>
           <p>{appSettings.maintenanceMessage}</p>
@@ -129,7 +129,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
         <Link href="/app/swipe" className={styles.logo} aria-label="TUNU home">
-          <img src="/pwa/tunu-mark.svg?v=2" alt="" width={32} height={32} style={{ display: "block", width: 32, height: 32 }} />
+          <img src="/api/brand/mark" alt="" width={32} height={32} style={{ display: "block", width: 32, height: 32 }} />
         </Link>
         <AppNav
           displayName={shell.display_name || session.user.name || "TUNU member"}
