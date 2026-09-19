@@ -1,215 +1,370 @@
 "use client";
+
 import { useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
-import { ArrowDownIcon, ArrowLeftIcon, ArrowUpRightIcon } from "@/components/directional-icons";
+import {
+  ArrowUpRight,
+  Check,
+  Crown,
+  Eye,
+  Gift,
+  Heart,
+  LockKeyhole,
+  Menu,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  UsersRound,
+  X,
+} from "lucide-react";
 import "./marketing.css";
-const content: Record<string, [string, string]> = {
-  privacy: ['Your privacy matters.', 'TUNU stores account and profile information, photos and messages to provide the dating service. You can control profile visibility and photo access. Fonts load from Google Fonts and homepage photos load from Pexels. A full privacy policy is still being prepared for launch.'],
-  terms: ['A thoughtful beginning.', 'TUNU is intended for adults aged 18 and over. TUNU is in development. Full service terms are still being prepared for public launch.'],
-  guidelines: ['Room for you. Respect for everyone.', 'Our starting point is simple: be honest about who you are, respect other people’s boundaries, and treat every connection with care. Harassment, hate, impersonation, and pressure have no place here. Full community guidelines will be available at launch.'],
-  support: ['We’re still getting ready.', 'Member support will be available when TUNU launches. For now, explore the Safety section to see the safeguards we’re building into the experience.']
+
+const infoContent: Record<string, [string, string]> = {
+  privacy: [
+    "Your privacy matters.",
+    "TUNU stores account, profile, photo and message information needed to provide the dating service. Members can control photo visibility and use blocking and reporting tools. TUNU is currently in beta and a fuller public privacy policy will be published as the service expands.",
+  ],
+  terms: [
+    "Dating, with a few ground rules.",
+    "TUNU is for adults aged 18 and over. Beta access is provided as the product continues to improve. Members are expected to use the service lawfully, honestly and respectfully.",
+  ],
+  guidelines: [
+    "Room for you. Respect for everyone.",
+    "Be honest about who you are, respect other people’s boundaries and treat every connection with care. Harassment, hate, impersonation, coercion and unwanted pressure are not welcome on TUNU.",
+  ],
+  support: [
+    "Need help?",
+    "TUNU includes in-product blocking and reporting tools for member safety. Additional support channels are being expanded during beta.",
+  ],
 };
 
 export default function MarketingHome() {
-const [menuOpen,setMenuOpen]=useState(false);
-const [info,setInfo]=useState<[string,string]>(["", ""]);
-const dialog=useRef<HTMLDialogElement>(null);
-function openInfo(key:string){setInfo(content[key]);dialog.current?.showModal();}
-function requestInstall(){window.dispatchEvent(new Event("tunu:request-install"));}
-return <div className="marketing">
-<header className="header shell">
-  <a className="wordmark" href="#" aria-label="TUNU home">
-    <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" style={{ display: "block", width: 132, height: "auto" }} />
-  </a>
-  <nav id="marketing-nav" className={menuOpen ? "open" : ""} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
-    <a href="#why-tunu">Why TUNU</a>
-    <a href="#how-it-works">How it works</a>
-    <a href="#safety">Safety</a>
-  </nav>
-  <div className="header-actions">
-    <button type="button" className="pill-button small" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={14} /></button>
-  </div>
-  <button className="menu-button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="marketing-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={21} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /> : <Menu size={21} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />}</button>
-</header>
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [info, setInfo] = useState<[string, string]>(["", ""]);
+  const dialog = useRef<HTMLDialogElement>(null);
 
-<main>
-  <section className="hero shell">
-    <div className="hero-copy">
-      <div className="kicker"><span>✳</span> LESBIAN DATING, WITHOUT THE GUESSWORK</div>
-      <h1>Meet women.<br /><span>Feel the spark.</span></h1>
-      <p className="hero-lede">TUNU is a dating space made for women who love women. Discover people you actually want to know, start conversations without the awkwardness, and let something real begin.</p>
-      <div className="hero-actions">
-        <button type="button" className="pill-button" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={15} /></button>
-        <a href="#how-it-works" className="text-link">See how it works <ArrowDownIcon size={13} /></a>
-      </div>
-      <div className="hero-points" aria-label="TUNU benefits">
-        <span>18+ only</span><span>Built for lesbian dating</span><span>Your pace, your boundaries</span>
-      </div>
-    </div>
+  function requestInstall() {
+    window.dispatchEvent(new Event("tunu:request-install"));
+  }
 
-    <div className="hero-visual" aria-label="Women connecting on TUNU">
-      <div className="hero-blob blob-one"></div>
-      <div className="hero-blob blob-two"></div>
-      <figure className="hero-main-photo">
-        <img src="/marketing/tunu-hero-forehead-kiss-v3.webp" alt="Two Black women sharing a tender forehead kiss" fetchPriority="high" />
-        <figcaption>real connection, minus the performance</figcaption>
-      </figure>
-      <div className="match-card card-one">
-        <span className="match-label">Your kind of date</span>
-        <strong>Coffee + a long walk?</strong>
-        <span>Absolutely.</span>
-      </div>
-      <div className="match-card card-two">
-        <span className="heart">♥</span>
-        <strong>A little chemistry</strong>
-        <span>can go a long way.</span>
-      </div>
-    </div>
-  </section>
+  function openInfo(key: string) {
+    setInfo(infoContent[key]);
+    dialog.current?.showModal();
+  }
 
-  <section className="positioning">
-    <div className="shell positioning-inner">
-      <p className="section-kicker">MADE FOR THIS FROM DAY ONE</p>
-      <h2>Not a dating app with a lesbian filter.<br /><span>A lesbian dating app, full stop.</span></h2>
-      <p>TUNU is being built around how women who love women actually want to meet: with less noise, more intention, better boundaries and enough fun to keep dating feeling like dating.</p>
-    </div>
-  </section>
+  return (
+    <div className="marketing marketing-v2">
+      <header className="mk-header mk-shell">
+        <a className="mk-logo" href="#" aria-label="TUNU home">
+          <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" />
+        </a>
 
-  <section className="easy shell" id="why-tunu">
-    <div className="easy-gallery">
-      <figure className="easy-photo tall">
-        <img src="https://images.pexels.com/photos/7446578/pexels-photo-7446578.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two Black women laughing together" />
-      </figure>
-      <figure className="easy-photo small-photo">
-        <img src="/marketing/tunu-easy-coffee-date-v2.webp" alt="Two women smiling at each other over coffee" />
-      </figure>
-      <span className="gallery-sticker">easy to start.<br />fun to keep going.</span>
-    </div>
-    <div className="easy-copy">
-      <p className="section-kicker">DATING SHOULD FEEL GOOD</p>
-      <h2>Less swiping fatigue.<br />More <span>“wait, she’s cute.”</span></h2>
-      <p>TUNU keeps the experience clear and human. Show up as yourself, discover women who catch your attention, and move from match to conversation without turning dating into a second job.</p>
-      <div className="benefit-list">
-        <div><b>01</b><span><strong>Profiles with personality</strong>Say more than a photo ever could.</span></div>
-        <div><b>02</b><span><strong>Easy discovery</strong>Find women you genuinely want to know.</span></div>
-        <div><b>03</b><span><strong>Conversations that start naturally</strong>Shared interests make the first hello easier.</span></div>
-      </div>
-      <button type="button" className="pill-button light" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={15} /></button>
-    </div>
-  </section>
+        <nav id="marketing-nav" className={menuOpen ? "open" : ""} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
+          <a href="#product">Product</a>
+          <a href="#community">Community</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#safety">Safety</a>
+        </nav>
 
-  <section className="how" id="how-it-works">
-    <div className="shell">
-      <div className="section-heading">
-        <div>
-          <p className="section-kicker">FROM PROFILE TO FIRST DATE</p>
-          <h2>Three steps.<br /><span>Zero mystery.</span></h2>
+        <button type="button" className="mk-cta mk-cta-small" onClick={requestInstall}>
+          Install TUNU <ArrowUpRight size={15} strokeWidth={2} />
+        </button>
+
+        <button
+          type="button"
+          className="mk-menu"
+          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={menuOpen}
+          aria-controls="marketing-nav"
+          onClick={() => setMenuOpen((value) => !value)}
+        >
+          {menuOpen ? <X size={22} strokeWidth={1.9} /> : <Menu size={22} strokeWidth={1.9} />}
+        </button>
+      </header>
+
+      <main>
+        <section className="mk-hero mk-shell">
+          <div className="mk-hero-copy">
+            <p className="mk-eyebrow">DATING FOR WOMEN WHO LOVE WOMEN</p>
+            <h1>
+              Find your person.
+              <span>Feel at home.</span>
+            </h1>
+            <p className="mk-hero-lede">
+              TUNU is a dating app built around lesbian connection from the beginning — not added later as a filter.
+            </p>
+            <div className="mk-hero-actions">
+              <button type="button" className="mk-cta" onClick={requestInstall}>
+                Install TUNU <ArrowUpRight size={17} strokeWidth={2} />
+              </button>
+              <a href="#product" className="mk-text-link">See the app</a>
+            </div>
+            <div className="mk-hero-meta">
+              <span>18+ only</span>
+              <span>Free core dating experience</span>
+              <span>Your photos. Your rules.</span>
+            </div>
+          </div>
+
+          <div className="mk-hero-stage" aria-label="TUNU community">
+            <div className="mk-hero-word" aria-hidden="true">TUNU</div>
+            <figure className="mk-hero-photo mk-photo-main">
+              <img src="/marketing/tunu-hero-forehead-kiss-v3.webp" alt="Two Black women sharing a tender moment" fetchPriority="high" />
+            </figure>
+            <figure className="mk-hero-photo mk-photo-side">
+              <img src="/marketing/tunu-easy-coffee-date-v2.webp" alt="Two women smiling together over coffee" />
+            </figure>
+            <div className="mk-hero-note">
+              <Heart size={17} fill="currentColor" strokeWidth={0} />
+              <span>Made for the whole point: meeting women you actually like.</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="mk-mission">
+          <div className="mk-shell mk-mission-grid">
+            <p className="mk-eyebrow">WHY TUNU EXISTS</p>
+            <h2>We made the dating space we wanted to see.</h2>
+            <p>
+              A place where women who love women are the whole point — not another preference buried inside a bigger dating app.
+            </p>
+          </div>
+        </section>
+
+        <section className="mk-product mk-shell" id="product">
+          <div className="mk-section-head">
+            <div>
+              <p className="mk-eyebrow">THE ACTUAL APP</p>
+              <h2>Dating should feel like dating. Not admin.</h2>
+            </div>
+            <p>
+              Swipe when you want chemistry. Discover when you want options. Match when it is mutual. Talk when you are ready.
+            </p>
+          </div>
+
+          <div className="mk-product-grid">
+            <article className="mk-product-card mk-product-wide">
+              <div className="mk-product-copy">
+                <span className="mk-card-number">01</span>
+                <h3>Swipe when someone catches your eye.</h3>
+                <p>Simple decisions, clear profiles and enough personality to give you a reason to stop scrolling.</p>
+              </div>
+              <div className="mk-phone mk-phone-swipe">
+                <div className="mk-phone-top"><span>9:41</span><strong>TUNU</strong><span>•••</span></div>
+                <div className="mk-swipe-photo">
+                  <img src="/marketing/tunu-easy-affection.webp" alt="" />
+                  <div className="mk-swipe-copy"><strong>Amani, 27</strong><span>Mombasa · Coffee · Beach days</span></div>
+                </div>
+                <div className="mk-swipe-actions"><button aria-label="Pass">×</button><button aria-label="Like">♥</button></div>
+              </div>
+            </article>
+
+            <article className="mk-product-card">
+              <div className="mk-product-copy">
+                <span className="mk-card-number">02</span>
+                <h3>Discover more than one kind of connection.</h3>
+                <p>Browse beyond the next card and notice the people who fit your mood, interests and pace.</p>
+              </div>
+              <div className="mk-product-image">
+                <img src="/marketing/step-profile.webp" alt="TUNU profile and discovery interface" loading="lazy" />
+              </div>
+            </article>
+
+            <article className="mk-product-card">
+              <div className="mk-product-copy">
+                <span className="mk-card-number">03</span>
+                <h3>Match. Then actually talk.</h3>
+                <p>Shared interests and prompts make the first hello less awkward. The rest is between the two of you.</p>
+              </div>
+              <div className="mk-product-image">
+                <img src="/marketing/step-chat.webp" alt="TUNU conversation interface" loading="lazy" />
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section className="mk-statement">
+          <div className="mk-shell">
+            <p className="mk-eyebrow">THE GOOD PART</p>
+            <h2>
+              You like her.<br />
+              She likes you.<br />
+              <span>Suddenly your phone is interesting again.</span>
+            </h2>
+            <p>That is a match.</p>
+          </div>
+        </section>
+
+        <section className="mk-community mk-shell" id="community">
+          <div className="mk-community-copy">
+            <p className="mk-eyebrow">THE PEOPLE ARE THE PRODUCT TOO</p>
+            <h2>There isn’t one way to be her.</h2>
+            <p>
+              TUNU is for adult women with different lives, styles, cities, interests and stories. The common ground is simple: you are here to meet women.
+            </p>
+            <div className="mk-interest-cloud" aria-label="Example member interests">
+              <span>Beach days</span><span>Quiet nights</span><span>Football</span><span>Books</span>
+              <span>Sunday drives</span><span>Coffee</span><span>Nightlife</span><span>Travel</span>
+            </div>
+          </div>
+
+          <div className="mk-community-collage">
+            <figure className="mk-community-a">
+              <img src="/marketing/tunu-easy-affection.webp" alt="Two women enjoying time together" loading="lazy" />
+            </figure>
+            <figure className="mk-community-b">
+              <img src="/marketing/tunu-easy-coffee-date-v2.webp" alt="Two women smiling over coffee" loading="lazy" />
+            </figure>
+            <div className="mk-community-tag">different women.<br />same possibility.</div>
+          </div>
+        </section>
+
+        <section className="mk-privacy" id="privacy">
+          <div className="mk-shell mk-privacy-grid">
+            <div className="mk-privacy-copy">
+              <p className="mk-eyebrow">PRIVACY THAT LIVES IN THE PRODUCT</p>
+              <h2>Your photos. Your rules.</h2>
+              <p>
+                Be public when you want to be seen. Stay private when you do not. Reveal photos after matching or decide person by person.
+              </p>
+              <div className="mk-privacy-points">
+                <span><Eye size={18} /> Public when you choose</span>
+                <span><LockKeyhole size={18} /> Private when you choose</span>
+                <span><ShieldCheck size={18} /> Block and report when needed</span>
+              </div>
+            </div>
+
+            <div className="mk-privacy-demo" aria-label="TUNU photo privacy example">
+              <div className="mk-demo-title"><span>Profile photos</span><small>Who can see them?</small></div>
+              <div className="mk-segmented"><button>Public</button><button className="active">Private</button></div>
+              <div className="mk-demo-photo">
+                <img src="/marketing/tunu-hero-forehead-kiss-v3.webp" alt="" />
+                <div><LockKeyhole size={26} /><strong>Private photo</strong><span>You decide when it is revealed.</span></div>
+              </div>
+              <div className="mk-reveal-row"><button className="active">After matching</button><button>Ask me first</button></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="mk-culture">
+          <div className="mk-shell">
+            <p className="mk-eyebrow">DATING IS COMPLICATED ENOUGH</p>
+            <div className="mk-culture-lines">
+              <p>No guessing whether this app is for you.</p>
+              <p>No explaining why you are here.</p>
+              <p>No pretending you did not check her profile twice.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="mk-plus mk-shell" id="plus">
+          <div className="mk-plus-card">
+            <div className="mk-plus-copy">
+              <span className="mk-plus-badge"><Crown size={16} /> TUNU+</span>
+              <h2>Want a little more control?</h2>
+              <p>
+                See who already likes you and get extra discovery controls as they launch. Matching and messaging remain useful on TUNU Free.
+              </p>
+              <div className="mk-plus-list">
+                <span><Check size={17} /> See who likes you</span>
+                <span><Check size={17} /> More discovery controls</span>
+                <span><Gift size={17} /> Referral rewards during beta</span>
+              </div>
+            </div>
+            <div className="mk-plus-visual">
+              <div className="mk-like-stack">
+                <div><Sparkles size={20} /><strong>Someone likes you</strong><span>See who with TUNU+</span></div>
+                <div><UsersRound size={20} /><strong>Better discovery</strong><span>More control over who you see</span></div>
+                <div><Gift size={20} /><strong>Invite a friend</strong><span>Both of you can earn TUNU+ time</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="mk-safety" id="safety">
+          <div className="mk-shell">
+            <div className="mk-section-head mk-safety-head">
+              <div>
+                <p className="mk-eyebrow">YOUR BOUNDARIES BELONG IN THE PRODUCT TOO</p>
+                <h2>Safety should not be hidden in the footer.</h2>
+              </div>
+              <p>Privacy controls, blocking and reporting are part of the experience, not an afterthought.</p>
+            </div>
+            <div className="mk-safety-grid">
+              <article><LockKeyhole size={24} /><h3>Choose what you reveal.</h3><p>Control photo access and how much of yourself is visible.</p></article>
+              <article><ShieldCheck size={24} /><h3>Enforce your boundaries.</h3><p>Block or report unwanted behaviour directly from the product.</p></article>
+              <article><MessageCircle size={24} /><h3>Talk when it feels right.</h3><p>Matching opens the conversation. You decide what happens after that.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section className="mk-beta mk-shell">
+          <div className="mk-beta-card">
+            <div>
+              <p className="mk-eyebrow">TUNU IS GROWING WITH ITS MEMBERS</p>
+              <h2>Tell us what dating should feel like.</h2>
+              <p>Beta is where we listen, learn and make the product better before it gets bigger.</p>
+            </div>
+            <div className="mk-beta-mark"><img src="/pwa/tunu-mark.svg?v=2" alt="" /></div>
+          </div>
+        </section>
+
+        <section className="mk-final">
+          <div className="mk-shell mk-final-inner">
+            <div>
+              <p className="mk-eyebrow">YOUR NEXT HELLO</p>
+              <h2>Maybe she’s already here.</h2>
+              <p>Install TUNU and see who you notice.</p>
+              <button type="button" className="mk-cta mk-cta-light" onClick={requestInstall}>
+                Install TUNU <ArrowUpRight size={17} strokeWidth={2} />
+              </button>
+            </div>
+            <div className="mk-final-phone">
+              <div className="mk-phone mk-phone-final">
+                <div className="mk-phone-top"><span>9:41</span><strong>TUNU</strong><span>•••</span></div>
+                <img src="/marketing/step-match.webp" alt="TUNU match experience" loading="lazy" />
+              </div>
+            </div>
+          </div>
+          <div className="mk-footer-word" aria-hidden="true">TUNU</div>
+        </section>
+      </main>
+
+      <footer className="mk-footer mk-shell">
+        <div className="mk-footer-top">
+          <div>
+            <a className="mk-footer-logo" href="#">
+              <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" />
+            </a>
+            <p>Dating for women who love women.</p>
+          </div>
+          <div className="mk-footer-links">
+            <div><strong>TUNU</strong><a href="#product">Product</a><a href="#community">Community</a><a href="#privacy">Privacy controls</a><a href="#safety">Safety</a></div>
+            <div><strong>Help</strong><button onClick={() => openInfo("guidelines")}>Guidelines</button><button onClick={() => openInfo("support")}>Support</button></div>
+            <div><strong>Legal</strong><button onClick={() => openInfo("privacy")}>Privacy</button><button onClick={() => openInfo("terms")}>Terms</button><span>18+ only</span></div>
+          </div>
         </div>
-        <div className="section-heading-aside">
-          <p>TUNU is designed to make lesbian dating feel simple from the moment you arrive.</p>
-          <figure className="how-illustration">
-            <span className="how-art-spark">✦</span>
-            <img src="/marketing/tunu-spark.svg" alt="Playful TUNU illustration of two women meeting around a heart and conversation spark" />
-            <figcaption>say hi. see what happens.</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div className="step-grid">
-        <article className="step-card peach">
-          <span className="step-number">01</span>
-          <div className="step-visual"><img src="/marketing/step-profile.webp" alt="Illustrated TUNU profile card for an adult woman with interests and a dating prompt" loading="lazy" /></div>
-          <h3>Be unmistakably you.</h3>
-          <p>Add the details that make it easier for the right woman to notice you.</p>
-        </article>
-        <article className="step-card lilac">
-          <span className="step-number">02</span>
-          <div className="step-visual"><img src="/marketing/step-match.webp" alt="Illustration of two adult women connecting over shared interests" loading="lazy" /></div>
-          <h3>Find your kind of person.</h3>
-          <p>Explore profiles, notice the little things, and follow the feeling when someone stands out.</p>
-        </article>
-        <article className="step-card butter">
-          <span className="step-number">03</span>
-          <div className="step-visual"><img src="/marketing/step-chat.webp" alt="Illustration of two adult women starting a conversation on TUNU" loading="lazy" /></div>
-          <h3>Say hello.</h3>
-          <p>No perfect opener required. A good conversation only needs somewhere to start.</p>
-        </article>
-      </div>
-    </div>
-  </section>
+        <div className="mk-footer-bottom"><span>© 2026 TUNU</span><span>Made for women who love women.</span></div>
+      </footer>
 
-  <section className="community shell">
-    <div className="community-copy">
-      <p className="section-kicker">MORE WAYS TO SEE YOURSELF HERE</p>
-      <h2>Different women.<br />Different stories.<br /><span>Same possibility.</span></h2>
-      <p>Dating does not have one look. TUNU is for adult women across backgrounds, styles and stages of life who want a space where lesbian connection is the point, not an afterthought.</p>
-      <button type="button" className="pill-button" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={15} /></button>
+      <dialog
+        ref={dialog}
+        className="mk-dialog"
+        aria-labelledby="dialog-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+              dialog.current?.close();
+            }
+          }
+        }}
+      >
+        <button type="button" className="mk-dialog-close" aria-label="Close dialog" onClick={() => dialog.current?.close()}><X size={21} /></button>
+        <img src="/pwa/tunu-mark.svg?v=2" alt="" className="mk-dialog-mark" />
+        <h2 id="dialog-title">{info[0]}</h2>
+        <p>{info[1]}</p>
+        <button type="button" className="mk-cta" onClick={() => dialog.current?.close()}>Back to TUNU</button>
+      </dialog>
     </div>
-    <div className="community-collage">
-      <figure className="community-photo photo-a"><img src="https://images.pexels.com/photos/5838312/pexels-photo-5838312.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="A diverse couple sharing a tender moment" /></figure>
-      <figure className="community-photo photo-b"><img src="https://images.pexels.com/photos/9049730/pexels-photo-9049730.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Two women smiling and taking a selfie together" /></figure>
-      <div className="community-badge">made for women<br />who love women ✳</div>
-    </div>
-  </section>
-
-  <section className="safety" id="safety">
-    <div className="shell safety-inner">
-      <div className="safety-copy">
-        <p className="section-kicker">YOUR HEART. YOUR TERMS.</p>
-        <h2>Fun should still feel <span>safe.</span></h2>
-        <p>Good dating starts with confidence. TUNU is being designed with privacy, profile controls and clear ways to deal with unwanted behaviour from the beginning.</p>
-        <span className="dev-note">TUNU is in development. Photo privacy, blocking and reporting are available; profile verification is planned.</span>
-      </div>
-      <div className="safety-list">
-        <details open>
-          <summary><span>01</span> Choose what you share <b>+</b></summary>
-          <p>Thoughtful profile visibility and privacy controls, so you can decide how you show up and what others see.</p>
-        </details>
-        <details>
-          <summary><span>02</span> More confidence in who you meet <b>+</b></summary>
-          <p>Profile verification is planned to help members make more informed choices about who they connect with.</p>
-        </details>
-        <details>
-          <summary><span>03</span> Boundaries that are easy to enforce <b>+</b></summary>
-          <p>Blocking and reporting are built into profiles and conversations so support is never far away.</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <section className="closing shell">
-    <div className="closing-card">
-      <div>
-        <p className="section-kicker">YOUR NEXT HELLO COULD BE A GOOD ONE</p>
-        <h2>Meet someone<br /><span>worth deleting the app for.</span></h2>
-        <p>Easy to join. Fun to use. Built for lesbian connection.</p>
-        <button type="button" className="pill-button dark" onClick={requestInstall}>Install TUNU <ArrowUpRightIcon size={15} /></button>
-      </div>
-      <figure>
-        <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two women enjoying a date together" />
-      </figure>
-    </div>
-  </section>
-</main>
-
-<footer className="shell">
-  <div className="footer-main">
-    <div>
-      <a className="wordmark footer-logo" href="#">
-        <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" style={{ display: "block", width: 132, height: "auto" }} />
-      </a>
-      <p>Lesbian dating, made to feel easy.</p>
-    </div>
-    <div className="footer-links">
-      <div><strong>TUNU</strong><a href="#why-tunu">Why TUNU</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a></div>
-      <div><strong>Help</strong><button onClick={() => openInfo("guidelines")}>Guidelines</button><button onClick={() => openInfo("support")}>Support</button><button onClick={() => openInfo("privacy")}>Privacy</button></div>
-      <div><strong>Legal</strong><button onClick={() => openInfo("terms")}>Terms</button><span>18+ only</span></div>
-    </div>
-  </div>
-  <div className="footer-bottom"><span>© <span id="year">2026</span> TUNU</span><span>Made for women who love women.</span></div>
-</footer>
-
-<dialog ref={dialog} aria-labelledby="dialog-title" onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.current?.close();}}}>
-<button className="dialog-close" aria-label="Close dialog" onClick={()=>dialog.current?.close()}><X size={20} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" /></button>
-<span className="dialog-flower" aria-hidden="true">✳</span><p className="section-kicker">TUNU IS TAKING SHAPE</p><h2 id="dialog-title">{info[0]}</h2><p>{info[1]}</p><button className="pill-button" onClick={()=>dialog.current?.close()}>Back to TUNU <ArrowLeftIcon size={14} /></button>
-</dialog></div>;
+  );
 }
