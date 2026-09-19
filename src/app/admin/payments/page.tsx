@@ -36,6 +36,8 @@ export default async function AdminPaymentsPage() {
   if (!access.ok) return null;
 
   const since = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
+  const paystackReady = Boolean(env.PAYSTACK_SECRET_KEY?.trim());
+  const recurringReady = paystackReady && Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
 
   const [metrics, transactions, subscriptions] = await Promise.all([
     env.DB.prepare(`
@@ -120,7 +122,9 @@ export default async function AdminPaymentsPage() {
             <h2>Track TUNU+ payments and recurring subscriptions.</h2>
             <p>Paystack transaction references, amounts and subscription state only. Card numbers and payment PINs are never stored by TUNU.</p>
           </div>
-          <b className={styles.provider}>Paystack</b>
+          <b className={styles.provider}>
+            {!paystackReady ? "Paystack setup required" : recurringReady ? "Paystack ready" : "M-PESA ready · card plan missing"}
+          </b>
         </section>
 
         <section className={styles.kpis}>
