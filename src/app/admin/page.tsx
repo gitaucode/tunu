@@ -1,9 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { canManageAccountStatus, getAdminRole, isAdminHostname } from "@/lib/admin";
+import { canManageAccountStatus, getAdminAccess, isAdminHostname } from "@/lib/admin";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import { getCurrentSession } from "@/lib/session";
-import AdminLogin from "./admin-login";
 import { EmailTestButton, ReportAction, UserStatusAction } from "./moderation-actions";
 import styles from "./admin.module.css";
 
@@ -22,24 +20,34 @@ export default async function AdminDashboardPage() {
   const host = requestHeaders.get("host") || "";
   if (!isAdminHostname(host)) redirect("https://admin.jointunu.com");
 
-  const session = await getCurrentSession();
-  if (!session) return <AdminLogin />;
-
   const env = await getCloudflareEnv();
-  const role = await getAdminRole(env.DB, session.user.id);
-  if (!role) {
+  const access = await getAdminAccess(env.DB, requestHeaders, env);
+  if (!access.ok) {
+    const title = access.reason === "missing_config"
+      ? "Admin verification needs configuration."
+      : access.reason === "not_admin"
+        ? "Admin access required."
+        : "Cloudflare Access verification failed.";
+    const copy = access.reason === "missing_config"
+      ? "TUNU Admin needs the Cloudflare Access team domain and application audience configured before it can verify Access tokens."
+      : access.reason === "not_admin"
+        ? `${access.email} passed Cloudflare Access, but that email has not been granted a TUNU Admin role.`
+        : "This request did not contain a valid Cloudflare Access application token.";
+
     return (
       <main className={styles.accessPage}>
         <section className={styles.accessCard}>
           <img src="/pwa/tunu-mark.svg?v=2" alt="" width={52} height={52} />
           <span className={styles.eyebrow}>TUNU INTERNAL</span>
-          <h1>Admin access required.</h1>
-          <p>This TUNU account is signed in, but it does not have an admin or moderator role.</p>
+          <h1>{title}</h1>
+          <p>{copy}</p>
           <a href="https://jointunu.com" className={styles.back}>Return to TUNU</a>
         </section>
       </main>
     );
   }
+
+  const { role, email: adminEmail } = access.identity;
 
   const since = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
 
@@ -119,11 +127,9 @@ export default async function AdminDashboardPage() {
     }>(),
     env.DB.prepare(`
       SELECT
-        ma.action, ma.notes, ma.metadata_json, ma.created_at,
-        actor.display_name AS actor_name,
+        ma.action, ma.notes, ma.metadata_json, ma.created_at, ma.actor_email,
         target.display_name AS target_name
       FROM moderation_actions ma
-      LEFT JOIN profiles actor ON actor.user_id = ma.actor_user_id
       LEFT JOIN profiles target ON target.user_id = ma.target_user_id
       ORDER BY ma.created_at DESC
       LIMIT 40
@@ -132,7 +138,7 @@ export default async function AdminDashboardPage() {
       notes: string | null;
       metadata_json: string;
       created_at: number;
-      actor_name: string | null;
+      actor_email: string | null;
       target_name: string | null;
     }>(),
     env.DB.prepare(`
@@ -157,7 +163,7 @@ export default async function AdminDashboardPage() {
         <div>
           <span className={styles.eyebrow}>INTERNAL · {role.toUpperCase()}</span>
           <h1>Moderation & product health.</h1>
-          <p>Reports, flagged accounts, delivery configuration and high-level product signals. No private message content is shown here.</p>
+          <p>Reports, flagged accounts, delivery configuration and high-level product signals. Signed in through Cloudflare Access as {adminEmail}.</p>
         </div>
         <a href="https://jointunu.com" className={styles.back}>Open TUNU</a>
       </header>
@@ -243,7 +249,7 @@ export default async function AdminDashboardPage() {
         <div className={styles.auditList}>
           {actions.results.length ? actions.results.map((action, index) => (
             <div key={`${action.created_at}-${index}`}>
-              <span><strong>{action.actor_name || "TUNU moderator"}</strong> · {action.action.replaceAll("_", " ")}</span>
+              <span><strong>{action.actor_email || "TUNU admin"}</strong> · {action.action.replaceAll("_", " ")}</span>
               <small>{action.target_name || "member"} · {formatDate(action.created_at)}{action.notes ? ` · ${action.notes}` : ""}</small>
             </div>
           )) : <p className={styles.empty}>No moderation actions yet.</p>}
