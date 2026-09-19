@@ -199,7 +199,7 @@ export async function disablePaystackSubscription(
   });
 }
 
-async function fetchPaystackSubscription(
+export async function fetchPaystackSubscription(
   env: CloudflareEnv,
   subscriptionCode: string,
 ) {
