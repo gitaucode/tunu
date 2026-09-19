@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { tryTrackEvent } from "@/lib/analytics";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { tryCreateNotification } from "@/lib/notifications";
@@ -108,6 +109,12 @@ export async function POST(
       userId: conversation.recipient_id,
       type: "message",
       payload: { conversationId, senderId: session.user.id, messageId },
+      createdAt: now,
+    });
+    await tryTrackEvent(env, {
+      userId: session.user.id,
+      name: "first_message_sent",
+      dedupeKey: `first_message_sent:${session.user.id}`,
       createdAt: now,
     });
   }

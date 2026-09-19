@@ -8,6 +8,7 @@ type Preferences = {
   messages: boolean;
   likes: boolean;
   introductions: boolean;
+  emailActivity: boolean;
 };
 
 function decodeApplicationServerKey(value: string) {
@@ -62,6 +63,8 @@ export default function NotificationSettings({ initial, vapidPublicKey }: { init
     if (!response.ok) {
       setPreferences(previous);
       setError(data.error || "Could not save notification preferences.");
+    } else {
+      setNotice("Notification preferences saved.");
     }
   }
 
@@ -133,7 +136,7 @@ export default function NotificationSettings({ initial, vapidPublicKey }: { init
     }
   }
 
-  const rows: Array<{ key: keyof Preferences; title: string; copy: string }> = [
+  const rows: Array<{ key: "matches" | "messages" | "likes" | "introductions"; title: string; copy: string }> = [
     { key: "matches", title: "New matches", copy: "When mutual interest turns into a match." },
     { key: "messages", title: "Messages", copy: "When a match sends you a new message." },
     { key: "likes", title: "Likes you", copy: "When someone likes you before you match." },
@@ -147,6 +150,18 @@ export default function NotificationSettings({ initial, vapidPublicKey }: { init
         <button type="button" onClick={() => void (pushEnabled ? disablePush() : enablePush())} disabled={saving || checkingPush}>
           {checkingPush ? "Checking…" : pushEnabled ? "Turn off" : "Turn on"}
         </button>
+      </div>
+
+      <div className={styles.pushControl}>
+        <span><strong>Email activity alerts</strong><small>Optional emails for matches, messages, likes and introductions. Message emails are throttled to avoid inbox noise.</small></span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={preferences.emailActivity}
+          className={preferences.emailActivity ? styles.switchOn : styles.switchOff}
+          onClick={() => void save({ ...preferences, emailActivity: !preferences.emailActivity })}
+          disabled={saving}
+        ><span /></button>
       </div>
 
       <div className={styles.notificationRows}>

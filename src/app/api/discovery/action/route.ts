@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { tryTrackEvent } from "@/lib/analytics";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
@@ -72,6 +73,13 @@ export async function POST(request: Request) {
       DO UPDATE SET action = excluded.action, created_at = excluded.created_at
     `).bind(session.user.id, targetUserId, action, now).run();
 
+    await tryTrackEvent(env, {
+      userId: session.user.id,
+      name: "first_swipe",
+      dedupeKey: `first_swipe:${session.user.id}`,
+      createdAt: now,
+    });
+
     return NextResponse.json({ ok: true, matched: false, seeded: true });
   }
 
@@ -80,6 +88,12 @@ export async function POST(request: Request) {
       INSERT OR IGNORE INTO passes (sender_id, recipient_id, created_at)
       VALUES (?, ?, ?)
     `).bind(session.user.id, targetUserId, now).run();
+    await tryTrackEvent(env, {
+      userId: session.user.id,
+      name: "first_swipe",
+      dedupeKey: `first_swipe:${session.user.id}`,
+      createdAt: now,
+    });
     return NextResponse.json({ ok: true, matched: false });
   }
 
@@ -106,6 +120,15 @@ export async function POST(request: Request) {
     INSERT OR IGNORE INTO likes (sender_id, recipient_id, created_at)
     VALUES (?, ?, ?)
   `).bind(session.user.id, targetUserId, now).run();
+
+  if (action === "interest") {
+    await tryTrackEvent(env, {
+      userId: session.user.id,
+      name: "first_swipe",
+      dedupeKey: `first_swipe:${session.user.id}`,
+      createdAt: now,
+    });
+  }
 
   const reciprocal = await env.DB.prepare(`
     SELECT 1 FROM likes WHERE sender_id = ? AND recipient_id = ? LIMIT 1
@@ -158,6 +181,11 @@ export async function POST(request: Request) {
   }
 
   if (createdNewMatch) {
+    await tryTrackEvent(env, {
+      userId: session.user.id,
+      name: "match_created",
+      createdAt: now,
+    });
     await Promise.all([
       tryCreateNotification(env, {
         userId: session.user.id,

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { tryTrackEvent } from "@/lib/analytics";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
@@ -65,5 +66,13 @@ export async function POST(request: Request) {
     `).bind(session.user.id, session.user.id, session.user.id, session.user.id),
   ]);
 
-  return NextResponse.json({ ok: true, restored: Number(realPasses?.count || 0) + Number(seededPasses?.count || 0) });
+  const restored = Number(realPasses?.count || 0) + Number(seededPasses?.count || 0);
+  if (restored > 0) {
+    await tryTrackEvent(env, {
+      userId: session.user.id,
+      name: "replay_used",
+      properties: { restored },
+    });
+  }
+  return NextResponse.json({ ok: true, restored });
 }
