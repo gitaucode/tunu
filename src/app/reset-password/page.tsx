@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWordmark from "@/components/brand-wordmark";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -65,7 +66,7 @@ export default function ResetPasswordPage() {
       <div className={styles.shell}>
         <header className={styles.authHeader}>
           <Link href="/login" className={styles.logo} aria-label="TUNU">
-            <img src="/brand/tunu-lockup-horizontal.svg?v=1" alt="TUNU" width={136} height={34} style={{ display: "block", width: 136, height: "auto" }} />
+            <BrandWordmark width={136} />
           </Link>
           <Link href="/login" className={styles.back}>Back to login</Link>
         </header>
