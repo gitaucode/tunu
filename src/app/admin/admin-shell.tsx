@@ -7,6 +7,7 @@ import {
   MessageSquareWarning,
   Palette,
   Radio,
+  SlidersHorizontal,
   Settings2,
   ShieldCheck,
   Users,
@@ -29,6 +30,7 @@ const navItems = [
   { href: "/admin/actions", label: "Action log", icon: ShieldCheck },
   { href: "/admin/product-signals", label: "Product signals", icon: BarChart3 },
   { href: "/admin/app-controls", label: "App controls", icon: Settings2 },
+  { href: "/admin/product-settings", label: "Product settings", icon: SlidersHorizontal },
   { href: "/admin/branding", label: "Branding", icon: Palette },
   { href: "/admin/system", label: "System", icon: Radio },
 ] as const;
@@ -40,6 +42,7 @@ const pageTitles: Record<string, string> = {
   "/admin/actions": "Action log",
   "/admin/product-signals": "Product signals",
   "/admin/app-controls": "App controls",
+  "/admin/product-settings": "Product settings",
   "/admin/branding": "Branding",
   "/admin/system": "System",
 };

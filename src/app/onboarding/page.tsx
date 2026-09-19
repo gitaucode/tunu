@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getProductSettings } from "@/lib/product-settings";
 import ProfileForm, { type ProfileFormInitialData } from "./profile-form";
 import ResumeHandoff from "./resume-handoff";
 import styles from "./onboarding.module.css";
@@ -20,7 +21,7 @@ export default async function OnboardingPage({
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [profile, preferences, interests, prompt] = await Promise.all([
+  const [profile, preferences, interests, prompt, productSettings] = await Promise.all([
     env.DB.prepare(`
       SELECT display_name, date_of_birth, city, country_code, latitude, longitude,
         bio, dating_intention, profile_completed_at
@@ -49,8 +50,9 @@ export default async function OnboardingPage({
       .all<{ interest_id: string }>(),
     env.DB.prepare(`
       SELECT answer FROM profile_prompts
-      WHERE user_id = ? AND prompt_key = 'ideal_first_date' LIMIT 1
+      WHERE user_id = ? ORDER BY position ASC LIMIT 1
     `).bind(session.user.id).first<{ answer: string }>(),
+    getProductSettings(env.DB),
   ]);
 
   const params = await searchParams;
@@ -81,17 +83,17 @@ export default async function OnboardingPage({
       ? { latitude: profile.latitude, longitude: profile.longitude }
       : null,
     bio: profile.bio,
-    datingIntention: profile.dating_intention || "long_term",
-    minAge: preferences?.min_age ?? 24,
-    maxAge: preferences?.max_age ?? 45,
-    maxDistanceKm: preferences?.max_distance_km ?? 50,
+    datingIntention: profile.dating_intention || productSettings.onboardingDefaultIntention,
+    minAge: preferences?.min_age ?? productSettings.onboardingDefaultMinAge,
+    maxAge: preferences?.max_age ?? productSettings.onboardingDefaultMaxAge,
+    maxDistanceKm: preferences?.max_distance_km ?? productSettings.onboardingDefaultDistanceKm,
     interests: (interests.results || []).map((item) => item.interest_id),
     promptAnswer: prompt?.answer || "",
   } : undefined;
 
   return (
     <main className={styles.onboardingPage}>
-      <ProfileForm userId={session.user.id} initialName={session.user.name || ""} initialData={initialData} />
+      <ProfileForm userId={session.user.id} initialName={session.user.name || ""} initialData={initialData} productSettings={productSettings} />
     </main>
   );
 }
