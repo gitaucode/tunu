@@ -73,6 +73,14 @@ type PaystackSubscriptionData = {
   } | number | null;
 };
 
+type PaystackRefundData = {
+  status?: string;
+  transaction_reference?: string;
+  refund_reference?: string | null;
+  amount?: number | string;
+  currency?: string;
+};
+
 type PaystackInvoiceData = {
   invoice_code?: string;
   amount?: number;
@@ -481,6 +489,28 @@ export async function processPaystackWebhook(
     ).run();
 
     await rememberEvent(env, eventKey, event, code);
+    return { handled: true };
+  }
+
+  if (event === "refund.processed") {
+    const refund = data as unknown as PaystackRefundData;
+    const reference = String(refund.transaction_reference || "").trim();
+    const refundReference = String(refund.refund_reference || "").trim();
+    const eventKey = `refund.processed:${refundReference || reference}`;
+    if (!reference || await eventAlreadyProcessed(env, eventKey)) {
+      return { handled: Boolean(reference), duplicate: true };
+    }
+
+    const local = await env.DB.prepare(
+      "SELECT id FROM billing_transactions WHERE reference = ? LIMIT 1",
+    ).bind(reference).first<{ id: string }>();
+    if (!local) return { handled: false };
+
+    await env.DB.prepare(
+      "UPDATE billing_transactions SET status = 'refunded', updated_at = ? WHERE reference = ?",
+    ).bind(Math.floor(Date.now() / 1000), reference).run();
+
+    await rememberEvent(env, eventKey, event, refundReference || reference);
     return { handled: true };
   }
 
