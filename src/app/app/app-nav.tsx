@@ -121,7 +121,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
             <div className={styles.accountDropdown} role="menu">
               <div className={styles.accountIdentity}>
                 <span className={styles.accountAvatarLarge}>{photoId ? <img src={`/api/photos/${photoId}`} alt="" /> : displayName.charAt(0).toUpperCase()}</span>
-                <div><strong>{displayName}</strong><span>{plusActive ? "TUNU+ member" : plusEnabled ? "TUNU Free" : "TUNU member"}</span></div>
+                <div><strong>{displayName}</strong><span>{plusEnabled && plusActive ? "TUNU+ member" : plusEnabled ? "TUNU Free" : "TUNU member"}</span></div>
               </div>
 
               {plusEnabled ? (
