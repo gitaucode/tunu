@@ -185,6 +185,20 @@ export async function getPaystackSubscriptionManageLink(
   );
 }
 
+export async function disablePaystackSubscription(
+  env: CloudflareEnv,
+  subscriptionCode: string,
+  emailToken: string,
+) {
+  return paystackRequest<Record<string, never>>(env, "/subscription/disable", {
+    method: "POST",
+    body: JSON.stringify({
+      code: subscriptionCode,
+      token: emailToken,
+    }),
+  });
+}
+
 async function fetchPaystackSubscription(
   env: CloudflareEnv,
   subscriptionCode: string,
