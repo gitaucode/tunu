@@ -8,6 +8,8 @@ export type CloudflareEnv = {
   APP_URL?: string;
   MARKETING_URL?: string;
   ADMIN_URL?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
   RESEND_API_KEY?: string;
   TUNU_EMAIL_FROM?: string;
   GOOGLE_CLIENT_ID?: string;
