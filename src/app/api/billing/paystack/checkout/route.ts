@@ -4,13 +4,82 @@ import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { initializePaystackTransaction } from "@/lib/paystack";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
-import { getTunuPlusPrice } from "@/lib/tunu-plus";
 
-const MODES = new Set(["card_monthly", "mpesa_30d"]);
+type CheckoutMode =
+  | "card_weekly"
+  | "card_monthly"
+  | "card_annual"
+  | "mpesa_7d"
+  | "mpesa_30d"
+  | "mpesa_365d";
 
-function makeReference(mode: string) {
+type CheckoutOption = {
+  kind: "subscription_initial" | "prepaid";
+  amountKes: number;
+  accessDays: number | null;
+  channels: string[];
+  label: string;
+};
+
+const OPTIONS: Record<CheckoutMode, CheckoutOption> = {
+  card_weekly: {
+    kind: "subscription_initial",
+    amountKes: 450,
+    accessDays: null,
+    channels: ["card"],
+    label: "TUNU+ Weekly",
+  },
+  card_monthly: {
+    kind: "subscription_initial",
+    amountKes: 1500,
+    accessDays: null,
+    channels: ["card"],
+    label: "TUNU+ Monthly",
+  },
+  card_annual: {
+    kind: "subscription_initial",
+    amountKes: 14000,
+    accessDays: null,
+    channels: ["card"],
+    label: "TUNU+ Annual",
+  },
+  mpesa_7d: {
+    kind: "prepaid",
+    amountKes: 450,
+    accessDays: 7,
+    channels: ["mobile_money"],
+    label: "TUNU+ 7 days",
+  },
+  mpesa_30d: {
+    kind: "prepaid",
+    amountKes: 1500,
+    accessDays: 30,
+    channels: ["mobile_money"],
+    label: "TUNU+ 30 days",
+  },
+  mpesa_365d: {
+    kind: "prepaid",
+    amountKes: 14000,
+    accessDays: 365,
+    channels: ["mobile_money"],
+    label: "TUNU+ 365 days",
+  },
+};
+
+function isCheckoutMode(value: string): value is CheckoutMode {
+  return value in OPTIONS;
+}
+
+function planForMode(env: Awaited<ReturnType<typeof getCloudflareEnv>>, mode: CheckoutMode) {
+  if (mode === "card_weekly") return env.PAYSTACK_PLAN_KES_WEEKLY?.trim();
+  if (mode === "card_monthly") return env.PAYSTACK_PLAN_KES_MONTHLY?.trim();
+  if (mode === "card_annual") return env.PAYSTACK_PLAN_KES_ANNUAL?.trim();
+  return undefined;
+}
+
+function makeReference(mode: CheckoutMode) {
   const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 18);
-  return `TUNU-${mode === "card_monthly" ? "CARD" : "MPESA"}-${Date.now()}-${suffix}`;
+  return `TUNU-${mode.toUpperCase().replaceAll("_", "-")}-${Date.now()}-${suffix}`;
 }
 
 export async function POST(request: Request) {
@@ -36,7 +105,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => ({})) as { mode?: string };
   const mode = String(body.mode || "");
-  if (!MODES.has(mode)) {
+  if (!isCheckoutMode(mode)) {
     return NextResponse.json({ error: "Choose a valid payment option." }, { status: 400 });
   }
 
@@ -52,29 +121,28 @@ export async function POST(request: Request) {
     );
   }
 
-  const price = getTunuPlusPrice(countryCode);
   const email = String(session.user.email || "").trim().toLowerCase();
   if (!email) {
     return NextResponse.json({ error: "Your account does not have an email address." }, { status: 400 });
   }
 
-  const plan = mode === "card_monthly" ? env.PAYSTACK_PLAN_KES_MONTHLY?.trim() : undefined;
-  if (mode === "card_monthly" && !plan) {
+  const option = OPTIONS[mode];
+  const plan = planForMode(env, mode);
+  if (mode.startsWith("card_") && !plan) {
     return NextResponse.json(
-      { error: "Monthly card billing has not been configured yet." },
+      { error: `${option.label} card billing has not been configured yet.` },
       { status: 503 },
     );
   }
 
   const reference = makeReference(mode);
-  const amount = Math.round(price.amount * 100);
-  const accessDays = mode === "mpesa_30d" ? 30 : null;
-  const kind = mode === "card_monthly" ? "subscription_initial" : "prepaid";
+  const amount = Math.round(option.amountKes * 100);
   const now = Math.floor(Date.now() / 1000);
   const metadata = {
     tunu_user_id: session.user.id,
     billing_mode: mode,
-    access_days: accessDays,
+    billing_label: option.label,
+    access_days: option.accessDays,
   };
 
   await env.DB.prepare(`
@@ -87,9 +155,9 @@ export async function POST(request: Request) {
     crypto.randomUUID(),
     session.user.id,
     reference,
-    kind,
+    option.kind,
     amount,
-    accessDays,
+    option.accessDays,
     JSON.stringify(metadata),
     now,
     now,
@@ -103,7 +171,7 @@ export async function POST(request: Request) {
       currency: "KES",
       reference,
       callbackUrl: `${origin}/api/billing/paystack/callback`,
-      channels: mode === "card_monthly" ? ["card"] : ["mobile_money"],
+      channels: option.channels,
       plan,
       metadata,
     });
