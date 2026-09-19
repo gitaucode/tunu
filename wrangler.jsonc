@@ -79,9 +79,7 @@
   ],
   "secrets": {
     "required": [
-      "BETTER_AUTH_SECRET",
-      "RESEND_API_KEY",
-      "TUNU_EMAIL_FROM"
+      "BETTER_AUTH_SECRET"
     ]
   },
   "assets": {
