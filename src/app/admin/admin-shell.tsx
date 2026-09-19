@@ -28,7 +28,7 @@ const navItems = [
   { href: "/admin/reports", label: "Reports", icon: MessageSquareWarning, badge: true },
   { href: "/admin/members", label: "Members", icon: Users },
   { href: "/admin/actions", label: "Action log", icon: ShieldCheck },
-  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/product-signals", label: "Analytics", icon: BarChart3 },
   { href: "/admin/app-controls", label: "App controls", icon: Settings2 },
   { href: "/admin/product-settings", label: "Product settings", icon: SlidersHorizontal },
   { href: "/admin/branding", label: "Branding", icon: Palette },

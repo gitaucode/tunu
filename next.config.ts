@@ -71,6 +71,12 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        source: "/admin/analytics",
+        has: [{ type: "host", value: "^admin\\.jointunu\\.com$" }],
+        destination: "/admin/product-signals",
+        permanent: false,
+      },
+      {
         source: "/admin/:path*",
         has: [{ type: "host", value: "^jointunu\\.com$" }],
         destination: "https://admin.jointunu.com/admin/:path*",
