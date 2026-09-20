@@ -43,7 +43,7 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
   const [signingOut, setSigningOut] = useState(false);
   const [notificationBadge, setNotificationBadge] = useState(unreadNotifications);
   const nav: NavItem[] = [
-    { label: "Meet", href: "/app/swipe", icon: "meet" },
+    { label: "Meet", href: "/app/meet", icon: "meet" },
     { label: "Discover", href: "/app/discover", icon: "discover" },
     { label: "Matches", href: "/app/matches", icon: "matches", badge: incomingLikes },
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
