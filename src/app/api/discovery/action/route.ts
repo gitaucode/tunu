@@ -168,6 +168,12 @@ export async function POST(request: Request) {
     introductionTemplateKey = templateKey;
   }
 
+  // Meet treats old swipe-left records as legacy history, not a permanent rejection.
+  // If the member now explicitly shows interest, clear any old pass first.
+  await env.DB.prepare(`
+    DELETE FROM passes WHERE sender_id = ? AND recipient_id = ?
+  `).bind(session.user.id, targetUserId).run();
+
   await env.DB.prepare(`
     INSERT OR IGNORE INTO likes (sender_id, recipient_id, created_at)
     VALUES (?, ?, ?)
