@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
 
 type RewindAction = "interest" | "pass";
 
@@ -16,6 +17,11 @@ export async function POST(request: Request) {
   const env = await getCloudflareEnv();
   const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
   if (restricted) return restricted;
+
+  const plusStatus = await getTunuPlusStatus(env, session.user.id);
+  if (!plusStatus.active) {
+    return NextResponse.json({ error: "Rewind is a TUNU+ feature." }, { status: 403 });
+  }
 
   const body = await request.json().catch(() => ({})) as {
     targetUserId?: string;
