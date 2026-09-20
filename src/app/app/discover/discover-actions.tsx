@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, LockKeyhole, RotateCcw, Send, X } from "lucide-react";
+import { Heart, RotateCcw, Send, X } from "lucide-react";
 import {
   INTRODUCTION_TEMPLATES,
   INTRODUCTION_TEMPLATE_KEYS,
   type IntroductionTemplateKey,
 } from "@/lib/introductions";
 import MatchCelebration from "../match-celebration";
+import PlusUpgradeNudge from "../plus-upgrade-nudge";
 import styles from "./discover-actions.module.css";
 
 const iconProps = { strokeWidth: 1.8, absoluteStrokeWidth: true, "aria-hidden": true as const };
@@ -86,6 +87,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
   const [swipePreview, setSwipePreview] = useState<SwipeAction | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [upgradeNudgeOpen, setUpgradeNudgeOpen] = useState(false);
 
   useEffect(() => {
     const entry = readRewindEntry();
@@ -290,12 +292,11 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
           type="button"
           aria-label="Rewind last swipe"
           className={`${styles.secondaryAction} ${styles.rewind}`}
-          onClick={() => plusActive ? void rewind() : router.push("/app/plus")}
+          onClick={() => plusActive ? void rewind() : setUpgradeNudgeOpen(true)}
           disabled={plusActive ? !rewindEntry || Boolean(loading) : Boolean(loading)}
-          title={plusActive ? (rewindEntry ? "Rewind last swipe" : "Nothing to rewind yet") : "Rewind with TUNU+"}
+          title={plusActive ? (rewindEntry ? "Rewind last swipe" : "Nothing to rewind yet") : "Rewind last swipe"}
         >
           <RotateCcw {...iconProps} />
-          {!plusActive ? <span className={styles.lockBadge} aria-hidden="true"><LockKeyhole size={10} strokeWidth={2.2} /></span> : null}
           <span>{loading === "rewind" ? "Rewinding…" : "Rewind"}</span>
         </button>
 
@@ -325,6 +326,13 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
       {!swipePreview && notice ? <p className={styles.notice}>{notice}</p> : null}
       {!swipePreview && error ? <p className={styles.error}>{error}</p> : null}
+
+      <PlusUpgradeNudge
+        open={upgradeNudgeOpen}
+        onClose={() => setUpgradeNudgeOpen(false)}
+        title="Undo your last swipe"
+        description="Rewind lets you bring back the last profile when you change your mind. It is included with TUNU+."
+      />
     </div>
   );
 }
