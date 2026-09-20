@@ -115,7 +115,7 @@ export default function SwipeDeck({ cards, viewerPhotoId, hasMoreCandidates, onE
       <div className={polish.stack}>
         <div className={polish.frontCard}>
           <SwipeableCard key={next.profile.user_id} targetUserId={next.profile.user_id}>
-            <ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto viewerPlusActive={plusActive} />
+            <ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto viewerPlusActive={plusActive} variant="swipe" />
           </SwipeableCard>
         </div>
       </div>
@@ -126,12 +126,12 @@ export default function SwipeDeck({ cards, viewerPhotoId, hasMoreCandidates, onE
     <div className={polish.stack}>
       {next ? (
         <div className={polish.backCard} aria-hidden="true">
-          <ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewerPhotoId || null} showActions={false} viewerPlusActive={plusActive} />
+          <ProfileCard profile={next.profile} photos={next.photos} viewerPhotoId={viewerPhotoId || null} showActions={false} viewerPlusActive={plusActive} variant="swipe" />
         </div>
       ) : null}
       <div className={polish.frontCard}>
         <SwipeableCard key={current.profile.user_id} targetUserId={current.profile.user_id}>
-          <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto viewerPlusActive={plusActive} />
+          <ProfileCard profile={current.profile} photos={current.photos} viewerPhotoId={viewerPhotoId || null} priorityPhoto viewerPlusActive={plusActive} variant="swipe" />
         </SwipeableCard>
       </div>
     </div>
