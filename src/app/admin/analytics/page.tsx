@@ -79,8 +79,8 @@ export default async function AdminAnalyticsPage({
   const params = await searchParams;
   const range = analyticsRange(params.range);
   const data = await getAdminAnalytics(env, range);
-  const totalSwipes = data.likes + data.passes;
-  const likeShare = totalSwipes ? (data.likes / totalSwipes) * 100 : 0;
+  const totalDiscoveryDecisions = data.likes + data.passes;
+  const likeShare = totalDiscoveryDecisions ? (data.likes / totalDiscoveryDecisions) * 100 : 0;
   const matchRate = data.likes ? (data.matches / data.likes) * 100 : 0;
   const maxDaily = Math.max(1, ...data.daily.flatMap((point) => [point.signups, point.onboardings, point.activeMembers]));
   const periodStart = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
@@ -147,8 +147,8 @@ export default async function AdminAnalyticsPage({
         <section className={styles.panel}>
           <header><div><span>DISCOVERY</span><h3>Member actions</h3></div></header>
           <div className={styles.actionGrid}>
-            <article><Heart size={16} /><span>Likes</span><strong>{number(data.likes)}</strong><small>{percent(likeShare)} of swipes</small></article>
-            <article><BarChart3 size={16} /><span>Passes</span><strong>{number(data.passes)}</strong><small>{number(totalSwipes)} total swipes</small></article>
+            <article><Heart size={16} /><span>Likes</span><strong>{number(data.likes)}</strong><small>{percent(likeShare)} of recorded discovery decisions</small></article>
+            <article><BarChart3 size={16} /><span>Legacy passes</span><strong>{number(data.passes)}</strong><small>swipe-era pass records in this range</small></article>
             <article><Sparkles size={16} /><span>Matches</span><strong>{number(data.matches)}</strong><small>{percent(matchRate)} matches per like</small></article>
             <article><MessageCircle size={16} /><span>Introductions</span><strong>{number(data.introductions)}</strong><small>pre-match messages</small></article>
             <article className={styles.actionWide}><MessageCircle size={16} /><span>Messages sent</span><strong>{number(data.messages)}</strong><small>message count only, content is not read</small></article>
@@ -191,7 +191,7 @@ export default async function AdminAnalyticsPage({
 
       <section className={styles.note}>
         <strong>How “active” is measured</strong>
-        <span>An engaged member is someone who liked, passed, sent an introduction, sent a message, or swiped a beta profile. This is product engagement, not a login/session metric.</span>
+        <span>An engaged member is someone who liked, recorded a legacy pass, sent an introduction, sent a message, or interacted with a beta profile. This is product engagement, not a login/session metric.</span>
       </section>
       </div>
     </div>
