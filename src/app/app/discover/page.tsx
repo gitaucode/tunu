@@ -167,7 +167,7 @@ export default async function DiscoverHubPage() {
           return (
             <Link
               key={category.key}
-              href={`/app/swipe?discover=${encodeURIComponent(category.key)}`}
+              href={`/app/meet?discover=${encodeURIComponent(category.key)}`}
               prefetch
               className={`${styles.card} ${styles[category.tone]}`}
               aria-label={`${category.title}, ${count} ${count === 1 ? "person" : "people"}`}

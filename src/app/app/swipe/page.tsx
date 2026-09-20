@@ -7,7 +7,7 @@ import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import { ArrowUpRightIcon } from "@/components/directional-icons";
 import DiscoverPreferences from "../discover/discover-preferences";
-import SwipeExperience from "./swipe-experience";
+import MeetFeed from "./meet-feed";
 import styles from "../discover/discover.module.css";
 import polish from "../discover/discover-card-polish.module.css";
 
@@ -237,8 +237,8 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     ? [...realCandidates, ...seededCandidates.slice(0, seededSlots)]
     : realCandidates;
 
-  const hasMoreCandidates = ranked.length > productSettings.swipeDeckSize;
-  const visibleProfiles = ranked.slice(0, productSettings.swipeDeckSize);
+  const meetFeedSize = Math.max(productSettings.swipeDeckSize, 20);
+  const visibleProfiles = ranked.slice(0, meetFeedSize);
   const photoRows = await Promise.all(visibleProfiles.map(async (profile) => {
     const rows = await env.DB.prepare(`SELECT id, visibility FROM profile_photos WHERE user_id = ? ORDER BY is_primary DESC, position ASC, created_at ASC LIMIT 6`)
       .bind(profile.user_id).all<Photo>();
@@ -260,9 +260,9 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     <main className={`${styles.page} ${polish.pageClip}`}>
       <header className={styles.header}>
         <div>
-          <span className={styles.eyebrow}>{discoveryLabel ? "DISCOVER DECK" : "SWIPE"}</span>
-          <h1>{discoveryLabel ? <>Explore <span>{discoveryLabel.toLowerCase()}.</span></> : <>Meet your <span>next spark.</span></>}</h1>
-          <p className={styles.intro}>{discoveryLabel ? "A curated deck from Discover. Swipe at your own pace." : "One person at a time. Left to pass, right to like."}</p>
+          <span className={styles.eyebrow}>{discoveryLabel ? "DISCOVER" : "MEET"}</span>
+          <h1>{discoveryLabel ? <>Explore <span>{discoveryLabel.toLowerCase()}.</span></> : <>Meet at <span>your pace.</span></>}</h1>
+          <p className={styles.intro}>{discoveryLabel ? "A focused stream from Discover. Scroll when you’re ready." : "No snap decisions. Scroll through people, and tap Interested when someone catches your attention."}</p>
         </div>
         <DiscoverPreferences
           minAge={minAge}
@@ -284,12 +284,10 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         <Link href="/app/discover">Browse Discover <ArrowUpRightIcon size={13} /></Link>
       </div>
 
-      <SwipeExperience
+      <MeetFeed
         cards={cards}
         viewerPhotoId={viewer?.photo_id || null}
         discoveryLabel={discoveryLabel}
-        hasMoreCandidates={hasMoreCandidates}
-        replayEnabled={appSettings.replayEnabled}
         plusActive={plusStatus.active}
       />
     </main>

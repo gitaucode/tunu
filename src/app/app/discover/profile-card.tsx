@@ -43,7 +43,7 @@ type Props = {
   showActions?: boolean;
   priorityPhoto?: boolean;
   viewerPlusActive?: boolean;
-  variant?: "default" | "swipe";
+  variant?: "default" | "swipe" | "meet";
 };
 
 function formatIntention(value: string | null) {
@@ -76,10 +76,13 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
   const [expanded, setExpanded] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const historyPushedRef = useRef(false);
+  const detailGestureRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const interestLabels = profile.interest_labels?.split("||").filter(Boolean) || [];
   const targetPhotoId = photos[0]?.id || profile.photo_id || null;
   const historyMarker = `tunu-profile-${profile.user_id}`;
   const swipeVariant = variant === "swipe";
+  const meetVariant = variant === "meet";
+  const immersiveVariant = swipeVariant || meetVariant;
   const safetyControl = showActions && !expanded
     ? (isSeeded
       ? <SeededProfileInfo />
@@ -224,6 +227,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
             viewerPhotoId={viewerPhotoId || null}
             targetPhotoId={targetPhotoId}
             onDismiss={closeExpanded}
+            mode={meetVariant ? "meet" : "default"}
           />
         </div>
       </section>
@@ -233,7 +237,22 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
 
   return (
     <>
-      <section className={`${styles.discoverCard} ${polish.card} ${swipeVariant ? polish.swipeCard : ""}`}>
+      <section
+        className={`${styles.discoverCard} ${polish.card} ${immersiveVariant ? polish.swipeCard : ""} ${meetVariant ? polish.meetCard : ""}`}
+        onPointerDown={meetVariant ? (event) => {
+          if (event.target instanceof Element && event.target.closest("button,a,input,textarea,select,[data-no-swipe]")) return;
+          detailGestureRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+        } : undefined}
+        onPointerUp={meetVariant ? (event) => {
+          const start = detailGestureRef.current;
+          detailGestureRef.current = null;
+          if (!start || start.pointerId !== event.pointerId) return;
+          const dx = event.clientX - start.x;
+          const dy = event.clientY - start.y;
+          if (dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.35) openExpanded();
+        } : undefined}
+        onPointerCancel={meetVariant ? () => { detailGestureRef.current = null; } : undefined}
+      >
         <div className={`${styles.photo} ${polish.photo}`}>
           {photos.length ? (
             <DiscoverPhotoCarousel
@@ -242,15 +261,15 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               displayName={profile.display_name}
               preloadNext={showActions}
               priority={priorityPhoto}
-              variant={swipeVariant ? "immersive" : "card"}
+              variant={immersiveVariant ? "immersive" : "card"}
               activeIndex={showActions ? photoIndex : undefined}
               onIndexChange={showActions ? setPhotoIndex : undefined}
             />
           ) : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
-          {swipeVariant && safetyControl ? <div className={polish.swipeSafety}>{safetyControl}</div> : null}
+          {immersiveVariant && safetyControl ? <div className={polish.swipeSafety}>{safetyControl}</div> : null}
         </div>
-        {swipeVariant ? (
-          <div className={polish.swipeOverlay}>
+        {immersiveVariant ? (
+          <div className={`${polish.swipeOverlay} ${meetVariant ? polish.meetOverlay : ""}`}>
             <div className={polish.swipeIdentityRow}>
               <div className={polish.swipeIdentityCopy}>
                 <h2>
@@ -303,7 +322,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
                 viewerPhotoId={viewerPhotoId || null}
                 targetPhotoId={targetPhotoId}
                 plusActive={viewerPlusActive}
-                variant="swipe"
+                variant={meetVariant ? "meet" : "swipe"}
               />
             ) : null}
           </div>

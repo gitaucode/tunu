@@ -12,6 +12,7 @@ type Props = {
   viewerPhotoId?: string | null;
   targetPhotoId?: string | null;
   onDismiss: () => void;
+  mode?: "default" | "meet";
 };
 
 type DiscoveryAction = "interest" | "pass";
@@ -44,6 +45,7 @@ export default function ProfileDetailActions({
   viewerPhotoId,
   targetPhotoId,
   onDismiss,
+  mode = "default",
 }: Props) {
   const [loading, setLoading] = useState<DiscoveryAction | "favorite" | null>(null);
   const [favorited, setFavorited] = useState(false);
@@ -156,16 +158,18 @@ export default function ProfileDetailActions({
       ) : null}
 
       <div className={styles.actions} aria-label={`Actions for ${displayName}`}>
-        <button
-          type="button"
-          className={`${styles.action} ${styles.pass}`}
-          onClick={() => void act("pass")}
-          disabled={Boolean(loading)}
-          aria-label={`Pass on ${displayName}`}
-          title="Pass"
-        >
-          <X {...iconProps} />
-        </button>
+        {mode === "default" ? (
+          <button
+            type="button"
+            className={`${styles.action} ${styles.pass}`}
+            onClick={() => void act("pass")}
+            disabled={Boolean(loading)}
+            aria-label={`Pass on ${displayName}`}
+            title="Pass"
+          >
+            <X {...iconProps} />
+          </button>
+        ) : null}
 
         <button
           type="button"

@@ -143,3 +143,13 @@
   .swipeBioBlock p{font-size:11px}
   .swipeTags span{padding:6px 8px;font-size:8.5px}
 }
+
+
+/* Meet keeps the immersive card but changes the interaction model to vertical browsing. */
+.meetCard{touch-action:pan-y}
+.meetOverlay{}
+@media(max-width:760px){
+  .meetCard{box-shadow:none}
+  .meetOverlay{padding-bottom:18px!important}
+  .meetOverlay .swipeIntentOrb{background:rgba(25,17,28,.50)}
+}
