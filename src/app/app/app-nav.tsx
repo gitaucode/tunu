@@ -8,6 +8,7 @@ import {
   Compass,
   Crown,
   Flame,
+  Gift,
   LogOut,
   MessageCircle,
   Settings,
@@ -35,7 +36,7 @@ export function Icon({ name }: { name: NavItem["icon"] }) {
   return <Compass {...props} />;
 }
 
-export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages, unreadNotifications, plusActive, plusEnabled }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number; unreadNotifications: number; plusActive: boolean; plusEnabled: boolean }) {
+export default function AppNav({ displayName, photoId, incomingLikes, unreadMessages, unreadNotifications, plusActive, plusEnabled, referralsEnabled }: { displayName: string; photoId: string | null; incomingLikes: number; unreadMessages: number; unreadNotifications: number; plusActive: boolean; plusEnabled: boolean; referralsEnabled: boolean }) {
   const pathname = usePathname();
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -128,13 +129,14 @@ export default function AppNav({ displayName, photoId, incomingLikes, unreadMess
                 <>
                   <Link prefetch href="/app/plus" role="menuitem" className={styles.plusMenuCard} onClick={() => setMenuOpen(false)}>
                     <span className={styles.plusMenuIcon}><Crown size={18} strokeWidth={1.9} aria-hidden="true" /></span>
-                    <span className={styles.plusMenuCopy}><strong>{plusActive ? "TUNU+ active" : "Meet TUNU+"}</strong><small>{plusActive ? "View your plan and rewards" : "See likes and premium discovery controls"}</small></span>
+                    <span className={styles.plusMenuCopy}><strong>{plusActive ? "TUNU+ active" : "Meet TUNU+"}</strong><small>{plusActive ? "View your plan and benefits" : "See likes and premium discovery controls"}</small></span>
                   </Link>
                   <div className={styles.accountDivider} />
                 </>
               ) : null}
 
               <Link prefetch href="/app/profile" role="menuitem" onClick={() => setMenuOpen(false)}><UserRound size={18} strokeWidth={1.8} aria-hidden="true" /><span>Profile</span></Link>
+              {referralsEnabled ? <Link prefetch href="/app/invite" role="menuitem" onClick={() => setMenuOpen(false)}><Gift size={18} strokeWidth={1.8} aria-hidden="true" /><span>Invite & earn TUNU+</span></Link> : null}
               <Link prefetch href="/app/settings" role="menuitem" onClick={() => setMenuOpen(false)}><Settings size={18} strokeWidth={1.8} aria-hidden="true" /><span>Settings</span></Link>
 
               <div className={styles.accountDivider} />
