@@ -121,14 +121,13 @@ export default async function TunuPlusPage({
     { label: "See who likes you" },
     { label: "Unlimited likes" },
     { label: "Advanced discovery filters" },
-    { label: "Replay profiles you passed" },
+    { label: "Verified and new-member filters" },
     { label: "Incognito mode" },
   ];
 
   const plusMore: FeatureRow[] = [
     { label: "Unlimited pre-match introductions", detail: "Send TUNU-written introductions before matching." },
     { label: "Dating intention and shared-interest filters" },
-    { label: "Verified and new-member filters" },
     { label: "Profile-completeness filter" },
     { label: "TUNU+ member badge", detail: "A distinct member badge, separate from identity verification." },
   ];
