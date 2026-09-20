@@ -20,3 +20,25 @@
   .primaryAction{width:60px!important;height:60px!important;min-height:60px!important;flex-basis:60px!important}
   .secondaryAction{width:42px!important;height:42px!important;min-height:42px!important;flex-basis:42px!important}
 }
+
+
+/* Immersive swipe deck actions */
+@media(max-width:760px){
+  .swipeArea{margin-top:15px!important;padding-top:0!important;gap:7px!important}
+  .swipeActions{gap:14px!important}
+  .swipeActions button{border-radius:50%!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .swipeActions .primaryAction{width:68px!important;height:68px!important;min-height:68px!important;flex-basis:68px!important}
+  .swipeActions .secondaryAction{width:48px!important;height:48px!important;min-height:48px!important;flex-basis:48px!important}
+  .swipeActions .pass{background:rgba(255,255,255,.97)!important;color:#2f2631!important;border:1px solid rgba(255,255,255,.82)!important;box-shadow:0 11px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.7)!important}
+  .swipeActions .interested{background:var(--tunu-pink)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 13px 34px rgba(213,67,111,.30),inset 0 1px 0 rgba(255,255,255,.22)!important}
+  .swipeActions .rewind,.swipeActions .messageTrigger{background:rgba(35,27,39,.64)!important;color:#fff!important;border:1px solid rgba(255,255,255,.20)!important;box-shadow:0 8px 22px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.12)!important}
+  .swipeActions .rewind:disabled{--rest-opacity:.38}
+  .swipeActions .messageUnavailable{background:rgba(35,27,39,.42)!important;color:rgba(255,255,255,.52)!important;border-color:rgba(255,255,255,.12)!important}
+  .swipeActions .primaryAction svg{width:31px;height:31px}
+  .swipeActions .secondaryAction svg{width:21px;height:21px}
+}
+@media(max-width:390px){
+  .swipeActions{gap:11px!important}
+  .swipeActions .primaryAction{width:64px!important;height:64px!important;min-height:64px!important;flex-basis:64px!important}
+  .swipeActions .secondaryAction{width:45px!important;height:45px!important;min-height:45px!important;flex-basis:45px!important}
+}
