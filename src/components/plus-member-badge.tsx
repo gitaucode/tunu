@@ -16,20 +16,10 @@ export default function PlusMemberBadge({ size = 18, className, title = "TUNU+ m
       aria-label={title}
       focusable="false"
     >
-      <path
-        d="M12 2.6 20.2 8.2 17.1 19.2 12 22 6.9 19.2 3.8 8.2 12 2.6Z"
-        fill="var(--violet-deep)"
-      />
-      <path
-        d="M7.2 8.4 12 5.2l4.8 3.2-1.15 1.45H8.35L7.2 8.4Z"
-        fill="rgba(255,255,255,.22)"
-      />
-      <path
-        d="M12 8.9v6.2M8.9 12h6.2"
-        stroke="#fff"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
+      <path d="M12 2.4 20.7 8.7 17.4 20.3 12 22 6.6 20.3 3.3 8.7 12 2.4Z" fill="var(--violet-deep)" />
+      <path d="M3.3 8.7h17.4L12 22 3.3 8.7Z" fill="rgba(255,255,255,.08)" />
+      <path d="M12 2.4 8.5 8.7 12 22l3.5-13.3L12 2.4Z" fill="rgba(255,255,255,.12)" />
+      <path d="M12 9.1v5.8M9.1 12h5.8" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
