@@ -70,7 +70,7 @@ export default async function TunuPlusPage({
     getAppSettings(env.DB),
     getProductSettings(env.DB),
   ]);
-  if (!appSettings.plusEnabled) redirect("/app/swipe");
+  if (!appSettings.plusEnabled) redirect("/app/meet");
 
   const [profile, plusStatus, subscription] = await Promise.all([
     env.DB.prepare("SELECT country_code FROM profiles WHERE user_id = ? LIMIT 1")
