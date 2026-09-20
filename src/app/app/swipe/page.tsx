@@ -237,7 +237,8 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     ? [...realCandidates, ...seededCandidates.slice(0, seededSlots)]
     : realCandidates;
 
-  const visibleProfiles = ranked.slice(0, productSettings.swipeDeckSize);
+  const meetFeedSize = Math.max(productSettings.swipeDeckSize, 20);
+  const visibleProfiles = ranked.slice(0, meetFeedSize);
   const photoRows = await Promise.all(visibleProfiles.map(async (profile) => {
     const rows = await env.DB.prepare(`SELECT id, visibility FROM profile_photos WHERE user_id = ? ORDER BY is_primary DESC, position ASC, created_at ASC LIMIT 6`)
       .bind(profile.user_id).all<Photo>();
