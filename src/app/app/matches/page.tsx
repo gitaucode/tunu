@@ -81,7 +81,6 @@ const INCOMING_LIST_SQL = `
   WHERE l.recipient_id = ?
     AND u.status = 'active'
     AND NOT EXISTS (SELECT 1 FROM likes mine WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id)
-    AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = l.sender_id)
     AND NOT EXISTS (
       SELECT 1 FROM blocks b
       WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
@@ -151,13 +150,12 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
       JOIN users u ON u.id = l.sender_id
       WHERE l.recipient_id = ? AND u.status = 'active'
         AND NOT EXISTS (SELECT 1 FROM likes mine WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id)
-        AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = l.sender_id)
         AND NOT EXISTS (
           SELECT 1 FROM blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
              OR (b.blocker_id = l.sender_id AND b.blocked_id = ?)
         )
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
     env.DB.prepare(`
       SELECT COUNT(*) AS count
       FROM likes l
@@ -228,7 +226,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
     hasApprovalPhotos = Number(privatePhotoCount?.count || 0) > 0;
   } else if (activeTab === "likes" && plusStatus.active) {
     const [peopleRows, viewerPhoto] = await Promise.all([
-      env.DB.prepare(INCOMING_LIST_SQL).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<InterestRow>(),
+      env.DB.prepare(INCOMING_LIST_SQL).bind(session.user.id, session.user.id, session.user.id, session.user.id).all<InterestRow>(),
       env.DB.prepare("SELECT id FROM profile_photos WHERE user_id = ? AND is_primary = 1 LIMIT 1").bind(session.user.id).first<{ id: string }>(),
     ]);
     people = peopleRows.results;
@@ -264,7 +262,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
         matches.length ? (
           <>
             <section className={styles.storyStrip} aria-label="Recent matches">
-              <Link href="/app/swipe" className={styles.newMatch} aria-label="Find someone new"><span>+</span><small>Swipe</small></Link>
+              <Link href="/app/meet" className={styles.newMatch} aria-label="Find someone new"><span>+</span><small>Meet</small></Link>
               {stories.map((match) => (
                 <Link key={match.match_id} href={`/app/member/${encodeURIComponent(match.user_id)}?from=matches`} className={styles.story}>
                   <span className={styles.storyPhoto}>{match.photo_id ? <img src={`/api/photos/${match.photo_id}`} alt="" /> : match.display_name.charAt(0)}</span>
@@ -301,7 +299,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
             <div className={`${styles.emptyIcon} ${emptyIconClass}`}><EmptyIcon size={31} strokeWidth={1.7} aria-hidden="true" /></div>
             <h2>No matches yet.</h2>
             <p>When you both like each other, the match will appear here.</p>
-            <Link href="/app/swipe">Start swiping</Link>
+            <Link href="/app/meet">Meet someone new</Link>
           </section>
         )
       ) : activeTab === "likes" && !plusStatus.active ? (
@@ -348,7 +346,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
           ) : (
             <><h2>No pending likes.</h2><p>People you like before matching will appear here, with a direct withdraw action.</p></>
           )}
-          <Link href="/app/swipe">Go to Swipe</Link>
+          <Link href="/app/meet">Go to Meet</Link>
         </section>
       )}
     </main>
