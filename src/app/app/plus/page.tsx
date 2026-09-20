@@ -65,6 +65,7 @@ export default async function TunuPlusPage({
   const pending = Math.max(0, Number(referralStats?.total || 0) - qualified);
   const rewardDays = Number(referralStats?.reward_days || 0);
   const inviteUrl = `https://jointunu.com/signup/ref/${referralCode}`;
+  const accountEmail = String(session.user.email || "");
 
   return (
     <main className={styles.page}>
@@ -114,6 +115,7 @@ export default async function TunuPlusPage({
           </div>
           <PlusPlanAction
             active={plusStatus.active}
+            email={accountEmail}
             rewardDays={appSettings.waitlistRewardDays}
             countryCode={countryCode}
             billingReady={billingReady}
