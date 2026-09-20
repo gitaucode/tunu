@@ -39,3 +39,9 @@
   .mobileBadge{position:absolute;z-index:3;top:3px;left:55%;min-width:16px;height:16px;padding:0 4px;border:2px solid #fffaf7;border-radius:99px;background:var(--tunu-pink);color:var(--ink);font-size:8px;font-weight:900;display:grid;place-items:center}
 }
 @media(prefers-reduced-motion:reduce){.shell *{scroll-behavior:auto!important;transition:none!important}}
+
+:global(body.tunu-checkout-open) .topbar,
+:global(body.tunu-checkout-open) .announcement,
+:global(body.tunu-checkout-open) .mobileNav{display:none!important}
+:global(body.tunu-checkout-open) .shell{padding-bottom:0!important}
+:global(body.tunu-checkout-open) .main{z-index:100}

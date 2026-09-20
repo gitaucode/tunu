@@ -141,6 +141,7 @@ export function PlusPlanAction({
 
     const previousBody = document.body.style.overflow;
     const previousHtml = document.documentElement.style.overflow;
+    document.body.classList.add("tunu-checkout-open");
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
 
@@ -176,6 +177,7 @@ export function PlusPlanAction({
 
     document.addEventListener("keydown", onKeyDown);
     return () => {
+      document.body.classList.remove("tunu-checkout-open");
       document.body.style.overflow = previousBody;
       document.documentElement.style.overflow = previousHtml;
       document.removeEventListener("keydown", onKeyDown);
