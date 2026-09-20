@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, LockKeyhole } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { getAppSettings } from "@/lib/app-settings";
 import { getProductSettings } from "@/lib/product-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
@@ -17,29 +17,37 @@ function formatDate(timestamp: number | null) {
 type FeatureRow = {
   label: string;
   detail?: string;
-  included: boolean;
 };
 
-function FeatureGroup({ title, features }: { title: string; features: FeatureRow[] }) {
+function FeatureList({ features, compact = false }: { features: FeatureRow[]; compact?: boolean }) {
   return (
-    <section className={styles.featureGroup}>
-      <span className={styles.featureGroupLabel}>{title}</span>
-      <div className={styles.featureRows}>
-        {features.map((feature) => (
-          <div className={feature.included ? styles.featureIncluded : styles.featureLocked} key={feature.label}>
-            <span className={styles.featureStatus} aria-hidden="true">
-              {feature.included
-                ? <Check size={20} strokeWidth={2.2} />
-                : <LockKeyhole size={19} strokeWidth={1.9} />}
-            </span>
-            <span className={styles.featureCopy}>
-              <strong>{feature.label}</strong>
-              {feature.detail ? <small>{feature.detail}</small> : null}
-            </span>
-          </div>
-        ))}
+    <div className={compact ? styles.compactFeatureRows : styles.featureRows}>
+      {features.map((feature) => (
+        <div className={styles.featureIncluded} key={feature.label}>
+          <span className={styles.featureStatus} aria-hidden="true">
+            <Check size={compact ? 18 : 20} strokeWidth={2.2} />
+          </span>
+          <span className={styles.featureCopy}>
+            <strong>{feature.label}</strong>
+            {feature.detail ? <small>{feature.detail}</small> : null}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MoreFeatures({ label, features }: { label: string; features: FeatureRow[] }) {
+  return (
+    <details className={styles.moreFeatures}>
+      <summary>
+        <span>{label}</span>
+        <ChevronDown size={16} strokeWidth={1.9} aria-hidden="true" />
+      </summary>
+      <div className={styles.moreFeaturesBody}>
+        <FeatureList features={features} compact />
       </div>
-    </section>
+    </details>
   );
 }
 
@@ -87,51 +95,42 @@ export default async function TunuPlusPage({
   const annualReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_ANNUAL?.trim());
   const accountEmail = String(session.user.email || "");
 
-  const freeCore: FeatureRow[] = [
-    { label: "Create your profile", included: true },
-    { label: "Swipe, discover and match", included: true },
-    { label: "Message your matches", included: true },
-    { label: "Basic age and distance filters", included: true },
-  ];
-
-  const freeLimits: FeatureRow[] = [
+  const freeEssentials: FeatureRow[] = [
+    { label: "Swipe, discover and match" },
+    { label: "Message your matches" },
+    { label: "Basic age and distance filters" },
     {
       label: productSettings.freeDailyLikes > 0
         ? `Up to ${productSettings.freeDailyLikes} likes per day`
         : "Likes during beta",
-      included: true,
     },
+  ];
+
+  const freeMore: FeatureRow[] = [
+    { label: "Create and manage your full profile" },
     {
       label: productSettings.freeDailyIntroductions > 0
         ? `Up to ${productSettings.freeDailyIntroductions} pre-match introductions per day`
         : "Pre-match introductions during beta",
-      included: true,
     },
+    { label: "See how many people like you" },
+    { label: "Safety, block and report tools" },
   ];
 
-  const freeLocked: FeatureRow[] = [
-    { label: "See exactly who likes you", included: false },
-    { label: "Unlimited likes and introductions", included: false },
-    { label: "Advanced discovery filters", included: false },
-    { label: "Rewind and replay", included: false },
-    { label: "Incognito mode", included: false },
+  const plusEssentials: FeatureRow[] = [
+    { label: "See who likes you" },
+    { label: "Unlimited likes" },
+    { label: "Advanced discovery filters" },
+    { label: "Rewind and replay" },
+    { label: "Incognito mode" },
   ];
 
-  const plusLikes: FeatureRow[] = [
-    { label: "Unlimited likes", included: true },
-    { label: "See who likes you", detail: "Know who is already interested before you match.", included: true },
-    { label: "Unlimited introductions", detail: "Send TUNU-written introductions before matching.", included: true },
-  ];
-
-  const plusDiscovery: FeatureRow[] = [
-    { label: "Advanced discovery filters", detail: "Filter by intention, interests, verification, new members and profile completeness.", included: true },
-    { label: "Rewind your last swipe", included: true },
-    { label: "Replay passed profiles", detail: "Take another look at women you passed before.", included: true },
-  ];
-
-  const plusPrivacy: FeatureRow[] = [
-    { label: "Incognito mode", detail: "Only women you like can discover your profile.", included: true },
-    { label: "TUNU+ member badge", detail: "A distinct member badge, separate from identity verification.", included: true },
+  const plusMore: FeatureRow[] = [
+    { label: "Unlimited pre-match introductions", detail: "Send TUNU-written introductions before matching." },
+    { label: "Dating intention and shared-interest filters" },
+    { label: "Verified and new-member filters" },
+    { label: "Profile-completeness filter" },
+    { label: "TUNU+ member badge", detail: "A distinct member badge, separate from identity verification." },
   ];
 
   return (
@@ -166,9 +165,11 @@ export default async function TunuPlusPage({
             </div>
           </header>
 
-          <FeatureGroup title="The essentials" features={freeCore} />
-          <FeatureGroup title="Free limits" features={freeLimits} />
-          <FeatureGroup title="Unlock with TUNU+" features={freeLocked} />
+          <section className={styles.essentialFeatures}>
+            <FeatureList features={freeEssentials} />
+          </section>
+
+          <MoreFeatures label="See all Free features" features={freeMore} />
 
           <div className={styles.planActionArea}>
             <FreePlanAction plusActive={plusStatus.active} />
@@ -188,9 +189,10 @@ export default async function TunuPlusPage({
           </header>
 
           <div className={styles.plusFeatureBody}>
-            <FeatureGroup title="Upgrade your likes" features={plusLikes} />
-            <FeatureGroup title="Premium discovery" features={plusDiscovery} />
-            <FeatureGroup title="Privacy & control" features={plusPrivacy} />
+            <section className={styles.essentialFeatures}>
+              <FeatureList features={plusEssentials} />
+            </section>
+            <MoreFeatures label="See all TUNU+ benefits" features={plusMore} />
           </div>
 
           <div className={styles.plusActionArea}>
