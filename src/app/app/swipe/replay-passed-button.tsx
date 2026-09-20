@@ -1,11 +1,12 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { LockKeyhole, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./replay-passed-button.module.css";
 
-export default function ReplayPassedButton() {
+export default function ReplayPassedButton({ plusActive }: { plusActive: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -33,13 +34,25 @@ export default function ReplayPassedButton() {
     }
   }
 
+  if (!plusActive) {
+    return (
+      <div className={styles.wrap}>
+        <Link href="/app/plus" className={styles.button}>
+          <LockKeyhole size={19} strokeWidth={2} aria-hidden="true" />
+          <span>Replay with TUNU+</span>
+        </Link>
+        <p>Upgrade to revisit profiles you passed before.</p>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.wrap}>
       <button type="button" className={styles.button} onClick={() => void replay()} disabled={loading}>
         <RotateCcw size={20} strokeWidth={2} aria-hidden="true" />
         <span>{loading ? "Replaying…" : "Replay passed profiles"}</span>
       </button>
-      <p>Take another look at women you passed before. Replay is free during beta.</p>
+      <p>Take another look at women you passed before.</p>
       {error ? <span className={styles.error}>{error}</span> : null}
     </div>
   );
