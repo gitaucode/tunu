@@ -174,8 +174,8 @@ export default function DiscoverPreferences({
       <PlusUpgradeNudge
         open={upgradeNudgeOpen}
         onClose={() => setUpgradeNudgeOpen(false)}
-        title="Fine-tune who you discover"
-        description="Advanced filters help you narrow discovery by intention, interests, verification, new members and profile completeness. They are included with TUNU+."
+        title="Find your type faster."
+        description="Unlock advanced filters with TUNU+."
       />
     </>
   );
