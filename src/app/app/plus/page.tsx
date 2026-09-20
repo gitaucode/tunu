@@ -1,19 +1,46 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, Sparkles } from "lucide-react";
+import { Check, LockKeyhole } from "lucide-react";
 import { getAppSettings } from "@/lib/app-settings";
 import { getProductSettings } from "@/lib/product-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
-import { ensureReferralCode, getTunuPlusStatus } from "@/lib/tunu-plus";
-import { getTunuFreeFeatures, TUNU_PLUS_FEATURES } from "@/lib/tunu-plus-features";
-import InviteActions from "./invite-actions";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import { FreePlanAction, PlusPlanAction } from "./plan-actions";
 import styles from "./plus.module.css";
 
 function formatDate(timestamp: number | null) {
   if (!timestamp) return null;
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(timestamp * 1000));
+}
+
+type FeatureRow = {
+  label: string;
+  detail?: string;
+  included: boolean;
+};
+
+function FeatureGroup({ title, features }: { title: string; features: FeatureRow[] }) {
+  return (
+    <section className={styles.featureGroup}>
+      <span className={styles.featureGroupLabel}>{title}</span>
+      <div className={styles.featureRows}>
+        {features.map((feature) => (
+          <div className={feature.included ? styles.featureIncluded : styles.featureLocked} key={feature.label}>
+            <span className={styles.featureStatus} aria-hidden="true">
+              {feature.included
+                ? <Check size={20} strokeWidth={2.2} />
+                : <LockKeyhole size={19} strokeWidth={1.9} />}
+            </span>
+            <span className={styles.featureCopy}>
+              <strong>{feature.label}</strong>
+              {feature.detail ? <small>{feature.detail}</small> : null}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export default async function TunuPlusPage({
@@ -30,27 +57,21 @@ export default async function TunuPlusPage({
   const autoOpenCheckout = ["1", "true", "open"].includes(
     String(Array.isArray(params.checkout) ? params.checkout[0] || "" : params.checkout || "").toLowerCase(),
   );
-  const [appSettings, productSettings] = await Promise.all([getAppSettings(env.DB), getProductSettings(env.DB)]);
-  if (!appSettings.plusEnabled) redirect("/app/swipe");
-  const freeFeatures = getTunuFreeFeatures(productSettings.freeDailyLikes, productSettings.freeDailyIntroductions);
 
-  const [profile, plusStatus, referralCode, referralStats, subscription] = await Promise.all([
+  const [appSettings, productSettings] = await Promise.all([
+    getAppSettings(env.DB),
+    getProductSettings(env.DB),
+  ]);
+  if (!appSettings.plusEnabled) redirect("/app/swipe");
+
+  const [profile, plusStatus, subscription] = await Promise.all([
     env.DB.prepare("SELECT country_code FROM profiles WHERE user_id = ? LIMIT 1")
       .bind(session.user.id)
       .first<{ country_code: string | null }>(),
     getTunuPlusStatus(env, session.user.id),
-    ensureReferralCode(env, session.user.id),
-    env.DB.prepare(`
-      SELECT
-        COUNT(*) AS total,
-        SUM(CASE WHEN status = 'qualified' THEN 1 ELSE 0 END) AS qualified,
-        COALESCE(SUM(CASE WHEN status = 'qualified' THEN reward_days ELSE 0 END), 0) AS reward_days
-      FROM referrals
-      WHERE inviter_user_id = ?
-    `).bind(session.user.id).first<{ total: number; qualified: number; reward_days: number }>(),
-    env.DB.prepare(`
-      SELECT status FROM billing_subscriptions WHERE user_id = ? LIMIT 1
-    `).bind(session.user.id).first<{ status: string }>(),
+    env.DB.prepare("SELECT status FROM billing_subscriptions WHERE user_id = ? LIMIT 1")
+      .bind(session.user.id)
+      .first<{ status: string }>(),
   ]);
 
   const countryCode = String(profile?.country_code || "").toUpperCase();
@@ -64,18 +85,61 @@ export default async function TunuPlusPage({
   const weeklyReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_WEEKLY?.trim());
   const monthlyReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_MONTHLY?.trim());
   const annualReady = billingReady && Boolean(env.PAYSTACK_PLAN_KES_ANNUAL?.trim());
-  const qualified = Number(referralStats?.qualified || 0);
-  const pending = Math.max(0, Number(referralStats?.total || 0) - qualified);
-  const rewardDays = Number(referralStats?.reward_days || 0);
-  const inviteUrl = `https://jointunu.com/signup/ref/${referralCode}`;
   const accountEmail = String(session.user.email || "");
+
+  const freeCore: FeatureRow[] = [
+    { label: "Create your profile", included: true },
+    { label: "Swipe, discover and match", included: true },
+    { label: "Message your matches", included: true },
+    { label: "Basic age and distance filters", included: true },
+  ];
+
+  const freeLimits: FeatureRow[] = [
+    {
+      label: productSettings.freeDailyLikes > 0
+        ? `Up to ${productSettings.freeDailyLikes} likes per day`
+        : "Likes during beta",
+      included: true,
+    },
+    {
+      label: productSettings.freeDailyIntroductions > 0
+        ? `Up to ${productSettings.freeDailyIntroductions} pre-match introductions per day`
+        : "Pre-match introductions during beta",
+      included: true,
+    },
+  ];
+
+  const freeLocked: FeatureRow[] = [
+    { label: "See exactly who likes you", included: false },
+    { label: "Unlimited likes and introductions", included: false },
+    { label: "Advanced discovery filters", included: false },
+    { label: "Rewind and replay", included: false },
+    { label: "Incognito mode", included: false },
+  ];
+
+  const plusLikes: FeatureRow[] = [
+    { label: "Unlimited likes", included: true },
+    { label: "See who likes you", detail: "Know who is already interested before you match.", included: true },
+    { label: "Unlimited introductions", detail: "Send TUNU-written introductions before matching.", included: true },
+  ];
+
+  const plusDiscovery: FeatureRow[] = [
+    { label: "Advanced discovery filters", detail: "Filter by intention, interests, verification, new members and profile completeness.", included: true },
+    { label: "Rewind your last swipe", included: true },
+    { label: "Replay passed profiles", detail: "Take another look at women you passed before.", included: true },
+  ];
+
+  const plusPrivacy: FeatureRow[] = [
+    { label: "Incognito mode", detail: "Only women you like can discover your profile.", included: true },
+    { label: "TUNU+ member badge", detail: "A distinct member badge, separate from identity verification.", included: true },
+  ];
 
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
-        <span className={styles.eyebrow}>TUNU+</span>
-        <h1>More control. Same real dating.</h1>
-        <p>TUNU Free keeps matching and messaging open. TUNU+ removes limits, reveals who already likes you and adds stronger discovery and privacy controls.</p>
+        <span className={styles.eyebrow}>TUNU PLANS</span>
+        <h1>Choose what works for you.</h1>
+        <p>Keep the essentials free, or unlock more control over who you meet and how you are discovered.</p>
       </header>
 
       {paymentState ? (
@@ -89,76 +153,71 @@ export default async function TunuPlusPage({
       ) : null}
 
       <section className={styles.plans} id="plans" aria-label="TUNU plans">
-        <article className={styles.plan}>
-          <div className={styles.planTop}>
-            <h2>Free</h2>
-            <div className={styles.price}><strong>0</strong><span>forever</span></div>
+        <article className={styles.freePlan}>
+          <header className={styles.planHeader}>
+            <div>
+              <span className={styles.planKicker}>FREE</span>
+              <h2>TUNU Free</h2>
+              <p>Everything you need to meet, match and talk.</p>
+            </div>
+            <div className={styles.price}>
+              <strong>KES 0</strong>
+              <span>forever</span>
+            </div>
+          </header>
+
+          <FeatureGroup title="The essentials" features={freeCore} />
+          <FeatureGroup title="Free limits" features={freeLimits} />
+          <FeatureGroup title="Unlock with TUNU+" features={freeLocked} />
+
+          <div className={styles.planActionArea}>
+            <FreePlanAction plusActive={plusStatus.active} />
           </div>
-          <div className={styles.featureList}>
-            {freeFeatures.map((feature) => (
-              <div className={styles.feature} key={feature}><Check size={17} strokeWidth={2} />{feature}</div>
-            ))}
-          </div>
-          <FreePlanAction plusActive={plusStatus.active} />
-          <p className={styles.planNote}>The core dating experience stays useful without a subscription.</p>
         </article>
 
-        <article className={`${styles.plan} ${styles.plus}`}>
-          <div className={styles.planTop}>
-            <h2>TUNU+</h2>
-            <div className={styles.price}><strong>{price}</strong><span>{pricePeriod}</span></div>
+        <article className={styles.plusPlan}>
+          <header className={styles.plusPlanHeader}>
+            <div>
+              <span className={styles.plusWordmark}>TUNU<span>+</span></span>
+              <p>More ways to find your person.</p>
+            </div>
+            <div className={styles.plusPrice}>
+              <strong>{price}</strong>
+              <span>{pricePeriod}</span>
+            </div>
+          </header>
+
+          <div className={styles.plusFeatureBody}>
+            <FeatureGroup title="Upgrade your likes" features={plusLikes} />
+            <FeatureGroup title="Premium discovery" features={plusDiscovery} />
+            <FeatureGroup title="Privacy & control" features={plusPrivacy} />
           </div>
-          <div className={styles.featureList}>
-            {TUNU_PLUS_FEATURES.map((feature) => (
-              <div className={styles.feature} key={feature}><Sparkles size={17} strokeWidth={2} />{feature}</div>
-            ))}
+
+          <div className={styles.plusActionArea}>
+            <PlusPlanAction
+              active={plusStatus.active}
+              email={accountEmail}
+              rewardDays={appSettings.waitlistRewardDays}
+              countryCode={countryCode}
+              billingReady={billingReady}
+              weeklyReady={weeklyReady}
+              monthlyReady={monthlyReady}
+              annualReady={annualReady}
+              hasRecurringCard={hasRecurringCard}
+              autoOpen={autoOpenCheckout}
+            />
+            <p className={styles.planNote}>
+              {plusStatus.active
+                ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.`
+                : countryCode === "KE" && billingReady
+                  ? "Weekly, monthly and annual options are available at checkout. Cancel recurring card plans anytime."
+                  : appSettings.waitlistRewardDays > 0
+                    ? `Join the beta waitlist to unlock ${appSettings.waitlistRewardDays} days free. No card required.`
+                    : "Join the beta waitlist. No card required."}
+            </p>
           </div>
-          <PlusPlanAction
-            active={plusStatus.active}
-            email={accountEmail}
-            rewardDays={appSettings.waitlistRewardDays}
-            countryCode={countryCode}
-            billingReady={billingReady}
-            weeklyReady={weeklyReady}
-            monthlyReady={monthlyReady}
-            annualReady={annualReady}
-            hasRecurringCard={hasRecurringCard}
-            autoOpen={autoOpenCheckout}
-          />
-          <p className={styles.planNote}>
-            {plusStatus.active
-              ? `Your TUNU+ access is active until ${formatDate(plusStatus.plusUntil)}.`
-              : countryCode === "KE" && billingReady
-                ? "KES 1,500 / month. Or try 7 days for KES 450. Annual saves versus monthly."
-                : appSettings.waitlistRewardDays > 0
-                  ? `Join the beta waitlist to unlock ${appSettings.waitlistRewardDays} days free. No card required.`
-                  : "Join the beta waitlist. No card required."}
-          </p>
         </article>
       </section>
-
-      {appSettings.referralsEnabled ? <section className={styles.referral}>
-        <div className={styles.referralHeader}>
-          <div>
-            <h2>Give TUNU+. Get TUNU+.</h2>
-            <p>Invite a friend to TUNU. When she joins and completes her profile with the required photos, you both get {appSettings.referralRewardDays} days of TUNU+.</p>
-          </div>
-          <span className={styles.rewardBadge}>1 friend = {appSettings.referralRewardDays} days each</span>
-        </div>
-
-        <div className={styles.codeBox}>
-          <span>YOUR INVITE CODE</span>
-          <strong>{referralCode}</strong>
-        </div>
-
-        <InviteActions code={referralCode} inviteUrl={inviteUrl} />
-
-        <div className={styles.stats}>
-          <div className={styles.stat}><strong>{qualified}</strong><span>successful invites</span></div>
-          <div className={styles.stat}><strong>{pending}</strong><span>pending invites</span></div>
-          <div className={styles.stat}><strong>{rewardDays}</strong><span>TUNU+ days earned</span></div>
-        </div>
-      </section> : null}
 
       <section className={styles.status}>
         <div>
@@ -167,10 +226,8 @@ export default async function TunuPlusPage({
             plusStatus.active
               ? `Premium access until ${formatDate(plusStatus.plusUntil)}.`
               : countryCode === "KE" && billingReady
-                ? "Card renews automatically. M-PESA is prepaid."
-                : appSettings.waitlistRewardDays > 0
-                  ? `Choose TUNU+ above to join the beta waitlist and unlock ${appSettings.waitlistRewardDays} days free.`
-                  : "Choose TUNU+ above to join the beta waitlist."
+                ? "Upgrade whenever you want. Your matches and messages stay available on Free."
+                : "TUNU+ billing is not yet available in your country."
           }</span></div>
         </div>
         <Link href="/app/plus/billing" className={styles.statusBilling}>Billing</Link>

@@ -145,6 +145,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           unreadNotifications={unreadNotifications}
           plusActive={plusStatus.active}
           plusEnabled={appSettings.plusEnabled}
+          referralsEnabled={appSettings.referralsEnabled}
         />
       </header>
       {productSettings.announcementEnabled ? (
