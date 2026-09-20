@@ -120,8 +120,10 @@ export default async function DiscoverHubPage() {
              OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
         )
         AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.user_id)
-        AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = p.user_id)
-        AND NOT EXISTS (SELECT 1 FROM seeded_profile_actions spa WHERE spa.viewer_user_id = ? AND spa.seeded_user_id = p.user_id)
+        AND NOT EXISTS (
+          SELECT 1 FROM seeded_profile_actions spa
+          WHERE spa.viewer_user_id = ? AND spa.seeded_user_id = p.user_id AND spa.action = 'interest'
+        )
         AND (
           COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
           OR NOT EXISTS (
@@ -135,7 +137,7 @@ export default async function DiscoverHubPage() {
         )
       ORDER BY p.profile_completed_at DESC
       LIMIT 120
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
     getAppSettings(env.DB),
   ]);
 
