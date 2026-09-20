@@ -10,7 +10,7 @@ type Item = { label: string; href: string; icon: "meet" | "discover" | "matches"
 export default function MobileNav({ incomingLikes, unreadMessages }: { incomingLikes: number; unreadMessages: number }) {
   const pathname = usePathname();
   const items: Item[] = [
-    { label: "Meet", href: "/app/swipe", icon: "meet" },
+    { label: "Meet", href: "/app/meet", icon: "meet" },
     { label: "Discover", href: "/app/discover", icon: "discover" },
     { label: "Matches", href: "/app/matches", icon: "matches", badge: incomingLikes },
     { label: "Messages", href: "/app/messages", icon: "messages", badge: unreadMessages },
