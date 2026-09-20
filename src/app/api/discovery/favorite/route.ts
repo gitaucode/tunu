@@ -67,8 +67,19 @@ export async function POST(request: Request) {
         WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
            OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
       )
+      AND (
+        COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
+        OR NOT EXISTS (
+          SELECT 1 FROM tunu_plus_entitlements tpe
+          WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+        )
+        OR EXISTS (
+          SELECT 1 FROM likes incognito_like
+          WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = ?
+        )
+      )
     LIMIT 1
-  `).bind(targetUserId, session.user.id, session.user.id).first<{ user_id: string }>();
+  `).bind(targetUserId, session.user.id, session.user.id, session.user.id).first<{ user_id: string }>();
 
   if (!target) return NextResponse.json({ error: "This profile is no longer available." }, { status: 404 });
 
