@@ -22,6 +22,7 @@ type Props = {
   isSeeded?: boolean;
   viewerPhotoId?: string | null;
   targetPhotoId?: string | null;
+  plusActive?: boolean;
 };
 
 type SwipeAction = "interest" | "pass";
@@ -74,7 +75,7 @@ function commitSwipe(targetUserId: string) {
   window.dispatchEvent(new CustomEvent("tunu:swipe-committed", { detail: { targetUserId } }));
 }
 
-export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, isSeeded = false, viewerPhotoId, targetPhotoId }: Props) {
+export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, isSeeded = false, viewerPhotoId, targetPhotoId, plusActive = false }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | "intro" | "rewind" | null>(null);
   const [matched, setMatched] = useState(false);
@@ -289,12 +290,12 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
           type="button"
           aria-label="Rewind last swipe"
           className={`${styles.secondaryAction} ${styles.rewind}`}
-          onClick={() => void rewind()}
-          disabled={!rewindEntry || Boolean(loading)}
-          title={rewindEntry ? "Rewind last swipe" : "Nothing to rewind yet"}
+          onClick={() => plusActive ? void rewind() : router.push("/app/plus")}
+          disabled={plusActive ? !rewindEntry || Boolean(loading) : Boolean(loading)}
+          title={plusActive ? (rewindEntry ? "Rewind last swipe" : "Nothing to rewind yet") : "Rewind with TUNU+"}
         >
           <RotateCcw {...iconProps} />
-          <span>{loading === "rewind" ? "Rewinding…" : "Rewind"}</span>
+          <span>{loading === "rewind" ? "Rewinding…" : plusActive ? "Rewind" : "TUNU+ Rewind"}</span>
         </button>
 
         <button aria-label="Pass" className={`${styles.primaryAction} ${styles.pass}`} onClick={() => triggerSwipe("pass")} disabled={Boolean(loading)}>
