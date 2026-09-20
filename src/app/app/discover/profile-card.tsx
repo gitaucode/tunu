@@ -43,6 +43,7 @@ type Props = {
   showActions?: boolean;
   priorityPhoto?: boolean;
   viewerPlusActive?: boolean;
+  variant?: "default" | "swipe";
 };
 
 function formatIntention(value: string | null) {
@@ -68,7 +69,7 @@ function LocationLine({ profile, className }: { profile: Profile; className: str
   );
 }
 
-export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true, priorityPhoto = false, viewerPlusActive = false }: Props) {
+export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true, priorityPhoto = false, viewerPlusActive = false, variant = "default" }: Props) {
   const isSeeded = Boolean(profile.is_seeded);
   const isVerified = Boolean(profile.is_verified);
   const isPlus = Boolean(profile.is_plus);
@@ -78,6 +79,12 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
   const interestLabels = profile.interest_labels?.split("||").filter(Boolean) || [];
   const targetPhotoId = photos[0]?.id || profile.photo_id || null;
   const historyMarker = `tunu-profile-${profile.user_id}`;
+  const swipeVariant = variant === "swipe";
+  const safetyControl = showActions && !expanded
+    ? (isSeeded
+      ? <SeededProfileInfo />
+      : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />)
+    : null;
 
   function openExpanded() {
     if (!showActions || expanded) return;
@@ -226,7 +233,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
 
   return (
     <>
-      <section className={`${styles.discoverCard} ${polish.card}`}>
+      <section className={`${styles.discoverCard} ${polish.card} ${swipeVariant ? polish.swipeCard : ""}`}>
         <div className={`${styles.photo} ${polish.photo}`}>
           {photos.length ? (
             <DiscoverPhotoCarousel
@@ -235,10 +242,12 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               displayName={profile.display_name}
               preloadNext={showActions}
               priority={priorityPhoto}
+              variant={swipeVariant ? "immersive" : "card"}
               activeIndex={showActions ? photoIndex : undefined}
               onIndexChange={showActions ? setPhotoIndex : undefined}
             />
           ) : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
+          {swipeVariant && safetyControl ? <div className={polish.swipeSafety}>{safetyControl}</div> : null}
         </div>
         <div className={`${styles.details} ${polish.details}`}>
           <div className={`${styles.identity} ${polish.identity}`}>
@@ -250,25 +259,24 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               </h2>
               <LocationLine profile={profile} className={`${styles.locationLine} ${polish.location}`} />
               {showActions ? (
-                <button type="button" className={sheet.openButton} onClick={openExpanded} aria-label={`View ${profile.display_name}'s full profile`}>
-                  View profile <ChevronUp size={14} strokeWidth={2.2} />
+                <button
+                  type="button"
+                  className={`${sheet.openButton} ${swipeVariant ? polish.swipeProfileOpen : ""}`}
+                  onClick={openExpanded}
+                  aria-label={`View ${profile.display_name}'s full profile`}
+                >
+                  {swipeVariant ? <><ChevronUp size={15} strokeWidth={2.2} /><span>Profile</span></> : <>View profile <ChevronUp size={14} strokeWidth={2.2} /></>}
                 </button>
               ) : null}
             </div>
-            {showActions && !expanded ? (
-              <div className={polish.safety}>
-                {isSeeded
-                  ? <SeededProfileInfo />
-                  : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />}
-              </div>
-            ) : null}
+            {!swipeVariant && safetyControl ? <div className={polish.safety}>{safetyControl}</div> : null}
           </div>
           {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
           {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
           {interestLabels.length ? <div className={`${styles.tags} ${polish.tags}`}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div> : null}
           {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
           {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
-          {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} plusActive={viewerPlusActive} /> : null}
+          {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} plusActive={viewerPlusActive} variant={swipeVariant ? "swipe" : "default"} /> : null}
         </div>
       </section>
       {fullProfile}
