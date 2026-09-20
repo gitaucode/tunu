@@ -24,6 +24,7 @@ type Props = {
   viewerPhotoId?: string | null;
   targetPhotoId?: string | null;
   plusActive?: boolean;
+  variant?: "default" | "swipe";
 };
 
 type SwipeAction = "interest" | "pass";
@@ -76,7 +77,7 @@ function commitSwipe(targetUserId: string) {
   window.dispatchEvent(new CustomEvent("tunu:swipe-committed", { detail: { targetUserId } }));
 }
 
-export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, isSeeded = false, viewerPhotoId, targetPhotoId, plusActive = false }: Props) {
+export default function DiscoverActions({ targetUserId, displayName, allowIntroductions, isSeeded = false, viewerPhotoId, targetPhotoId, plusActive = false, variant = "default" }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState<"interest" | "pass" | "intro" | "rewind" | null>(null);
   const [matched, setMatched] = useState(false);
@@ -235,6 +236,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
   const actionsClassName = [
     styles.actions,
+    variant === "swipe" ? styles.swipeActions : "",
     swipePreview ? styles.gestureActive : "",
     swipePreview === "pass" ? styles.gesturePass : "",
     swipePreview === "interest" ? styles.gestureInterest : "",
@@ -243,7 +245,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
   const messageUnavailable = isSeeded || !allowIntroductions;
 
   return (
-    <div className={styles.area}>
+    <div className={`${styles.area} ${variant === "swipe" ? styles.swipeArea : ""}`}>
       {matched ? (
         <MatchCelebration
           displayName={displayName}
