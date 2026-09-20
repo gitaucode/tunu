@@ -87,13 +87,13 @@ export async function POST(request: Request) {
 
     if (productSettings.freeDailyLikes > 0 && likesToday >= productSettings.freeDailyLikes) {
       return NextResponse.json({
-        error: "You’ve reached today’s like limit. Try again tomorrow.",
+        error: `You’ve reached today’s ${productSettings.freeDailyLikes}-like limit. Upgrade to TUNU+ for unlimited likes, or try again tomorrow.`,
         limit: "likes",
       }, { status: 429 });
     }
     if (action === "intro" && productSettings.freeDailyIntroductions > 0 && introductionsToday >= productSettings.freeDailyIntroductions) {
       return NextResponse.json({
-        error: "You’ve reached today’s introduction limit. Try again tomorrow.",
+        error: `You’ve reached today’s ${productSettings.freeDailyIntroductions}-introduction limit. Upgrade to TUNU+ for unlimited introductions, or try again tomorrow.`,
         limit: "introductions",
       }, { status: 429 });
     }
