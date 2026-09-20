@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronUp, Heart, MapPin, X } from "lucide-react";
+import { ChevronRight, ChevronUp, Eye, Heart, MapPin, X } from "lucide-react";
 import OfficialBadge from "@/components/official-badge";
 import PlusMemberBadge from "@/components/plus-member-badge";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
@@ -269,63 +269,116 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
           {immersiveVariant && safetyControl ? <div className={polish.swipeSafety}>{safetyControl}</div> : null}
         </div>
         {immersiveVariant ? (
-          <div className={`${polish.swipeOverlay} ${meetVariant ? polish.meetOverlay : ""}`}>
-            <div className={polish.swipeIdentityRow}>
-              <div className={polish.swipeIdentityCopy}>
+          meetVariant ? (
+            <div className={`${polish.swipeOverlay} ${polish.meetOverlay}`}>
+              <div className={polish.meetIdentity}>
                 <h2>
                   <span>{profile.display_name}, {profile.age}</span>
                   {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
                   {isPlus ? <PlusMemberBadge size={19} /> : null}
                 </h2>
                 <LocationLine profile={profile} className={polish.swipeLocation} />
-                {showActions ? (
+              </div>
+
+              {profile.bio ? (
+                <div className={polish.meetBio}>
+                  <p>{profile.bio}</p>
+                </div>
+              ) : null}
+
+              {profile.dating_intention ? (
+                <div className={polish.meetIntent}>
+                  <Heart size={17} fill="currentColor" />
+                  <span>Looking for {formatIntention(profile.dating_intention)?.toLowerCase()}</span>
+                </div>
+              ) : null}
+
+              {showActions && !expanded ? (
+                <div className={polish.meetFooter}>
                   <button
                     type="button"
-                    className={polish.swipeViewProfile}
+                    className={polish.meetViewProfile}
                     onClick={openExpanded}
                     aria-label={`View ${profile.display_name}'s full profile`}
                   >
-                    View profile <ChevronUp size={14} strokeWidth={2.2} />
+                    <Eye size={18} strokeWidth={2} />
+                    <span>View profile</span>
+                    <ChevronRight size={16} strokeWidth={2.2} />
                   </button>
-                ) : null}
-              </div>
 
-              {profile.dating_intention ? (
-                <div className={polish.swipeIntentOrb}>
-                  <Heart size={18} fill="currentColor" />
-                  <span>Looking for</span>
-                  <strong>{formatIntention(profile.dating_intention)}</strong>
+                  <DiscoverActions
+                    key={profile.user_id}
+                    targetUserId={profile.user_id}
+                    displayName={profile.display_name}
+                    allowIntroductions={Boolean(profile.allow_introductions)}
+                    isSeeded={isSeeded}
+                    viewerPhotoId={viewerPhotoId || null}
+                    targetPhotoId={targetPhotoId}
+                    plusActive={viewerPlusActive}
+                    variant="meet"
+                  />
                 </div>
               ) : null}
             </div>
+          ) : (
+            <div className={polish.swipeOverlay}>
+              <div className={polish.swipeIdentityRow}>
+                <div className={polish.swipeIdentityCopy}>
+                  <h2>
+                    <span>{profile.display_name}, {profile.age}</span>
+                    {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+                    {isPlus ? <PlusMemberBadge size={19} /> : null}
+                  </h2>
+                  <LocationLine profile={profile} className={polish.swipeLocation} />
+                  {showActions ? (
+                    <button
+                      type="button"
+                      className={polish.swipeViewProfile}
+                      onClick={openExpanded}
+                      aria-label={`View ${profile.display_name}'s full profile`}
+                    >
+                      View profile <ChevronUp size={14} strokeWidth={2.2} />
+                    </button>
+                  ) : null}
+                </div>
 
-            {profile.bio ? (
-              <div className={polish.swipeBioBlock}>
-                <span aria-hidden="true" />
-                <p>{profile.bio}</p>
+                {profile.dating_intention ? (
+                  <div className={polish.swipeIntentOrb}>
+                    <Heart size={18} fill="currentColor" />
+                    <span>Looking for</span>
+                    <strong>{formatIntention(profile.dating_intention)}</strong>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
 
-            {interestLabels.length ? (
-              <div className={polish.swipeTags}>
-                {interestLabels.slice(0, 3).map((item) => <span key={item}>{item}</span>)}
-              </div>
-            ) : null}
+              {profile.bio ? (
+                <div className={polish.swipeBioBlock}>
+                  <span aria-hidden="true" />
+                  <p>{profile.bio}</p>
+                </div>
+              ) : null}
 
-            {showActions && !expanded ? (
-              <DiscoverActions
-                key={profile.user_id}
-                targetUserId={profile.user_id}
-                displayName={profile.display_name}
-                allowIntroductions={Boolean(profile.allow_introductions)}
-                isSeeded={isSeeded}
-                viewerPhotoId={viewerPhotoId || null}
-                targetPhotoId={targetPhotoId}
-                plusActive={viewerPlusActive}
-                variant={meetVariant ? "meet" : "swipe"}
-              />
-            ) : null}
-          </div>
+              {interestLabels.length ? (
+                <div className={polish.swipeTags}>
+                  {interestLabels.slice(0, 3).map((item) => <span key={item}>{item}</span>)}
+                </div>
+              ) : null}
+
+              {showActions && !expanded ? (
+                <DiscoverActions
+                  key={profile.user_id}
+                  targetUserId={profile.user_id}
+                  displayName={profile.display_name}
+                  allowIntroductions={Boolean(profile.allow_introductions)}
+                  isSeeded={isSeeded}
+                  viewerPhotoId={viewerPhotoId || null}
+                  targetPhotoId={targetPhotoId}
+                  plusActive={viewerPlusActive}
+                  variant="swipe"
+                />
+              ) : null}
+            </div>
+          )
         ) : (
           <div className={`${styles.details} ${polish.details}`}>
             <div className={`${styles.identity} ${polish.identity}`}>
