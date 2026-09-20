@@ -44,7 +44,7 @@ export default function DiscoverPreferences({
   const [interestId, setInterestId] = useState(plusInterestId || "");
   const [verifiedOnly, setVerifiedOnly] = useState(plusVerifiedOnly);
   const [newMembersOnly, setNewMembersOnly] = useState(plusNewMembersOnly);
-  const [completeProfilesOnly, setPublicPhotosOnly] = useState(plusCompleteProfilesOnly);
+  const [completeProfilesOnly, setCompleteProfilesOnly] = useState(plusCompleteProfilesOnly);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -150,7 +150,7 @@ export default function DiscoverPreferences({
                   </label>
                   <label className={styles.filterToggle}>
                     <span><strong>More complete profiles</strong><small>Only show members with at least three profile photos.</small></span>
-                    <input type="checkbox" checked={completeProfilesOnly} onChange={(e) => setPublicPhotosOnly(e.target.checked)} />
+                    <input type="checkbox" checked={completeProfilesOnly} onChange={(e) => setCompleteProfilesOnly(e.target.checked)} />
                   </label>
                 </>
               ) : (
