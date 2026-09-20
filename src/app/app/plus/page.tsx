@@ -65,7 +65,6 @@ export default async function TunuPlusPage({
   const pending = Math.max(0, Number(referralStats?.total || 0) - qualified);
   const rewardDays = Number(referralStats?.reward_days || 0);
   const inviteUrl = `https://jointunu.com/signup/ref/${referralCode}`;
-  const accountEmail = String(session.user.email || "");
 
   return (
     <main className={styles.page}>
@@ -78,7 +77,7 @@ export default async function TunuPlusPage({
       {paymentState ? (
         <div className={paymentState === "success" ? styles.paymentSuccess : paymentState === "processing" ? styles.paymentPending : styles.paymentNotice}>
           <strong>{paymentState === "success" ? "Payment confirmed" : paymentState === "processing" ? "Payment is still processing" : paymentState === "failed" ? "Payment was not completed" : "We’re checking that payment"}</strong>
-          <span>{paymentState === "success" ? "Your TUNU+ access has been updated." : paymentState === "processing" ? "If you completed the payment, Paystack will confirm it shortly." : paymentState === "failed" ? "No TUNU+ access was added. You can try again below." : "If payment succeeded, your access will update after Paystack confirms it."}</span>
+          <span>{paymentState === "success" ? "Your TUNU+ access has been updated." : paymentState === "processing" ? "If you completed the payment, we’re confirming it now. Your access will update shortly." : paymentState === "failed" ? "No TUNU+ access was added. You can try again below." : "If the payment succeeded, your access will update as soon as it is confirmed."}</span>
           {paymentState === "success" || paymentState === "processing" ? (
             <Link href="/app/plus/billing" className={styles.paymentBannerLink}>View billing</Link>
           ) : null}
@@ -115,7 +114,6 @@ export default async function TunuPlusPage({
           </div>
           <PlusPlanAction
             active={plusStatus.active}
-            email={accountEmail}
             rewardDays={appSettings.waitlistRewardDays}
             countryCode={countryCode}
             billingReady={billingReady}
