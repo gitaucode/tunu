@@ -1,8 +1,10 @@
 "use client";
 
-import { SlidersHorizontal, X } from "lucide-react";
+import Link from "next/link";
+import { LockKeyhole, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PRODUCT_INTEREST_OPTIONS, PRODUCT_INTENTION_OPTIONS } from "@/lib/product-settings";
 import styles from "./discover.module.css";
 
 type Props = {
@@ -11,15 +13,38 @@ type Props = {
   maxDistanceKm: number;
   showPrivatePhotoProfiles: boolean;
   hasPreciseLocation: boolean;
+  plusActive: boolean;
+  plusIntention: string | null;
+  plusInterestId: string | null;
+  plusVerifiedOnly: boolean;
+  plusNewMembersOnly: boolean;
+  plusPublicPhotosOnly: boolean;
 };
 
-export default function DiscoverPreferences({ minAge, maxAge, maxDistanceKm, showPrivatePhotoProfiles, hasPreciseLocation }: Props) {
+export default function DiscoverPreferences({
+  minAge,
+  maxAge,
+  maxDistanceKm,
+  showPrivatePhotoProfiles,
+  hasPreciseLocation,
+  plusActive,
+  plusIntention,
+  plusInterestId,
+  plusVerifiedOnly,
+  plusNewMembersOnly,
+  plusPublicPhotosOnly,
+}: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [min, setMin] = useState(minAge);
   const [max, setMax] = useState(maxAge);
   const [distance, setDistance] = useState(maxDistanceKm);
   const [showPrivate, setShowPrivate] = useState(showPrivatePhotoProfiles);
+  const [intention, setIntention] = useState(plusIntention || "");
+  const [interestId, setInterestId] = useState(plusInterestId || "");
+  const [verifiedOnly, setVerifiedOnly] = useState(plusVerifiedOnly);
+  const [newMembersOnly, setNewMembersOnly] = useState(plusNewMembersOnly);
+  const [publicPhotosOnly, setPublicPhotosOnly] = useState(plusPublicPhotosOnly);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,9 +54,19 @@ export default function DiscoverPreferences({ minAge, maxAge, maxDistanceKm, sho
     const response = await fetch("/api/preferences", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ minAge: min, maxAge: max, maxDistanceKm: distance, showPrivatePhotoProfiles: showPrivate }),
+      body: JSON.stringify({
+        minAge: min,
+        maxAge: max,
+        maxDistanceKm: distance,
+        showPrivatePhotoProfiles: showPrivate,
+        plusIntention: plusActive ? intention || null : null,
+        plusInterestId: plusActive ? interestId || null : null,
+        plusVerifiedOnly: plusActive ? verifiedOnly : false,
+        plusNewMembersOnly: plusActive ? newMembersOnly : false,
+        plusPublicPhotosOnly: plusActive ? publicPhotosOnly : false,
+      }),
     });
-    const data = await response.json().catch(() => ({})) as { error?: string; matched?: boolean };
+    const data = await response.json().catch(() => ({})) as { error?: string };
     setSaving(false);
     if (!response.ok) {
       setError(data.error || "We could not save your filters.");
@@ -80,6 +115,52 @@ export default function DiscoverPreferences({ minAge, maxAge, maxDistanceKm, sho
               <span><strong>Include private-photo profiles</strong><small>You may see a blurred photo until you match or get approval.</small></span>
               <input type="checkbox" checked={showPrivate} onChange={(e) => setShowPrivate(e.target.checked)} />
             </label>
+
+            <section className={styles.plusFilters}>
+              <div className={styles.plusFiltersHeader}>
+                <span><Sparkles size={16} />TUNU+ FILTERS</span>
+                {!plusActive ? <LockKeyhole size={16} /> : null}
+              </div>
+
+              {plusActive ? (
+                <>
+                  <div className={styles.filterSection}>
+                    <div className={styles.filterTitle}><strong>Dating intention</strong><span>Optional</span></div>
+                    <select value={intention} onChange={(e) => setIntention(e.target.value)}>
+                      <option value="">Any intention</option>
+                      {PRODUCT_INTENTION_OPTIONS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </select>
+                  </div>
+
+                  <div className={styles.filterSection}>
+                    <div className={styles.filterTitle}><strong>Shared interest</strong><span>Optional</span></div>
+                    <select value={interestId} onChange={(e) => setInterestId(e.target.value)}>
+                      <option value="">Any interest</option>
+                      {PRODUCT_INTEREST_OPTIONS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </select>
+                  </div>
+
+                  <label className={styles.filterToggle}>
+                    <span><strong>Verified profiles only</strong><small>Only show profiles that TUNU has verified.</small></span>
+                    <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} />
+                  </label>
+                  <label className={styles.filterToggle}>
+                    <span><strong>New members only</strong><small>Only show real members who joined in the last 30 days.</small></span>
+                    <input type="checkbox" checked={newMembersOnly} onChange={(e) => setNewMembersOnly(e.target.checked)} />
+                  </label>
+                  <label className={styles.filterToggle}>
+                    <span><strong>Public photos only</strong><small>Hide profiles whose main photo is private.</small></span>
+                    <input type="checkbox" checked={publicPhotosOnly} onChange={(e) => setPublicPhotosOnly(e.target.checked)} />
+                  </label>
+                </>
+              ) : (
+                <div className={styles.plusFiltersLocked}>
+                  <strong>Find people more precisely.</strong>
+                  <p>Upgrade to filter by dating intention, interests, verification, new members and photo visibility.</p>
+                  <Link href="/app/plus">See TUNU+ plans</Link>
+                </div>
+              )}
+            </section>
 
             {error ? <p className={styles.filterError}>{error}</p> : null}
             <div className={styles.filterActions}>
