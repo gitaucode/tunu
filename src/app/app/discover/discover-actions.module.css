@@ -20,3 +20,6 @@
   .primaryAction{width:60px!important;height:60px!important;min-height:60px!important;flex-basis:60px!important}
   .secondaryAction{width:42px!important;height:42px!important;min-height:42px!important;flex-basis:42px!important}
 }
+
+.rewind{position:relative}.lockBadge{position:absolute!important;display:grid!important;place-items:center;right:-3px;top:-3px;width:18px;height:18px;border:2px solid #fffaf7;border-radius:50%;background:var(--ink);color:#fff;box-shadow:0 3px 8px rgba(51,32,58,.16)}.lockBadge svg{width:9px!important;height:9px!important}
+@media(max-width:760px){.lockBadge{right:-4px;top:-4px;width:18px!important;height:18px!important;border-color:#fff}.lockBadge svg{width:9px!important;height:9px!important}}
