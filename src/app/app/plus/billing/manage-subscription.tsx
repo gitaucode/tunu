@@ -53,7 +53,7 @@ export default function ManageSubscription({ canCancel }: { canCancel: boolean }
   return (
     <div className={styles.manageBox}>
       <button type="button" onClick={() => void openManagement()} disabled={Boolean(loading)}>
-        {loading === "manage" ? "Opening Paystack…" : "Manage payment method"}
+        {loading === "manage" ? "Opening payment settings…" : "Manage payment method"}
       </button>
 
       {canCancel && !cancelled ? (
@@ -78,7 +78,7 @@ export default function ManageSubscription({ canCancel }: { canCancel: boolean }
       ) : null}
 
       {cancelled ? <span className={styles.cancelSuccess}>Automatic renewal cancelled. Your current TUNU+ access remains active until it expires.</span> : null}
-      <small>Payment methods are handled securely by Paystack.</small>
+      <small>Your payment details are handled securely. TUNU does not store your card number or PIN.</small>
       {error ? <span role="alert">{error}</span> : null}
     </div>
   );
