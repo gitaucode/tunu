@@ -5,6 +5,7 @@ import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { ensureReferralCode, getTunuPlusStatus } from "@/lib/tunu-plus";
+import { TUNU_FREE_FEATURES, TUNU_PLUS_FEATURES } from "@/lib/tunu-plus-features";
 import InviteActions from "./invite-actions";
 import { FreePlanAction, PlusPlanAction } from "./plan-actions";
 import styles from "./plus.module.css";
@@ -72,7 +73,7 @@ export default async function TunuPlusPage({
       <header className={styles.hero}>
         <span className={styles.eyebrow}>TUNU+</span>
         <h1>More control. Same real dating.</h1>
-        <p>TUNU Free keeps the core experience open. TUNU+ adds extra control around discovery without putting matching or messaging behind a paywall.</p>
+        <p>TUNU Free keeps matching and messaging open. TUNU+ removes limits, reveals who already likes you and adds stronger discovery and privacy controls.</p>
       </header>
 
       {paymentState ? (
@@ -92,12 +93,9 @@ export default async function TunuPlusPage({
             <div className={styles.price}><strong>0</strong><span>forever</span></div>
           </div>
           <div className={styles.featureList}>
-            <div className={styles.feature}><Check size={17} strokeWidth={2} />Create your profile</div>
-            <div className={styles.feature}><Check size={17} strokeWidth={2} />Swipe and Discover</div>
-            <div className={styles.feature}><Check size={17} strokeWidth={2} />Like and match</div>
-            <div className={styles.feature}><Check size={17} strokeWidth={2} />Message your matches</div>
-            {appSettings.replayEnabled ? <div className={styles.feature}><Check size={17} strokeWidth={2} />Replay passed profiles during beta</div> : null}
-            <div className={styles.feature}><ShieldCheck size={17} strokeWidth={2} />Safety, block and report tools</div>
+            {TUNU_FREE_FEATURES.map((feature) => (
+              <div className={styles.feature} key={feature}><Check size={17} strokeWidth={2} />{feature}</div>
+            ))}
           </div>
           <FreePlanAction plusActive={plusStatus.active} />
           <p className={styles.planNote}>The core dating experience stays useful without a subscription.</p>
@@ -109,9 +107,9 @@ export default async function TunuPlusPage({
             <div className={styles.price}><strong>{price}</strong><span>{pricePeriod}</span></div>
           </div>
           <div className={styles.featureList}>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />See who likes you before matching</div>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />Advanced discovery filters as they launch</div>
-            <div className={styles.feature}><Sparkles size={17} strokeWidth={2} />New TUNU+ controls as they launch</div>
+            {TUNU_PLUS_FEATURES.map((feature) => (
+              <div className={styles.feature} key={feature}><Sparkles size={17} strokeWidth={2} />{feature}</div>
+            ))}
           </div>
           <PlusPlanAction
             active={plusStatus.active}
