@@ -249,35 +249,95 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
           ) : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
           {swipeVariant && safetyControl ? <div className={polish.swipeSafety}>{safetyControl}</div> : null}
         </div>
-        <div className={`${styles.details} ${polish.details}`}>
-          <div className={`${styles.identity} ${polish.identity}`}>
-            <div>
-              <h2 style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-                <span>{profile.display_name}, {profile.age}</span>
-                {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
-                {isPlus ? <PlusMemberBadge size={19} /> : null}
-              </h2>
-              <LocationLine profile={profile} className={`${styles.locationLine} ${polish.location}`} />
-              {showActions ? (
-                <button
-                  type="button"
-                  className={`${sheet.openButton} ${swipeVariant ? polish.swipeProfileOpen : ""}`}
-                  onClick={openExpanded}
-                  aria-label={`View ${profile.display_name}'s full profile`}
-                >
-                  {swipeVariant ? <><ChevronUp size={15} strokeWidth={2.2} /><span>Profile</span></> : <>View profile <ChevronUp size={14} strokeWidth={2.2} /></>}
-                </button>
+        {swipeVariant ? (
+          <div className={polish.swipeOverlay}>
+            <div className={polish.swipeIdentityRow}>
+              <div className={polish.swipeIdentityCopy}>
+                <h2>
+                  <span>{profile.display_name}, {profile.age}</span>
+                  {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+                  {isPlus ? <PlusMemberBadge size={19} /> : null}
+                </h2>
+                <LocationLine profile={profile} className={polish.swipeLocation} />
+                {showActions ? (
+                  <button
+                    type="button"
+                    className={polish.swipeViewProfile}
+                    onClick={openExpanded}
+                    aria-label={`View ${profile.display_name}'s full profile`}
+                  >
+                    View profile <ChevronUp size={14} strokeWidth={2.2} />
+                  </button>
+                ) : null}
+              </div>
+
+              {profile.dating_intention ? (
+                <div className={polish.swipeIntentOrb}>
+                  <Heart size={18} fill="currentColor" />
+                  <span>Looking for</span>
+                  <strong>{formatIntention(profile.dating_intention)}</strong>
+                </div>
               ) : null}
             </div>
-            {!swipeVariant && safetyControl ? <div className={polish.safety}>{safetyControl}</div> : null}
+
+            {profile.bio ? (
+              <div className={polish.swipeBioBlock}>
+                <span aria-hidden="true" />
+                <p>{profile.bio}</p>
+              </div>
+            ) : null}
+
+            {interestLabels.length ? (
+              <div className={polish.swipeTags}>
+                {interestLabels.slice(0, 3).map((item) => <span key={item}>{item}</span>)}
+              </div>
+            ) : null}
+
+            {showActions && !expanded ? (
+              <DiscoverActions
+                key={profile.user_id}
+                targetUserId={profile.user_id}
+                displayName={profile.display_name}
+                allowIntroductions={Boolean(profile.allow_introductions)}
+                isSeeded={isSeeded}
+                viewerPhotoId={viewerPhotoId || null}
+                targetPhotoId={targetPhotoId}
+                plusActive={viewerPlusActive}
+                variant="swipe"
+              />
+            ) : null}
           </div>
-          {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
-          {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
-          {interestLabels.length ? <div className={`${styles.tags} ${polish.tags}`}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div> : null}
-          {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
-          {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
-          {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} plusActive={viewerPlusActive} variant={swipeVariant ? "swipe" : "default"} /> : null}
-        </div>
+        ) : (
+          <div className={`${styles.details} ${polish.details}`}>
+            <div className={`${styles.identity} ${polish.identity}`}>
+              <div>
+                <h2 style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                  <span>{profile.display_name}, {profile.age}</span>
+                  {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+                  {isPlus ? <PlusMemberBadge size={19} /> : null}
+                </h2>
+                <LocationLine profile={profile} className={`${styles.locationLine} ${polish.location}`} />
+                {showActions ? (
+                  <button
+                    type="button"
+                    className={sheet.openButton}
+                    onClick={openExpanded}
+                    aria-label={`View ${profile.display_name}'s full profile`}
+                  >
+                    View profile <ChevronUp size={14} strokeWidth={2.2} />
+                  </button>
+                ) : null}
+              </div>
+              {safetyControl ? <div className={polish.safety}>{safetyControl}</div> : null}
+            </div>
+            {profile.dating_intention ? <div className={`${styles.prompt} ${polish.intent}`}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div> : null}
+            {profile.bio ? <p className={`${styles.bio} ${polish.bio}`}>{profile.bio}</p> : null}
+            {interestLabels.length ? <div className={`${styles.tags} ${polish.tags}`}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div> : null}
+            {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
+            {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
+            {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} plusActive={viewerPlusActive} /> : null}
+          </div>
+        )}
       </section>
       {fullProfile}
     </>
