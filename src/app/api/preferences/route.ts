@@ -33,7 +33,7 @@ export async function PATCH(request: Request) {
     plusInterestId?: string | null;
     plusVerifiedOnly?: boolean;
     plusNewMembersOnly?: boolean;
-    plusPublicPhotosOnly?: boolean;
+    plusCompleteProfilesOnly?: boolean;
   };
 
   const minAge = Number(body.minAge ?? 21);
@@ -44,7 +44,7 @@ export async function PATCH(request: Request) {
   const plusInterestId = String(body.plusInterestId || "").trim() || null;
   const plusVerifiedOnly = body.plusVerifiedOnly === true;
   const plusNewMembersOnly = body.plusNewMembersOnly === true;
-  const plusPublicPhotosOnly = body.plusPublicPhotosOnly === true;
+  const plusCompleteProfilesOnly = body.plusCompleteProfilesOnly === true;
 
   if (!Number.isInteger(minAge) || !Number.isInteger(maxAge) || minAge < 18 || maxAge < minAge || maxAge > 99) {
     return NextResponse.json({ error: "Choose a valid age range." }, { status: 400 });
@@ -60,7 +60,7 @@ export async function PATCH(request: Request) {
   }
 
   const hasAdvancedFilters = Boolean(
-    plusIntention || plusInterestId || plusVerifiedOnly || plusNewMembersOnly || plusPublicPhotosOnly,
+    plusIntention || plusInterestId || plusVerifiedOnly || plusNewMembersOnly || plusCompleteProfilesOnly,
   );
   if (hasAdvancedFilters) {
     const plusStatus = await getTunuPlusStatus(env, session.user.id);
@@ -73,7 +73,7 @@ export async function PATCH(request: Request) {
   await env.DB.prepare(`
     INSERT INTO dating_preferences (
       user_id, min_age, max_age, max_distance_km, show_private_photo_profiles,
-      plus_intention, plus_interest_id, plus_verified_only, plus_new_members_only, plus_public_photos_only,
+      plus_intention, plus_interest_id, plus_verified_only, plus_new_members_only, plus_complete_profiles_only,
       updated_at
     )
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -86,7 +86,7 @@ export async function PATCH(request: Request) {
       plus_interest_id = excluded.plus_interest_id,
       plus_verified_only = excluded.plus_verified_only,
       plus_new_members_only = excluded.plus_new_members_only,
-      plus_public_photos_only = excluded.plus_public_photos_only,
+      plus_complete_profiles_only = excluded.plus_complete_profiles_only,
       updated_at = excluded.updated_at
   `).bind(
     session.user.id,
@@ -98,7 +98,7 @@ export async function PATCH(request: Request) {
     plusInterestId,
     plusVerifiedOnly ? 1 : 0,
     plusNewMembersOnly ? 1 : 0,
-    plusPublicPhotosOnly ? 1 : 0,
+    plusCompleteProfilesOnly ? 1 : 0,
     now,
   ).run();
 
