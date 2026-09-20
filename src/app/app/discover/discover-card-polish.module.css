@@ -148,8 +148,39 @@
 /* Meet keeps the immersive card but changes the interaction model to vertical browsing. */
 .meetCard{touch-action:pan-y}
 .meetOverlay{}
+.meetIdentity h2{margin:0;display:inline-flex;align-items:center;gap:7px;font-size:34px;line-height:1;letter-spacing:-1.45px}
+.meetBio{margin-top:16px}
+.meetBio p{margin:0;color:#5b505c;font-size:13px;line-height:1.55}
+.meetIntent{display:inline-flex;align-items:center;gap:9px;width:max-content;max-width:100%;margin-top:16px;padding:10px 14px;border:1px solid rgba(118,80,168,.12);border-radius:999px;background:#f5edf8;color:#493d4b}
+.meetIntent svg{flex:0 0 auto;color:var(--tunu-pink)}
+.meetIntent span{font-size:11px;font-weight:750}
+.meetFooter{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding-top:16px;position:relative}
+.meetFooter::before{content:"";position:absolute;left:0;top:0;width:76px;height:1px;background:rgba(51,32,58,.20)}
+.meetViewProfile{min-height:42px;padding:0;border:0;background:transparent;color:#443849;display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:850}
+.meetViewProfile span{white-space:nowrap}
+.meetViewProfile svg:first-child{opacity:.9}
+.meetViewProfile svg:last-child{opacity:.62}
+
 @media(max-width:760px){
   .meetCard{box-shadow:none}
-  .meetOverlay{padding-bottom:18px!important}
-  .meetOverlay .swipeIntentOrb{background:rgba(25,17,28,.50)}
+  .meetOverlay{padding:190px 18px 18px!important}
+  .meetIdentity h2{font-size:34px;line-height:.98;letter-spacing:-1.45px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.34)}
+  .meetBio{margin-top:14px}
+  .meetBio p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;color:rgba(255,255,255,.95);font-size:12px;line-height:1.5;text-shadow:0 1px 7px rgba(0,0,0,.18)}
+  .meetIntent{margin-top:14px;padding:9px 13px;border-color:rgba(255,255,255,.20);background:rgba(28,20,31,.45);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .meetIntent svg{width:17px;height:17px}
+  .meetIntent span{font-size:11px;font-weight:760}
+  .meetFooter{margin-top:16px;padding-top:14px}
+  .meetFooter::before{width:74px;background:rgba(255,255,255,.36)}
+  .meetViewProfile{min-height:44px;color:#fff;font-size:10px;text-shadow:0 1px 7px rgba(0,0,0,.20)}
+}
+
+@media(max-width:430px){
+  .meetOverlay{padding:170px 16px 15px!important}
+  .meetIdentity h2{font-size:31px}
+  .meetBio p{font-size:11px;-webkit-line-clamp:2}
+  .meetIntent{padding:8px 11px}
+  .meetIntent span{font-size:10px}
+  .meetFooter{gap:10px;margin-top:14px;padding-top:13px}
+  .meetViewProfile{gap:6px;font-size:9.5px}
 }
