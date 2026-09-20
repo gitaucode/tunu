@@ -46,13 +46,19 @@
 
 /* Meet feed: explicit interest, no swipe/pass pressure */
 @media(max-width:760px){
-  .meetArea{margin-top:15px!important;padding-top:0!important;border:0!important}
-  .meetActions{justify-content:flex-start!important;gap:10px!important}
+  .meetArea{margin:0 0 0 auto!important;padding:0!important;border:0!important;gap:0!important}
+  .meetActions{justify-content:flex-end!important;gap:12px!important}
   .meetActions .rewind,.meetActions .pass{display:none!important}
-  .meetActions .interested{width:auto!important;height:48px!important;min-height:48px!important;flex:0 0 auto!important;padding:0 18px!important;border-radius:999px!important;background:var(--tunu-pink)!important;color:#fff!important;border:0!important;box-shadow:0 10px 26px rgba(213,67,111,.28)!important}
-  .meetActions .interested span{display:inline!important;font-size:11px!important}
-  .meetActions .interested svg{width:20px!important;height:20px!important}
-  .meetActions .messageTrigger{width:48px!important;height:48px!important;min-height:48px!important;flex:0 0 48px!important;border-radius:50%!important;background:rgba(28,20,31,.52)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 8px 22px rgba(0,0,0,.20)!important;backdrop-filter:blur(12px)}
-  .meetActions .messageTrigger svg{width:20px!important;height:20px!important}
+  .meetActions .messageTrigger{order:1;width:48px!important;height:48px!important;min-height:48px!important;flex:0 0 48px!important;border-radius:50%!important;background:rgba(28,20,31,.52)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 8px 22px rgba(0,0,0,.20)!important;backdrop-filter:blur(12px)}
+  .meetActions .messageTrigger svg{width:21px!important;height:21px!important}
+  .meetActions .interested{order:2;width:60px!important;height:60px!important;min-height:60px!important;flex:0 0 60px!important;padding:0!important;border-radius:50%!important;background:var(--tunu-pink)!important;color:#fff!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 11px 28px rgba(213,67,111,.30)!important}
+  .meetActions .interested span{display:none!important}
+  .meetActions .interested svg{width:28px!important;height:28px!important}
   .meetActions .messageUnavailable{background:rgba(28,20,31,.34)!important;color:rgba(255,255,255,.50)!important;border-color:rgba(255,255,255,.12)!important}
+}
+@media(max-width:390px){
+  .meetActions{gap:9px!important}
+  .meetActions .messageTrigger{width:44px!important;height:44px!important;min-height:44px!important;flex-basis:44px!important}
+  .meetActions .interested{width:56px!important;height:56px!important;min-height:56px!important;flex-basis:56px!important}
+  .meetActions .interested svg{width:26px!important;height:26px!important}
 }
