@@ -45,6 +45,11 @@
 
 
 /* Meet feed: explicit interest, no swipe/pass pressure */
+.meetArea{margin-left:auto;border-top:0}
+.meetActions{justify-content:flex-end}
+.meetActions .rewind,.meetActions .pass{display:none}
+.meetActions .messageTrigger{order:1}
+.meetActions .interested{order:2;background:var(--tunu-pink);color:#fff}
 @media(max-width:760px){
   .meetArea{margin:0 0 0 auto!important;padding:0!important;border:0!important;gap:0!important}
   .meetActions{justify-content:flex-end!important;gap:12px!important}
