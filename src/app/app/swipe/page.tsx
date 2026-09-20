@@ -82,6 +82,7 @@ type Candidate = {
   interest_ids: string | null;
   prompt_key: string | null;
   prompt_answer: string | null;
+  photo_count: number;
 };
 
 type RankedCandidate = Candidate & { age: number; distance: number | null; sharedInterests: number };
@@ -124,7 +125,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     `).bind(session.user.id).first<{ city: string | null; latitude: number | null; longitude: number | null; photo_id: string | null }>(),
     env.DB.prepare(`
       SELECT min_age, max_age, max_distance_km, show_private_photo_profiles,
-        plus_intention, plus_interest_id, plus_verified_only, plus_new_members_only, plus_public_photos_only
+        plus_intention, plus_interest_id, plus_verified_only, plus_new_members_only, plus_complete_profiles_only
       FROM dating_preferences WHERE user_id = ?
     `)
       .bind(session.user.id).first<{
@@ -136,7 +137,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         plus_interest_id: string | null;
         plus_verified_only: number;
         plus_new_members_only: number;
-        plus_public_photos_only: number;
+        plus_complete_profiles_only: number;
       }>(),
     env.DB.prepare("SELECT interest_id FROM profile_interests WHERE user_id = ?")
       .bind(session.user.id).all<{ interest_id: string }>(),
@@ -148,6 +149,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         ) THEN 1 ELSE 0 END AS is_plus,
         COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id),0) AS allow_introductions,
         pp.id AS photo_id,pp.visibility,
+        (SELECT COUNT(*) FROM profile_photos pc WHERE pc.user_id = p.user_id) AS photo_count,
         (SELECT GROUP_CONCAT(i.label,'||') FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = p.user_id) AS interest_labels,
         (SELECT GROUP_CONCAT(pi.interest_id,'||') FROM profile_interests pi WHERE pi.user_id = p.user_id) AS interest_ids,
         (SELECT pr.prompt_key FROM profile_prompts pr WHERE pr.user_id = p.user_id ORDER BY pr.position ASC LIMIT 1) AS prompt_key,
@@ -196,7 +198,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
   const plusInterestId = plusStatus.active ? preferences?.plus_interest_id || null : null;
   const plusVerifiedOnly = plusStatus.active && Boolean(preferences?.plus_verified_only);
   const plusNewMembersOnly = plusStatus.active && Boolean(preferences?.plus_new_members_only);
-  const plusPublicPhotosOnly = plusStatus.active && Boolean(preferences?.plus_public_photos_only);
+  const plusCompleteProfilesOnly = plusStatus.active && Boolean(preferences?.plus_complete_profiles_only);
   const newMemberCutoff = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
   const hasPreciseLocation = viewer?.latitude != null && viewer?.longitude != null;
   const myInterests = new Set(viewerInterests.results.map((item) => item.interest_id));
@@ -215,7 +217,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
     .filter((candidate) => !plusInterestId || (candidate.interest_ids || "").split("||").includes(plusInterestId))
     .filter((candidate) => !plusVerifiedOnly || Boolean(candidate.is_verified))
     .filter((candidate) => !plusNewMembersOnly || (!candidate.is_seeded && Boolean(candidate.profile_completed_at && candidate.profile_completed_at >= newMemberCutoff)))
-    .filter((candidate) => !plusPublicPhotosOnly || !candidate.visibility || candidate.visibility === "public")
+    .filter((candidate) => !plusCompleteProfilesOnly || Number(candidate.photo_count || 0) >= 3)
     .filter((candidate) => !discoveryKey || matchesDiscovery(candidate, discoveryKey, viewer?.city || null))
     .sort((a, b) => {
       const aSameCity = viewer?.city && a.city?.toLowerCase() === viewer.city.toLowerCase() ? 1 : 0;
@@ -273,7 +275,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
           plusInterestId={preferences?.plus_interest_id || null}
           plusVerifiedOnly={Boolean(preferences?.plus_verified_only)}
           plusNewMembersOnly={Boolean(preferences?.plus_new_members_only)}
-          plusPublicPhotosOnly={Boolean(preferences?.plus_public_photos_only)}
+          plusCompleteProfilesOnly={Boolean(preferences?.plus_complete_profiles_only)}
         />
       </header>
 
