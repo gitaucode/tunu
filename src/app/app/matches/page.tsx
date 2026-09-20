@@ -143,7 +143,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
           WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
              OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
         )
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
     env.DB.prepare(`
       SELECT COUNT(*) AS count
       FROM likes l
@@ -155,7 +155,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
           WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
              OR (b.blocker_id = l.sender_id AND b.blocked_id = ?)
         )
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
+    `).bind(session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
     env.DB.prepare(`
       SELECT COUNT(*) AS count
       FROM likes l
