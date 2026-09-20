@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, ShieldCheck, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
