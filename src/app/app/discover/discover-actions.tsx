@@ -24,7 +24,7 @@ type Props = {
   viewerPhotoId?: string | null;
   targetPhotoId?: string | null;
   plusActive?: boolean;
-  variant?: "default" | "swipe";
+  variant?: "default" | "swipe" | "meet";
 };
 
 type SwipeAction = "interest" | "pass";
@@ -237,6 +237,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
   const actionsClassName = [
     styles.actions,
     variant === "swipe" ? styles.swipeActions : "",
+    variant === "meet" ? styles.meetActions : "",
     swipePreview ? styles.gestureActive : "",
     swipePreview === "pass" ? styles.gesturePass : "",
     swipePreview === "interest" ? styles.gestureInterest : "",
@@ -245,7 +246,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
   const messageUnavailable = isSeeded || !allowIntroductions;
 
   return (
-    <div className={`${styles.area} ${variant === "swipe" ? styles.swipeArea : ""}`}>
+    <div className={`${styles.area} ${variant === "swipe" ? styles.swipeArea : ""} ${variant === "meet" ? styles.meetArea : ""}`}>
       {matched ? (
         <MatchCelebration
           displayName={displayName}
