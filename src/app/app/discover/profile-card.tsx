@@ -227,6 +227,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
             viewerPhotoId={viewerPhotoId || null}
             targetPhotoId={targetPhotoId}
             onDismiss={closeExpanded}
+            mode={meetVariant ? "meet" : "default"}
           />
         </div>
       </section>
