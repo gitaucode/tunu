@@ -162,12 +162,24 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
       SELECT COUNT(*) AS count
       FROM likes l
       JOIN users u ON u.id = l.recipient_id
+      JOIN profiles p ON p.user_id = l.recipient_id
       WHERE l.sender_id = ? AND u.status = 'active'
         AND NOT EXISTS (SELECT 1 FROM likes theirs WHERE theirs.sender_id = l.recipient_id AND theirs.recipient_id = l.sender_id)
         AND NOT EXISTS (
           SELECT 1 FROM blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = l.recipient_id)
              OR (b.blocker_id = l.recipient_id AND b.blocked_id = ?)
+        )
+        AND (
+          COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
+          OR NOT EXISTS (
+            SELECT 1 FROM tunu_plus_entitlements tpe
+            WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+          )
+          OR EXISTS (
+            SELECT 1 FROM likes incognito_like
+            WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = l.sender_id
+          )
         )
     `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
     getTunuPlusStatus(env, session.user.id),
