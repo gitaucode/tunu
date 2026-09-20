@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { LockKeyhole, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PRODUCT_INTEREST_OPTIONS, PRODUCT_INTENTION_OPTIONS } from "@/lib/product-settings";
+import PlusUpgradeNudge from "../plus-upgrade-nudge";
 import styles from "./discover.module.css";
 
 type Props = {
@@ -47,6 +47,7 @@ export default function DiscoverPreferences({
   const [completeProfilesOnly, setCompleteProfilesOnly] = useState(plusCompleteProfilesOnly);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [upgradeNudgeOpen, setUpgradeNudgeOpen] = useState(false);
 
   async function save() {
     setSaving(true);
@@ -119,7 +120,6 @@ export default function DiscoverPreferences({
             <section className={styles.plusFilters}>
               <div className={styles.plusFiltersHeader}>
                 <span><Sparkles size={16} />TUNU+ FILTERS</span>
-                {!plusActive ? <LockKeyhole size={16} /> : null}
               </div>
 
               {plusActive ? (
@@ -156,8 +156,8 @@ export default function DiscoverPreferences({
               ) : (
                 <div className={styles.plusFiltersLocked}>
                   <strong>Find people more precisely.</strong>
-                  <p>Upgrade to filter by dating intention, interests, verification, new members and profile completeness.</p>
-                  <Link href="/app/plus">See TUNU+ plans</Link>
+                  <p>Filter by dating intention, interests, verification, new members and profile completeness.</p>
+                  <button type="button" onClick={() => setUpgradeNudgeOpen(true)}>Explore advanced filters</button>
                 </div>
               )}
             </section>
@@ -170,6 +170,13 @@ export default function DiscoverPreferences({
           </section>
         </div>
       ) : null}
+
+      <PlusUpgradeNudge
+        open={upgradeNudgeOpen}
+        onClose={() => setUpgradeNudgeOpen(false)}
+        title="Fine-tune who you discover"
+        description="Advanced filters help you narrow discovery by intention, interests, verification, new members and profile completeness. They are included with TUNU+."
+      />
     </>
   );
 }
