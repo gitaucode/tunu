@@ -134,7 +134,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <PullToRefresh />
       <a className={styles.skipLink} href="#app-content">Skip to content</a>
       <header className={styles.topbar}>
-        <Link href="/app/swipe" className={styles.logo} aria-label="TUNU home">
+        <Link href="/app/meet" className={styles.logo} aria-label="TUNU home">
 {brandSettings.markEnabled ? <img src="/api/brand/mark" alt="" width={32} height={32} style={{ display: "block", width: 32, height: 32 }} /> : <BrandWordmark width={112} />}
         </Link>
         <AppNav
