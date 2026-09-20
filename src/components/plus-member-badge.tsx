@@ -12,8 +12,8 @@ export default function PlusMemberBadge({ size = 18, className, title = "TUNU+ m
       size={size}
       strokeWidth={2.2}
       className={className}
-      color="#7a4d8f"
-      fill="#f0e4f5"
+      color="var(--violet)"
+      fill="var(--lilac)"
       role="img"
       aria-label={title}
     />
