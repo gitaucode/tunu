@@ -2,10 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check, Sparkles } from "lucide-react";
 import { getAppSettings } from "@/lib/app-settings";
+import { getProductSettings } from "@/lib/product-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { ensureReferralCode, getTunuPlusStatus } from "@/lib/tunu-plus";
-import { TUNU_FREE_FEATURES, TUNU_PLUS_FEATURES } from "@/lib/tunu-plus-features";
+import { getTunuFreeFeatures, TUNU_PLUS_FEATURES } from "@/lib/tunu-plus-features";
 import InviteActions from "./invite-actions";
 import { FreePlanAction, PlusPlanAction } from "./plan-actions";
 import styles from "./plus.module.css";
@@ -29,8 +30,9 @@ export default async function TunuPlusPage({
   const autoOpenCheckout = ["1", "true", "open"].includes(
     String(Array.isArray(params.checkout) ? params.checkout[0] || "" : params.checkout || "").toLowerCase(),
   );
-  const appSettings = await getAppSettings(env.DB);
+  const [appSettings, productSettings] = await Promise.all([getAppSettings(env.DB), getProductSettings(env.DB)]);
   if (!appSettings.plusEnabled) redirect("/app/swipe");
+  const freeFeatures = getTunuFreeFeatures(productSettings.freeDailyLikes, productSettings.freeDailyIntroductions);
 
   const [profile, plusStatus, referralCode, referralStats, subscription] = await Promise.all([
     env.DB.prepare("SELECT country_code FROM profiles WHERE user_id = ? LIMIT 1")
@@ -93,7 +95,7 @@ export default async function TunuPlusPage({
             <div className={styles.price}><strong>0</strong><span>forever</span></div>
           </div>
           <div className={styles.featureList}>
-            {TUNU_FREE_FEATURES.map((feature) => (
+            {freeFeatures.map((feature) => (
               <div className={styles.feature} key={feature}><Check size={17} strokeWidth={2} />{feature}</div>
             ))}
           </div>
