@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
-import { LockKeyhole, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import PlusUpgradeNudge from "../plus-upgrade-nudge";
 import styles from "./replay-passed-button.module.css";
 
 export default function ReplayPassedButton({ plusActive }: { plusActive: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [upgradeNudgeOpen, setUpgradeNudgeOpen] = useState(false);
 
   async function replay() {
     if (loading) return;
@@ -37,11 +38,17 @@ export default function ReplayPassedButton({ plusActive }: { plusActive: boolean
   if (!plusActive) {
     return (
       <div className={styles.wrap}>
-        <Link href="/app/plus" className={`${styles.button} ${styles.lockedButton}`}>
-          <LockKeyhole size={19} strokeWidth={2} aria-hidden="true" />
+        <button type="button" className={styles.button} onClick={() => setUpgradeNudgeOpen(true)}>
+          <RotateCcw size={20} strokeWidth={2} aria-hidden="true" />
           <span>Replay passed profiles</span>
-        </Link>
-        <p>TUNU+ lets you revisit profiles you passed before.</p>
+        </button>
+        <p>Take another look at women you passed before.</p>
+        <PlusUpgradeNudge
+          open={upgradeNudgeOpen}
+          onClose={() => setUpgradeNudgeOpen(false)}
+          title="Revisit profiles you passed"
+          description="Replay brings passed profiles back into your deck so you can take another look. It is included with TUNU+."
+        />
       </div>
     );
   }
