@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Gift, Sparkles, UsersRound } from "lucide-react";
+import { Gift, UsersRound } from "lucide-react";
 import { getAppSettings } from "@/lib/app-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
@@ -36,48 +36,40 @@ export default async function InvitePage() {
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
-        <span className={styles.heroIcon}><Gift size={24} strokeWidth={1.8} /></span>
+        <span className={styles.heroIcon}><Gift size={23} strokeWidth={1.8} aria-hidden="true" /></span>
         <span className={styles.eyebrow}>INVITE & EARN</span>
-        <h1>Share TUNU. Earn TUNU+.</h1>
-        <p>Invite a friend. When she joins and completes her profile, you both get {appSettings.referralRewardDays} days of TUNU+.</p>
+        <h1>Give {appSettings.referralRewardDays} days. Get {appSettings.referralRewardDays} days.</h1>
+        <p>Invite a friend to TUNU. When she joins and completes her profile, you both get TUNU+ free.</p>
       </header>
 
-      <section className={styles.rewardCard}>
-        <div className={styles.rewardTop}>
-          <div>
-            <span>YOUR REWARD</span>
-            <strong>{appSettings.referralRewardDays} days of TUNU+</strong>
-          </div>
-          <Sparkles size={24} strokeWidth={1.8} aria-hidden="true" />
-        </div>
-        <p>Each qualified friend earns the same reward too.</p>
-      </section>
-
       <section className={styles.shareCard}>
-        <div className={styles.cardHeading}>
+        <div className={styles.shareLead}>
           <div>
-            <span>YOUR INVITE CODE</span>
-            <h2>{referralCode}</h2>
+            <span className={styles.cardEyebrow}>YOUR INVITE</span>
+            <h2>Share TUNU with someone you think belongs here.</h2>
           </div>
-          <UsersRound size={24} strokeWidth={1.8} aria-hidden="true" />
+          <UsersRound size={23} strokeWidth={1.8} aria-hidden="true" />
         </div>
+
         <InviteActions code={referralCode} inviteUrl={inviteUrl} rewardDays={appSettings.referralRewardDays} />
       </section>
 
       <section className={styles.stats} aria-label="Referral progress">
-        <div><strong>{qualified}</strong><span>Successful invites</span></div>
-        <div><strong>{pending}</strong><span>Pending invites</span></div>
+        <div><strong>{qualified}</strong><span>Successful</span></div>
+        <div><strong>{pending}</strong><span>Pending</span></div>
         <div><strong>{rewardDays}</strong><span>TUNU+ days earned</span></div>
       </section>
 
       <section className={styles.howItWorks}>
-        <span>HOW IT WORKS</span>
-        <div><strong>1</strong><p>Share your invite link or code with a friend.</p></div>
-        <div><strong>2</strong><p>She joins TUNU and completes the required profile steps.</p></div>
-        <div><strong>3</strong><p>TUNU+ time is added to both accounts automatically.</p></div>
+        <span className={styles.cardEyebrow}>HOW IT WORKS</span>
+        <div className={styles.steps}>
+          <div><strong>1</strong><p>Share your invite.</p></div>
+          <div><strong>2</strong><p>She joins and completes her profile.</p></div>
+          <div><strong>3</strong><p>You both get TUNU+.</p></div>
+        </div>
       </section>
 
-      <Link href="/app/plus" className={styles.plusLink}>View TUNU+ benefits</Link>
+      <Link href="/app/plus" className={styles.plusLink}>See what TUNU+ includes</Link>
     </main>
   );
 }
