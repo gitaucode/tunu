@@ -46,8 +46,8 @@ export default function ReplayPassedButton({ plusActive }: { plusActive: boolean
         <PlusUpgradeNudge
           open={upgradeNudgeOpen}
           onClose={() => setUpgradeNudgeOpen(false)}
-          title="Revisit profiles you passed"
-          description="Replay brings passed profiles back into your deck so you can take another look. It is included with TUNU+."
+          title="Take another look."
+          description="Bring passed profiles back with TUNU+."
         />
       </div>
     );
