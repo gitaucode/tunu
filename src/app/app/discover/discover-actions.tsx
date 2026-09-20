@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, RotateCcw, Send, X } from "lucide-react";
+import { Heart, LockKeyhole, RotateCcw, Send, X } from "lucide-react";
 import {
   INTRODUCTION_TEMPLATES,
   INTRODUCTION_TEMPLATE_KEYS,
@@ -295,7 +295,8 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
           title={plusActive ? (rewindEntry ? "Rewind last swipe" : "Nothing to rewind yet") : "Rewind with TUNU+"}
         >
           <RotateCcw {...iconProps} />
-          <span>{loading === "rewind" ? "Rewinding…" : plusActive ? "Rewind" : "TUNU+ Rewind"}</span>
+          {!plusActive ? <span className={styles.lockBadge} aria-hidden="true"><LockKeyhole size={10} strokeWidth={2.2} /></span> : null}
+          <span>{loading === "rewind" ? "Rewinding…" : "Rewind"}</span>
         </button>
 
         <button aria-label="Pass" className={`${styles.primaryAction} ${styles.pass}`} onClick={() => triggerSwipe("pass")} disabled={Boolean(loading)}>

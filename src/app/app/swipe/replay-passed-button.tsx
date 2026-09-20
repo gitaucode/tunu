@@ -37,11 +37,11 @@ export default function ReplayPassedButton({ plusActive }: { plusActive: boolean
   if (!plusActive) {
     return (
       <div className={styles.wrap}>
-        <Link href="/app/plus" className={styles.button}>
+        <Link href="/app/plus" className={`${styles.button} ${styles.lockedButton}`}>
           <LockKeyhole size={19} strokeWidth={2} aria-hidden="true" />
-          <span>Replay with TUNU+</span>
+          <span>Replay passed profiles</span>
         </Link>
-        <p>Upgrade to revisit profiles you passed before.</p>
+        <p>TUNU+ lets you revisit profiles you passed before.</p>
       </div>
     );
   }
