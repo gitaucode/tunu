@@ -28,6 +28,13 @@ function money(amount: number, currency: string) {
   }
 }
 
+function channelLabel(channel: string | null) {
+  if (!channel) return "Payment";
+  if (channel === "mobile_money") return "M-PESA";
+  if (channel === "card") return "Card";
+  return channel.replaceAll("_", " ");
+}
+
 function kindLabel(kind: string, accessDays: number | null) {
   if (kind === "subscription_initial") {
     if (accessDays === 7) return "Weekly subscription";
@@ -109,7 +116,7 @@ export default async function BillingPage() {
         <div>
           <span className={styles.eyebrow}>BILLING & PAYMENTS</span>
           <h1>Your TUNU+ access.</h1>
-          <p>See paid access, recurring billing status and recent Paystack transactions.</p>
+          <p>See your paid access, recurring billing status and recent payments.</p>
         </div>
         <span className={styles.planPill}>{plusStatus.active ? "TUNU+ active" : "TUNU Free"}</span>
       </section>
@@ -157,7 +164,7 @@ export default async function BillingPage() {
 
       <section className={styles.panel}>
         <header>
-          <div><span>PAYMENT HISTORY</span><h2>Recent Paystack transactions</h2></div>
+          <div><span>PAYMENT HISTORY</span><h2>Recent payments</h2></div>
           <ReceiptText size={18} />
         </header>
 
@@ -167,7 +174,7 @@ export default async function BillingPage() {
               <article className={styles.transaction} key={transaction.reference}>
                 <div>
                   <strong>{kindLabel(transaction.kind, transaction.access_days)}</strong>
-                  <small>{transaction.channel ? transaction.channel.replaceAll("_", " ") : "Paystack"} · {date(transaction.paid_at || transaction.created_at)}</small>
+                  <small>{channelLabel(transaction.channel)} · {date(transaction.paid_at || transaction.created_at)}</small>
                 </div>
                 <span className={styles.amount}>{money(Number(transaction.amount), transaction.currency)}</span>
                 <span className={`${styles.badge} ${transaction.status === "success" ? styles.badgeSuccess : ["failed", "abandoned", "refunded"].includes(transaction.status) ? styles.badgeFailed : ""}`}>
@@ -180,7 +187,7 @@ export default async function BillingPage() {
           <div className={styles.empty}>
             <ReceiptText size={20} />
             <strong>No payments yet</strong>
-            <span>Your Paystack payments will appear here after checkout.</span>
+            <span>Your payments will appear here after checkout.</span>
           </div>
         )}
       </section>
@@ -188,7 +195,7 @@ export default async function BillingPage() {
       <section className={styles.summary}>
         <ShieldCheck size={17} />
         <strong>Payment security</strong>
-        <span>Card and M-PESA payment details are handled by Paystack. TUNU stores payment references, amounts and billing status, not your card number, PIN or M-PESA PIN.</span>
+        <span>TUNU stores payment references, amounts and billing status. We do not store your card number, card PIN or M-PESA PIN.</span>
       </section>
     </main>
   );
