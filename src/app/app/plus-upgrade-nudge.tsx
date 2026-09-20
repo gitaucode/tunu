@@ -18,7 +18,7 @@ export default function PlusUpgradeNudge({
   onClose,
   title,
   description,
-  cta = "Get TUNU+",
+  cta = "Upgrade to TUNU+",
   href = "/app/plus",
 }: Props) {
   if (!open) return null;

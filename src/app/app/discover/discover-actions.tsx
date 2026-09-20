@@ -330,8 +330,8 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
       <PlusUpgradeNudge
         open={upgradeNudgeOpen}
         onClose={() => setUpgradeNudgeOpen(false)}
-        title="Undo your last swipe"
-        description="Rewind lets you bring back the last profile when you change your mind. It is included with TUNU+."
+        title="Made a mistake? Rewind it."
+        description="Undo your last swipe with TUNU+."
       />
     </div>
   );
