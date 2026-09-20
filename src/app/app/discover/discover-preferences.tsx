@@ -18,7 +18,7 @@ type Props = {
   plusInterestId: string | null;
   plusVerifiedOnly: boolean;
   plusNewMembersOnly: boolean;
-  plusPublicPhotosOnly: boolean;
+  plusCompleteProfilesOnly: boolean;
 };
 
 export default function DiscoverPreferences({
@@ -32,7 +32,7 @@ export default function DiscoverPreferences({
   plusInterestId,
   plusVerifiedOnly,
   plusNewMembersOnly,
-  plusPublicPhotosOnly,
+  plusCompleteProfilesOnly,
 }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -44,7 +44,7 @@ export default function DiscoverPreferences({
   const [interestId, setInterestId] = useState(plusInterestId || "");
   const [verifiedOnly, setVerifiedOnly] = useState(plusVerifiedOnly);
   const [newMembersOnly, setNewMembersOnly] = useState(plusNewMembersOnly);
-  const [publicPhotosOnly, setPublicPhotosOnly] = useState(plusPublicPhotosOnly);
+  const [completeProfilesOnly, setPublicPhotosOnly] = useState(plusCompleteProfilesOnly);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -63,7 +63,7 @@ export default function DiscoverPreferences({
         plusInterestId: plusActive ? interestId || null : null,
         plusVerifiedOnly: plusActive ? verifiedOnly : false,
         plusNewMembersOnly: plusActive ? newMembersOnly : false,
-        plusPublicPhotosOnly: plusActive ? publicPhotosOnly : false,
+        plusCompleteProfilesOnly: plusActive ? completeProfilesOnly : false,
       }),
     });
     const data = await response.json().catch(() => ({})) as { error?: string };
@@ -149,14 +149,14 @@ export default function DiscoverPreferences({
                     <input type="checkbox" checked={newMembersOnly} onChange={(e) => setNewMembersOnly(e.target.checked)} />
                   </label>
                   <label className={styles.filterToggle}>
-                    <span><strong>Public photos only</strong><small>Hide profiles whose main photo is private.</small></span>
-                    <input type="checkbox" checked={publicPhotosOnly} onChange={(e) => setPublicPhotosOnly(e.target.checked)} />
+                    <span><strong>More complete profiles</strong><small>Only show members with at least three profile photos.</small></span>
+                    <input type="checkbox" checked={completeProfilesOnly} onChange={(e) => setPublicPhotosOnly(e.target.checked)} />
                   </label>
                 </>
               ) : (
                 <div className={styles.plusFiltersLocked}>
                   <strong>Find people more precisely.</strong>
-                  <p>Upgrade to filter by dating intention, interests, verification, new members and photo visibility.</p>
+                  <p>Upgrade to filter by dating intention, interests, verification, new members and profile completeness.</p>
                   <Link href="/app/plus">See TUNU+ plans</Link>
                 </div>
               )}
