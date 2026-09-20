@@ -259,7 +259,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               key={profile.user_id}
               photos={photos}
               displayName={profile.display_name}
-              preloadNext={showActions}
+              preloadNext={meetVariant ? priorityPhoto : showActions}
               priority={priorityPhoto}
               variant={immersiveVariant ? "immersive" : "card"}
               activeIndex={showActions ? photoIndex : undefined}
