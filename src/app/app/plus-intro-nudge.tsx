@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import styles from "./plus-intro-nudge.module.css";
 
-const VISITS_KEY = "tunu-plus-swipe-visits";
+const VISITS_KEY = "tunu-plus-swipe-visits"; // Keep the legacy key so existing visit history is preserved.
 const DISMISSED_KEY = "tunu-plus-nudge-dismissed-at";
 const DISMISS_DAYS = 14;
 
@@ -15,7 +15,7 @@ export default function PlusIntroNudge({ plusActive }: { plusActive: boolean }) 
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (plusActive || pathname !== "/app/swipe") {
+    if (plusActive || pathname !== "/app/meet") {
       setVisible(false);
       return;
     }
@@ -45,7 +45,7 @@ export default function PlusIntroNudge({ plusActive }: { plusActive: boolean }) 
       <div className={styles.copy}>
         <span>TUNU+</span>
         <strong>Want a little more control?</strong>
-        <p>See who likes you and replay profiles you passed. During beta, one successful referral gives you both a month free.</p>
+        <p>See who likes you and unlock more discovery controls. During beta, one successful referral gives you both a month free.</p>
       </div>
       <Link href="/app/plus" prefetch className={styles.action}>Explore TUNU+</Link>
       <button type="button" className={styles.close} onClick={dismiss} aria-label="Dismiss TUNU Plus message"><X size={17} /></button>
