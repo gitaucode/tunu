@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import OfficialBadge from "@/components/official-badge";
+import PlusMemberBadge from "@/components/plus-member-badge";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
@@ -26,6 +27,8 @@ type ProfileRow = {
   bio: string;
   dating_intention: string | null;
   is_verified: number;
+  is_plus: number;
+  incognito_mode: number;
 };
 
 function getAge(dateOfBirth: string) {
@@ -85,7 +88,12 @@ export default async function MemberProfilePage({ params, searchParams }: { para
   const [profile, photos, prompts, interests, viewer, viewerInterests, viewerPhoto, viewerLike, targetLike, match] = await Promise.all([
     env.DB.prepare(`
       SELECT p.user_id, p.display_name, p.date_of_birth, p.city, p.country_code, p.latitude, p.longitude,
-             p.show_distance, p.bio, p.dating_intention, p.is_verified
+             p.show_distance, p.bio, p.dating_intention, p.is_verified,
+             CASE WHEN EXISTS (
+               SELECT 1 FROM tunu_plus_entitlements tpe
+               WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+             ) THEN 1 ELSE 0 END AS is_plus,
+             COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) AS incognito_mode
       FROM profiles p
       JOIN users u ON u.id = p.user_id
       WHERE p.user_id = ?
@@ -151,6 +159,7 @@ export default async function MemberProfilePage({ params, searchParams }: { para
   const isOutgoing = !isMatched && Boolean(viewerLike) && !targetLike;
 
   if (!isMatched && !isIncoming && !isOutgoing) notFound();
+  if (profile.is_plus && profile.incognito_mode && !isMatched && !isIncoming) notFound();
 
   const myInterestIds = new Set(viewerInterests.results.map((item) => item.interest_id));
   const sharedCount = interests.results.filter((item) => myInterestIds.has(item.id)).length;
@@ -190,6 +199,7 @@ export default async function MemberProfilePage({ params, searchParams }: { para
               <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                 <span>{profile.display_name}, {getAge(profile.date_of_birth)}</span>
                 {profile.is_verified ? <OfficialBadge size={21} title="Verified profile" /> : null}
+                {profile.is_plus ? <PlusMemberBadge size={20} /> : null}
               </h1>
               <p className={styles.meta}>{location || "TUNU member"}{distanceLabel ? ` · ${distanceLabel}` : ""}</p>
             </div>
