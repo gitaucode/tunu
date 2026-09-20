@@ -96,7 +96,7 @@ export default async function TunuPlusPage({
   const accountEmail = String(session.user.email || "");
 
   const freeEssentials: FeatureRow[] = [
-    { label: "Swipe, discover and match" },
+    { label: "Meet, discover and match" },
     { label: "Message your matches" },
     { label: "Basic age and distance filters" },
     {
@@ -121,7 +121,7 @@ export default async function TunuPlusPage({
     { label: "See who likes you" },
     { label: "Unlimited likes" },
     { label: "Advanced discovery filters" },
-    { label: "Rewind and replay" },
+    { label: "Replay profiles you passed" },
     { label: "Incognito mode" },
   ];
 
