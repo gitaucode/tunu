@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronUp, Heart, MapPin, X } from "lucide-react";
 import OfficialBadge from "@/components/official-badge";
+import PlusMemberBadge from "@/components/plus-member-badge";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
@@ -32,6 +33,7 @@ type Profile = {
   photo_id: string | null;
   is_seeded: number;
   is_verified: number;
+  is_plus: number;
 };
 
 type Props = {
@@ -40,6 +42,7 @@ type Props = {
   viewerPhotoId?: string | null;
   showActions?: boolean;
   priorityPhoto?: boolean;
+  viewerPlusActive?: boolean;
 };
 
 function formatIntention(value: string | null) {
@@ -65,9 +68,10 @@ function LocationLine({ profile, className }: { profile: Profile; className: str
   );
 }
 
-export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true, priorityPhoto = false }: Props) {
+export default function ProfileCard({ profile, photos, viewerPhotoId, showActions = true, priorityPhoto = false, viewerPlusActive = false }: Props) {
   const isSeeded = Boolean(profile.is_seeded);
   const isVerified = Boolean(profile.is_verified);
+  const isPlus = Boolean(profile.is_plus);
   const [expanded, setExpanded] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const historyPushedRef = useRef(false);
@@ -160,6 +164,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
                 <h2 id={`profile-details-${profile.user_id}`}>
                   <span>{profile.display_name}, {profile.age}</span>
                   {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+                  {isPlus ? <PlusMemberBadge size={19} /> : null}
                 </h2>
                 <LocationLine profile={profile} className={sheet.location} />
               </div>
@@ -241,6 +246,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               <h2 style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                 <span>{profile.display_name}, {profile.age}</span>
                 {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+                {isPlus ? <PlusMemberBadge size={19} /> : null}
               </h2>
               <LocationLine profile={profile} className={`${styles.locationLine} ${polish.location}`} />
               {showActions ? (
@@ -262,7 +268,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
           {interestLabels.length ? <div className={`${styles.tags} ${polish.tags}`}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div> : null}
           {profile.sharedInterests > 0 ? <p className={`${styles.sharedNote} ${polish.shared}`}>{profile.sharedInterests} shared interest{profile.sharedInterests === 1 ? "" : "s"}</p> : null}
           {profile.prompt_key && profile.prompt_answer ? <div className={`${styles.profilePrompt} ${polish.profilePrompt}`}><small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small><p>{profile.prompt_answer}</p></div> : null}
-          {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} /> : null}
+          {showActions && !expanded ? <DiscoverActions key={profile.user_id} targetUserId={profile.user_id} displayName={profile.display_name} allowIntroductions={Boolean(profile.allow_introductions)} isSeeded={isSeeded} viewerPhotoId={viewerPhotoId || null} targetPhotoId={targetPhotoId} plusActive={viewerPlusActive} /> : null}
         </div>
       </section>
       {fullProfile}
