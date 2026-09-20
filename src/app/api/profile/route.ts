@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
 
 const ALLOWED_INTERESTS = new Set([
   "coffee", "books", "travel", "photography", "music", "movies", "art", "food",
@@ -24,6 +25,7 @@ type ProfilePatch = {
   isDiscoverable?: boolean;
   showDistance?: boolean;
   allowIntroductions?: boolean;
+  incognitoMode?: boolean;
 };
 
 export async function PATCH(request: Request) {
@@ -136,6 +138,23 @@ export async function PATCH(request: Request) {
         allow_introductions = excluded.allow_introductions,
         updated_at = excluded.updated_at
     `).bind(session.user.id, body.allowIntroductions ? 1 : 0, now));
+  }
+
+  if (body.incognitoMode !== undefined) {
+    if (body.incognitoMode) {
+      const plusStatus = await getTunuPlusStatus(env, session.user.id);
+      if (!plusStatus.active) {
+        return NextResponse.json({ error: "Incognito mode is a TUNU+ feature." }, { status: 403 });
+      }
+    }
+
+    statements.push(env.DB.prepare(`
+      INSERT INTO user_settings (user_id, incognito_mode, updated_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET
+        incognito_mode = excluded.incognito_mode,
+        updated_at = excluded.updated_at
+    `).bind(session.user.id, body.incognitoMode ? 1 : 0, now));
   }
 
   if (!statements.length) {

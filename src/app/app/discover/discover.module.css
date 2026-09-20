@@ -26,3 +26,5 @@
 .tags span:nth-child(n+4){display:none}
 .sharedNote,.profilePrompt{display:none}
 }
+
+.plusFilters{margin-top:4px;padding:14px;border:1px solid rgba(118,80,168,.16);border-radius:18px;background:#f6eff9}.plusFiltersHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 8px;color:#654b70}.plusFiltersHeader>span{display:inline-flex;align-items:center;gap:7px;font-size:10px;font-weight:950;letter-spacing:1.1px}.plusFilters .filterSection{padding-left:2px;padding-right:2px}.plusFilters .filterToggle{padding-left:2px;padding-right:2px}.plusFiltersLocked{display:grid;gap:7px;padding:14px;border-radius:14px;background:#fff}.plusFiltersLocked strong{font-size:13px}.plusFiltersLocked p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}.plusFiltersLocked a{width:max-content;min-height:36px;padding:0 12px;border-radius:999px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;text-decoration:none;font-size:10px;font-weight:900}

@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { Camera, LockKeyhole } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
+import PlusMemberBadge from "@/components/plus-member-badge";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
-import { AboutEditor, DatingEditor, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
+import { AboutEditor, DatingEditor, IncognitoToggle, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
 import LocationControl from "./location-control";
 import PhotoManager from "./photo-manager";
 import PromptsEditor from "./prompts-editor";
@@ -43,7 +45,7 @@ export default async function ProfilePage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [profile, prompts, photos] = await Promise.all([
+  const [profile, prompts, photos, plusStatus] = await Promise.all([
     env.DB.prepare(`
       SELECT
         p.display_name,
@@ -57,6 +59,7 @@ export default async function ProfilePage() {
         p.is_discoverable,
         p.show_distance,
         COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions,
+        COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) AS incognito_mode,
         pp.id AS photo_id,
         pp.visibility,
         (
@@ -87,6 +90,7 @@ export default async function ProfilePage() {
       is_discoverable: number;
       show_distance: number;
       allow_introductions: number;
+      incognito_mode: number;
       photo_id: string | null;
       visibility: "public" | "after_match" | "approval_required" | null;
       interest_ids: string | null;
@@ -110,6 +114,7 @@ export default async function ProfilePage() {
       is_primary: number;
       position: number;
     }>(),
+    getTunuPlusStatus(env, session.user.id),
   ]);
 
   if (!profile) return <main className={styles.page}><section className={styles.empty}>Your TUNU profile has not been created yet.</section></main>;
@@ -218,6 +223,7 @@ export default async function ProfilePage() {
             <div className={styles.sectionHeading}><div><span className={styles.sectionKicker}>PRIVACY & SAFETY</span><h2>Control your experience</h2></div></div>
             <div className={styles.settingRows}>
               <div><div><strong>Appear in Discover</strong><span>Allow other women to find your profile.</span></div><SettingToggle field="isDiscoverable" initialValue={Boolean(profile.is_discoverable)} label="Appear in Discover" /></div>
+              <div><div><strong>Incognito mode</strong><span>{plusStatus.active ? "Only women you like can discover your profile while this is on." : "TUNU+ lets you stay hidden until you choose someone first."}</span></div><IncognitoToggle initialValue={Boolean(profile.incognito_mode)} plusActive={plusStatus.active} /></div>
               <div><div><strong>Open to introductions</strong><span>Let women send one TUNU-written introduction before matching.</span></div><SettingToggle field="allowIntroductions" initialValue={Boolean(profile.allow_introductions)} label="Open to introductions" /></div>
               <div><div><strong>Photo visibility</strong><span>{visibility === "public" ? "Everyone you appear to in Discover can see your photos." : privacyMessage}</span></div><PhotoPrivacyEditor initialValue={visibility} /></div>
               <div><div><strong>Distance matching</strong><span>{hasDistanceLocation ? "Your private location is available for distance filters." : "Add a private device location to use real distance filters."}</span></div><LocationControl hasLocation={hasDistanceLocation} /></div>
@@ -240,7 +246,7 @@ export default async function ProfilePage() {
               ) : null}
             </div>
             <div className={styles.previewBody}>
-              <h2>{profile.display_name}, {getAge(profile.date_of_birth)}</h2>
+              <h2 style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>{profile.display_name}, {getAge(profile.date_of_birth)}{plusStatus.active ? <PlusMemberBadge size={18} /> : null}</h2>
               <p className={styles.previewLocation}>{location}</p>
               <p className={styles.previewBio}>{profile.bio}</p>
               <div className={styles.previewTags}>{interests.slice(0, 5).map((interest) => <span key={interest}>{interest}</span>)}</div>

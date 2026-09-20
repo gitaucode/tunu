@@ -4,6 +4,7 @@ import { getAppSettings } from "@/lib/app-settings";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
 
 export async function POST(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
@@ -17,9 +18,15 @@ export async function POST(request: Request) {
   const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
   if (restricted) return restricted;
 
-  const appSettings = await getAppSettings(env.DB);
+  const [appSettings, plusStatus] = await Promise.all([
+    getAppSettings(env.DB),
+    getTunuPlusStatus(env, session.user.id),
+  ]);
   if (!appSettings.replayEnabled) {
     return NextResponse.json({ error: "Replay is temporarily unavailable." }, { status: 403 });
+  }
+  if (!plusStatus.active) {
+    return NextResponse.json({ error: "Replay passed profiles is a TUNU+ feature." }, { status: 403 });
   }
 
   const [realPasses, seededPasses] = await Promise.all([

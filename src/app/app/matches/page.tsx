@@ -4,6 +4,7 @@ import { ChevronRight, Heart, Inbox, Send } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
+import PlusMemberBadge from "@/components/plus-member-badge";
 import PlusNudge from "../plus-nudge";
 import SafetyMenu from "../safety-menu";
 import LikeBackButton from "../likes/like-back-button";
@@ -25,6 +26,7 @@ type MatchRow = {
   has_photo_access: number;
   last_message: string | null;
   last_message_at: number | null;
+  is_plus: number;
 };
 
 type InterestRow = {
@@ -35,6 +37,7 @@ type InterestRow = {
   photo_id: string | null;
   visibility: "public" | "after_match" | "approval_required" | null;
   created_at: number;
+  is_plus: number;
 };
 
 function getAge(dateOfBirth: string) {
@@ -66,7 +69,11 @@ function sentLabel(createdAt: number) {
 
 const INCOMING_LIST_SQL = `
   SELECT l.sender_id AS user_id, p.display_name, p.date_of_birth, p.city,
-    pp.id AS photo_id, pp.visibility, l.created_at
+    pp.id AS photo_id, pp.visibility, l.created_at,
+    CASE WHEN EXISTS (
+      SELECT 1 FROM tunu_plus_entitlements tpe
+      WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+    ) THEN 1 ELSE 0 END AS is_plus
   FROM likes l
   JOIN profiles p ON p.user_id = l.sender_id
   JOIN users u ON u.id = l.sender_id
@@ -85,7 +92,11 @@ const INCOMING_LIST_SQL = `
 
 const OUTGOING_LIST_SQL = `
   SELECT l.recipient_id AS user_id, p.display_name, p.date_of_birth, p.city,
-    pp.id AS photo_id, pp.visibility, l.created_at
+    pp.id AS photo_id, pp.visibility, l.created_at,
+    CASE WHEN EXISTS (
+      SELECT 1 FROM tunu_plus_entitlements tpe
+      WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+    ) THEN 1 ELSE 0 END AS is_plus
   FROM likes l
   JOIN profiles p ON p.user_id = l.recipient_id
   JOIN users u ON u.id = l.recipient_id
@@ -97,6 +108,17 @@ const OUTGOING_LIST_SQL = `
       SELECT 1 FROM blocks b
       WHERE (b.blocker_id = ? AND b.blocked_id = l.recipient_id)
          OR (b.blocker_id = l.recipient_id AND b.blocked_id = ?)
+    )
+    AND (
+      COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
+      OR NOT EXISTS (
+        SELECT 1 FROM tunu_plus_entitlements tpe
+        WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+      )
+      OR EXISTS (
+        SELECT 1 FROM likes incognito_like
+        WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = l.sender_id
+      )
     )
   ORDER BY l.created_at DESC
 `;
@@ -140,12 +162,24 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
       SELECT COUNT(*) AS count
       FROM likes l
       JOIN users u ON u.id = l.recipient_id
+      JOIN profiles p ON p.user_id = l.recipient_id
       WHERE l.sender_id = ? AND u.status = 'active'
         AND NOT EXISTS (SELECT 1 FROM likes theirs WHERE theirs.sender_id = l.recipient_id AND theirs.recipient_id = l.sender_id)
         AND NOT EXISTS (
           SELECT 1 FROM blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = l.recipient_id)
              OR (b.blocker_id = l.recipient_id AND b.blocked_id = ?)
+        )
+        AND (
+          COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
+          OR NOT EXISTS (
+            SELECT 1 FROM tunu_plus_entitlements tpe
+            WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+          )
+          OR EXISTS (
+            SELECT 1 FROM likes incognito_like
+            WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = l.sender_id
+          )
         )
     `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
     getTunuPlusStatus(env, session.user.id),
@@ -167,6 +201,10 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
       env.DB.prepare(`
         SELECT m.id AS match_id, c.id AS conversation_id, p.user_id, p.display_name,
           pp.id AS photo_id, m.created_at,
+          CASE WHEN EXISTS (
+            SELECT 1 FROM tunu_plus_entitlements tpe
+            WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+          ) THEN 1 ELSE 0 END AS is_plus,
           CASE WHEN pa.viewer_user_id IS NOT NULL THEN 1 ELSE 0 END AS has_photo_access,
           (SELECT msg.body FROM messages msg WHERE msg.conversation_id = c.id AND msg.deleted_at IS NULL ORDER BY msg.created_at DESC LIMIT 1) AS last_message,
           (SELECT msg.created_at FROM messages msg WHERE msg.conversation_id = c.id AND msg.deleted_at IS NULL ORDER BY msg.created_at DESC LIMIT 1) AS last_message_at
@@ -243,7 +281,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
                     <Link className={styles.rowMain} href={destination}>
                       <span className={styles.avatar}>{match.photo_id ? <img src={`/api/photos/${match.photo_id}`} alt="" /> : match.display_name.charAt(0)}</span>
                       <span className={styles.copy}>
-                        <span className={styles.name}>{match.display_name}</span>
+                        <span className={styles.name} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>{match.display_name}{match.is_plus ? <PlusMemberBadge size={15} /> : null}</span>
                         <span className={styles.preview}>{match.last_message || "You matched. Say hello."}</span>
                       </span>
                       <span className={styles.meta}>{relativeTime(match.last_message_at || match.created_at)}</span>
@@ -286,7 +324,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
                 <div className={`${social.personBody} ${likesStyles.interestBody}`}>
                   <div className={social.personIdentity}>
                     <div>
-                      <Link href={profileHref} className={social.personNameLink}><h2>{person.display_name}, {getAge(person.date_of_birth)}</h2></Link>
+                      <Link href={profileHref} className={social.personNameLink}><h2 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{person.display_name}, {getAge(person.date_of_birth)}{person.is_plus ? <PlusMemberBadge size={17} /> : null}</h2></Link>
                       <p className={social.location}>{person.city || "TUNU member"}</p>
                     </div>
                     <SafetyMenu targetUserId={person.user_id} displayName={person.display_name} />

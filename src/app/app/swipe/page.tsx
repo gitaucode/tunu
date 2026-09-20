@@ -4,6 +4,7 @@ import { getAppSettings } from "@/lib/app-settings";
 import { getProductSettings } from "@/lib/product-settings";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import { ArrowUpRightIcon } from "@/components/directional-icons";
 import DiscoverPreferences from "../discover/discover-preferences";
 import SwipeExperience from "./swipe-experience";
@@ -73,6 +74,7 @@ type Candidate = {
   profile_completed_at: number | null;
   is_seeded: number;
   is_verified: number;
+  is_plus: number;
   allow_introductions: number;
   photo_id: string | null;
   visibility: "public" | "after_match" | "approval_required" | null;
@@ -80,6 +82,7 @@ type Candidate = {
   interest_ids: string | null;
   prompt_key: string | null;
   prompt_answer: string | null;
+  photo_count: number;
 };
 
 type RankedCandidate = Candidate & { age: number; distance: number | null; sharedInterests: number };
@@ -114,20 +117,39 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
   const discoveryLabel = discoveryKey ? DISCOVERY_LABELS[discoveryKey] : null;
 
   const env = await getCloudflareEnv();
-  const [viewer, preferences, viewerInterests, candidates, appSettings, productSettings] = await Promise.all([
+  const [viewer, preferences, viewerInterests, candidates, appSettings, productSettings, plusStatus] = await Promise.all([
     env.DB.prepare(`
       SELECT p.city, p.latitude, p.longitude,
         (SELECT pp.id FROM profile_photos pp WHERE pp.user_id = p.user_id ORDER BY pp.is_primary DESC, pp.position ASC, pp.created_at ASC LIMIT 1) AS photo_id
       FROM profiles p WHERE p.user_id = ?
     `).bind(session.user.id).first<{ city: string | null; latitude: number | null; longitude: number | null; photo_id: string | null }>(),
-    env.DB.prepare("SELECT min_age, max_age, max_distance_km, show_private_photo_profiles FROM dating_preferences WHERE user_id = ?")
-      .bind(session.user.id).first<{ min_age: number; max_age: number; max_distance_km: number; show_private_photo_profiles: number }>(),
+    env.DB.prepare(`
+      SELECT min_age, max_age, max_distance_km, show_private_photo_profiles,
+        plus_intention, plus_interest_id, plus_verified_only, plus_new_members_only, plus_complete_profiles_only
+      FROM dating_preferences WHERE user_id = ?
+    `)
+      .bind(session.user.id).first<{
+        min_age: number;
+        max_age: number;
+        max_distance_km: number;
+        show_private_photo_profiles: number;
+        plus_intention: string | null;
+        plus_interest_id: string | null;
+        plus_verified_only: number;
+        plus_new_members_only: number;
+        plus_complete_profiles_only: number;
+      }>(),
     env.DB.prepare("SELECT interest_id FROM profile_interests WHERE user_id = ?")
       .bind(session.user.id).all<{ interest_id: string }>(),
     env.DB.prepare(`
       SELECT p.user_id,p.display_name,p.date_of_birth,p.city,p.country_code,p.latitude,p.longitude,p.show_distance,p.bio,p.dating_intention,p.updated_at,p.profile_completed_at,p.is_seeded,p.is_verified,
+        CASE WHEN EXISTS (
+          SELECT 1 FROM tunu_plus_entitlements tpe
+          WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+        ) THEN 1 ELSE 0 END AS is_plus,
         COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id),0) AS allow_introductions,
         pp.id AS photo_id,pp.visibility,
+        (SELECT COUNT(*) FROM profile_photos pc WHERE pc.user_id = p.user_id) AS photo_count,
         (SELECT GROUP_CONCAT(i.label,'||') FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = p.user_id) AS interest_labels,
         (SELECT GROUP_CONCAT(pi.interest_id,'||') FROM profile_interests pi WHERE pi.user_id = p.user_id) AS interest_ids,
         (SELECT pr.prompt_key FROM profile_prompts pr WHERE pr.user_id = p.user_id ORDER BY pr.position ASC LIMIT 1) AS prompt_key,
@@ -141,16 +163,43 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.user_id)
         AND NOT EXISTS (SELECT 1 FROM passes ps WHERE ps.sender_id = ? AND ps.recipient_id = p.user_id)
         AND NOT EXISTS (SELECT 1 FROM seeded_profile_actions spa WHERE spa.viewer_user_id = ? AND spa.seeded_user_id = p.user_id)
+        AND (
+          COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
+          OR NOT EXISTS (
+            SELECT 1 FROM tunu_plus_entitlements tpe
+            WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+          )
+          OR EXISTS (
+            SELECT 1 FROM likes incognito_like
+            WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = ?
+          )
+        )
       ORDER BY p.updated_at DESC LIMIT 120
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<Candidate>(),
+    `).bind(
+      session.user.id,
+      session.user.id,
+      session.user.id,
+      session.user.id,
+      session.user.id,
+      session.user.id,
+      session.user.id,
+      session.user.id,
+    ).all<Candidate>(),
     getAppSettings(env.DB),
     getProductSettings(env.DB),
+    getTunuPlusStatus(env, session.user.id),
   ]);
 
   const minAge = preferences?.min_age ?? 21;
   const maxAge = preferences?.max_age ?? 45;
   const maxDistanceKm = preferences?.max_distance_km ?? 50;
   const showPrivatePhotoProfiles = preferences?.show_private_photo_profiles !== 0;
+  const plusIntention = plusStatus.active ? preferences?.plus_intention || null : null;
+  const plusInterestId = plusStatus.active ? preferences?.plus_interest_id || null : null;
+  const plusVerifiedOnly = plusStatus.active && Boolean(preferences?.plus_verified_only);
+  const plusNewMembersOnly = plusStatus.active && Boolean(preferences?.plus_new_members_only);
+  const plusCompleteProfilesOnly = plusStatus.active && Boolean(preferences?.plus_complete_profiles_only);
+  const newMemberCutoff = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
   const hasPreciseLocation = viewer?.latitude != null && viewer?.longitude != null;
   const myInterests = new Set(viewerInterests.results.map((item) => item.interest_id));
 
@@ -164,6 +213,11 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
   }).filter((candidate) => candidate.age >= minAge && candidate.age <= maxAge)
     .filter((candidate) => showPrivatePhotoProfiles || !candidate.visibility || candidate.visibility === "public")
     .filter((candidate) => candidate.distance == null || candidate.distance <= maxDistanceKm)
+    .filter((candidate) => !plusIntention || candidate.dating_intention === plusIntention)
+    .filter((candidate) => !plusInterestId || (candidate.interest_ids || "").split("||").includes(plusInterestId))
+    .filter((candidate) => !plusVerifiedOnly || Boolean(candidate.is_verified))
+    .filter((candidate) => !plusNewMembersOnly || (!candidate.is_seeded && Boolean(candidate.profile_completed_at && candidate.profile_completed_at >= newMemberCutoff)))
+    .filter((candidate) => !plusCompleteProfilesOnly || Number(candidate.photo_count || 0) >= 3)
     .filter((candidate) => !discoveryKey || matchesDiscovery(candidate, discoveryKey, viewer?.city || null))
     .sort((a, b) => {
       const aSameCity = viewer?.city && a.city?.toLowerCase() === viewer.city.toLowerCase() ? 1 : 0;
@@ -210,7 +264,19 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
           <h1>{discoveryLabel ? <>Explore <span>{discoveryLabel.toLowerCase()}.</span></> : <>Meet your <span>next spark.</span></>}</h1>
           <p className={styles.intro}>{discoveryLabel ? "A curated deck from Discover. Swipe at your own pace." : "One person at a time. Left to pass, right to like."}</p>
         </div>
-        <DiscoverPreferences minAge={minAge} maxAge={maxAge} maxDistanceKm={maxDistanceKm} showPrivatePhotoProfiles={showPrivatePhotoProfiles} hasPreciseLocation={hasPreciseLocation} />
+        <DiscoverPreferences
+          minAge={minAge}
+          maxAge={maxAge}
+          maxDistanceKm={maxDistanceKm}
+          showPrivatePhotoProfiles={showPrivatePhotoProfiles}
+          hasPreciseLocation={hasPreciseLocation}
+          plusActive={plusStatus.active}
+          plusIntention={preferences?.plus_intention || null}
+          plusInterestId={preferences?.plus_interest_id || null}
+          plusVerifiedOnly={Boolean(preferences?.plus_verified_only)}
+          plusNewMembersOnly={Boolean(preferences?.plus_new_members_only)}
+          plusCompleteProfilesOnly={Boolean(preferences?.plus_complete_profiles_only)}
+        />
       </header>
 
       <div className={styles.contextBar}>
@@ -224,6 +290,7 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
         discoveryLabel={discoveryLabel}
         hasMoreCandidates={hasMoreCandidates}
         replayEnabled={appSettings.replayEnabled}
+        plusActive={plusStatus.active}
       />
     </main>
   );

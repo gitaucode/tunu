@@ -1,6 +1,7 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import Link from "next/link";
+import { LockKeyhole, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import styles from "./profile.module.css";
@@ -216,4 +217,54 @@ export function SettingToggle({ field, initialValue, label }: { field: "isDiscov
   }
 
   return <button type="button" className={`${styles.switch} ${value ? styles.switchOn : ""}`} onClick={toggle} aria-pressed={value} aria-label={label} disabled={saving}><span /></button>;
+}
+
+
+export function IncognitoToggle({ initialValue, plusActive }: { initialValue: boolean; plusActive: boolean }) {
+  const router = useRouter();
+  const [value, setValue] = useState(plusActive && initialValue);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function toggle() {
+    if (!plusActive || saving) return;
+    const next = !value;
+    setValue(next);
+    setSaving(true);
+    setError("");
+    try {
+      await patchProfile({ incognitoMode: next });
+      router.refresh();
+    } catch (err) {
+      setValue(!next);
+      setError(err instanceof Error ? err.message : "Could not update Incognito mode.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!plusActive) {
+    return (
+      <Link href="/app/plus" className={styles.plusLockedControl}>
+        <LockKeyhole size={14} strokeWidth={2} aria-hidden="true" />
+        <span>TUNU+</span>
+      </Link>
+    );
+  }
+
+  return (
+    <span className={styles.incognitoControl}>
+      <button
+        type="button"
+        className={`${styles.switch} ${value ? styles.switchOn : ""}`}
+        onClick={toggle}
+        aria-pressed={value}
+        aria-label="Incognito mode"
+        disabled={saving}
+      >
+        <span />
+      </button>
+      {error ? <small>{error}</small> : null}
+    </span>
+  );
 }

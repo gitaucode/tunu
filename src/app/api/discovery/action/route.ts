@@ -64,8 +64,19 @@ export async function POST(request: Request) {
         WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
            OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
       )
+      AND (
+        COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
+        OR NOT EXISTS (
+          SELECT 1 FROM tunu_plus_entitlements tpe
+          WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
+        )
+        OR EXISTS (
+          SELECT 1 FROM likes incognito_like
+          WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = ?
+        )
+      )
     LIMIT 1
-  `).bind(targetUserId, session.user.id, session.user.id).first<{ user_id: string; is_seeded: number; allow_introductions: number }>();
+  `).bind(targetUserId, session.user.id, session.user.id, session.user.id).first<{ user_id: string; is_seeded: number; allow_introductions: number }>();
 
   if (!target) return NextResponse.json({ error: "This profile is no longer available." }, { status: 404 });
 
@@ -87,13 +98,13 @@ export async function POST(request: Request) {
 
     if (productSettings.freeDailyLikes > 0 && likesToday >= productSettings.freeDailyLikes) {
       return NextResponse.json({
-        error: "You’ve reached today’s like limit. Try again tomorrow.",
+        error: `You’ve reached today’s ${productSettings.freeDailyLikes}-like limit. Upgrade to TUNU+ for unlimited likes, or try again tomorrow.`,
         limit: "likes",
       }, { status: 429 });
     }
     if (action === "intro" && productSettings.freeDailyIntroductions > 0 && introductionsToday >= productSettings.freeDailyIntroductions) {
       return NextResponse.json({
-        error: "You’ve reached today’s introduction limit. Try again tomorrow.",
+        error: `You’ve reached today’s ${productSettings.freeDailyIntroductions}-introduction limit. Upgrade to TUNU+ for unlimited introductions, or try again tomorrow.`,
         limit: "introductions",
       }, { status: 429 });
     }
