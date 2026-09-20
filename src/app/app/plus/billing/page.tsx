@@ -37,13 +37,38 @@ function channelLabel(channel: string | null) {
 
 function kindLabel(kind: string, accessDays: number | null) {
   if (kind === "subscription_initial") {
-    if (accessDays === 7) return "Weekly subscription";
-    if (accessDays === 365) return "Annual subscription";
-    return "Monthly subscription";
+    if (accessDays === 7) return "Weekly TUNU+";
+    if (accessDays === 365) return "Annual TUNU+";
+    return "Monthly TUNU+";
   }
-  if (kind === "subscription_renewal") return "Subscription renewal";
-  if (kind === "prepaid") return `M-PESA ${accessDays || 30}-day access`;
+  if (kind === "subscription_renewal") return "TUNU+ renewal";
+  if (kind === "prepaid") return `M-PESA · ${accessDays || 30} days`;
   return kind.replaceAll("_", " ");
+}
+
+function sourceLabel(source: string | null) {
+  if (source === "paid") return "Paid access";
+  if (source === "referral") return "Invite reward";
+  if (source === "promo") return "Promotion";
+  if (source === "admin") return "Complimentary access";
+  return "TUNU+";
+}
+
+function paymentStatusLabel(status: string) {
+  if (status === "success") return "Paid";
+  if (status === "failed") return "Failed";
+  if (status === "abandoned") return "Not completed";
+  if (status === "refunded") return "Refunded";
+  if (status === "pending") return "Pending";
+  return status.replaceAll("_", " ");
+}
+
+function subscriptionStatusLabel(status: string) {
+  if (status === "active") return "Renews automatically";
+  if (status === "attention") return "Payment needs attention";
+  if (status === "non_renewing" || status === "cancelled") return "Renewal is off";
+  if (status === "completed") return "Ended";
+  return "Starting";
 }
 
 export default async function BillingPage() {
@@ -86,6 +111,7 @@ export default async function BillingPage() {
     }>(),
   ]);
 
+  const subscriptionStatus = subscription?.status || null;
   const manageable = Boolean(
     subscription?.subscription_code
     && !["cancelled", "completed"].includes(subscription.status),
@@ -94,17 +120,48 @@ export default async function BillingPage() {
     subscription?.subscription_code
     && !["cancelled", "completed", "non_renewing"].includes(subscription.status),
   );
+  const hasActiveRecurring = Boolean(subscription?.subscription_code && subscriptionStatus === "active");
+  const renewalOff = Boolean(subscription && ["non_renewing", "cancelled"].includes(subscription.status));
+  const needsAttention = subscriptionStatus === "attention";
+  const hadPlus = Boolean(plusStatus.plusUntil);
+  const expiry = date(plusStatus.plusUntil);
 
-  const hasRecurringCard = Boolean(
-    subscription?.subscription_code
-    && !["cancelled", "completed"].includes(subscription.status),
-  );
+  let headline = "You’re on TUNU Free.";
+  let description = "Upgrade anytime to unlock the full TUNU+ experience.";
+  let primaryCta = "Choose a TUNU+ plan";
+  let primaryHref = "/app/plus?checkout=1";
 
-  const subscriptionStatusClass = subscription?.status === "active"
+  if (plusStatus.active && needsAttention) {
+    headline = "Your TUNU+ is still active.";
+    description = `We couldn’t renew your card. Update your payment method before ${expiry} to keep TUNU+.`;
+    primaryCta = "Fix payment";
+    primaryHref = "#subscription";
+  } else if (plusStatus.active && renewalOff) {
+    headline = `Your TUNU+ stays active until ${expiry}.`;
+    description = "Automatic renewal is off. You won’t be charged again.";
+    primaryCta = "Choose another plan";
+  } else if (plusStatus.active && hasActiveRecurring) {
+    headline = "Your TUNU+ is active.";
+    description = subscription?.next_payment_at && subscription.amount && subscription.currency
+      ? `Renews on ${date(subscription.next_payment_at)} for ${money(subscription.amount, subscription.currency)}.`
+      : "Your card subscription renews automatically.";
+    primaryCta = "Add prepaid time";
+  } else if (plusStatus.active) {
+    headline = "Your TUNU+ is active.";
+    description = `Active until ${expiry}. This access does not renew automatically.`;
+    primaryCta = "Extend TUNU+";
+  } else if (hadPlus) {
+    headline = "Your TUNU+ has ended.";
+    description = "Upgrade again anytime to restore your TUNU+ benefits.";
+  }
+
+  const subscriptionStatusClass = subscriptionStatus === "active"
     ? styles.statusActive
-    : subscription?.status === "attention"
+    : subscriptionStatus === "attention"
       ? styles.statusAttention
       : styles.statusEnded;
+
+  const accessUntil = plusStatus.active ? expiry : null;
 
   return (
     <main className={styles.page}>
@@ -112,60 +169,66 @@ export default async function BillingPage() {
         <ArrowLeft size={14} /> Back to TUNU+
       </Link>
 
-      <section className={styles.hero}>
-        <div>
-          <span className={styles.eyebrow}>BILLING & PAYMENTS</span>
-          <h1>Your TUNU+ access.</h1>
-          <p>See your paid access, recurring billing status and recent payments.</p>
+      <section className={`${styles.hero} ${needsAttention ? styles.heroAttention : ""}`}>
+        <div className={styles.heroCopy}>
+          <span className={styles.eyebrow}>YOUR MEMBERSHIP</span>
+          <h1>{headline}</h1>
+          <p>{description}</p>
+
+          <div className={styles.membershipMeta}>
+            <span>{plusStatus.active ? "TUNU+" : "TUNU Free"}</span>
+            {plusStatus.active && plusStatus.plusUntil ? <span>Until {expiry}</span> : null}
+            {plusStatus.active ? <span>{sourceLabel(plusStatus.source)}</span> : null}
+          </div>
+
+          <Link href={primaryHref} className={styles.primaryAction}>{primaryCta}</Link>
         </div>
-        <span className={styles.planPill}>{plusStatus.active ? "TUNU+ active" : "TUNU Free"}</span>
+
+        <span className={styles.planPill}>{needsAttention ? "Action needed" : plusStatus.active ? "Active" : "Free"}</span>
       </section>
 
-      <Link href="/app/plus?checkout=1" className={styles.changePlan}>
-        {hasRecurringCard ? "Add prepaid time" : plusStatus.active ? "Extend or subscribe" : "See TUNU+ plans"}
-      </Link>
-
-      <div className={styles.grid}>
-        <section className={styles.panel}>
+      {subscription ? (
+        <section className={styles.panel} id="subscription">
           <header>
-            <div><span>ACCESS</span><h2>Current entitlement</h2></div>
-            <ShieldCheck size={18} />
+            <div><span>CARD SUBSCRIPTION</span><h2>Your renewal</h2></div>
+            <CreditCard size={18} aria-hidden="true" />
           </header>
+
           <div className={styles.facts}>
-            <div><span>Current plan</span><strong>{plusStatus.active ? "TUNU+" : "Free"}</strong></div>
-            <div><span>Access until</span><strong>{plusStatus.active ? date(plusStatus.plusUntil) : "No active expiry"}</strong></div>
-            <div><span>Access source</span><strong>{plusStatus.source ? plusStatus.source.replaceAll("_", " ") : "None"}</strong></div>
-          </div>
-        </section>
-
-        <section className={styles.panel}>
-          <header>
-            <div><span>RECURRING BILLING</span><h2>Card subscription</h2></div>
-            <CreditCard size={18} />
-          </header>
-          {subscription ? (
-            <>
-              <div className={styles.facts}>
-                <div><span>Status</span><strong className={subscriptionStatusClass}>{subscription.status.replaceAll("_", " ")}</strong></div>
-                <div><span>Amount</span><strong>{subscription.amount && subscription.currency ? money(subscription.amount, subscription.currency) : "Not available"}</strong></div>
-                <div><span>Next payment</span><strong>{date(subscription.next_payment_at)}</strong></div>
-              </div>
-              {manageable ? <ManageSubscription canCancel={canCancel} /> : null}
-            </>
-          ) : (
-            <div className={styles.empty}>
-              <CreditCard size={20} />
-              <strong>No recurring card subscription</strong>
-              <span>M-PESA prepaid access does not renew automatically.</span>
+            <div><span>Status</span><strong className={subscriptionStatusClass}>{subscriptionStatusLabel(subscription.status)}</strong></div>
+            <div><span>Price</span><strong>{subscription.amount && subscription.currency ? money(subscription.amount, subscription.currency) : "Not available"}</strong></div>
+            <div>
+              <span>{subscription.status === "active" ? "Next charge" : "TUNU+ access"}</span>
+              <strong>
+                {subscription.status === "active"
+                  ? date(subscription.next_payment_at)
+                  : plusStatus.active
+                    ? `Until ${expiry}`
+                    : "Ended"}
+              </strong>
             </div>
-          )}
+          </div>
+
+          {needsAttention ? (
+            <p className={styles.attentionNote}>Update your payment method to keep automatic renewal on.</p>
+          ) : renewalOff && plusStatus.active ? (
+            <p className={styles.renewalNote}>No more automatic charges. Your current TUNU+ stays active until {expiry}.</p>
+          ) : null}
+
+          {manageable ? (
+            <ManageSubscription
+              canCancel={canCancel}
+              status={subscription.status}
+              accessUntil={accessUntil}
+            />
+          ) : null}
         </section>
-      </div>
+      ) : null}
 
       <section className={styles.panel}>
         <header>
-          <div><span>PAYMENT HISTORY</span><h2>Recent payments</h2></div>
-          <ReceiptText size={18} />
+          <div><span>PAYMENTS</span><h2>Recent activity</h2></div>
+          <ReceiptText size={18} aria-hidden="true" />
         </header>
 
         {transactions.results.length ? (
@@ -178,7 +241,7 @@ export default async function BillingPage() {
                 </div>
                 <span className={styles.amount}>{money(Number(transaction.amount), transaction.currency)}</span>
                 <span className={`${styles.badge} ${transaction.status === "success" ? styles.badgeSuccess : ["failed", "abandoned", "refunded"].includes(transaction.status) ? styles.badgeFailed : ""}`}>
-                  {transaction.status}
+                  {paymentStatusLabel(transaction.status)}
                 </span>
               </article>
             ))}
@@ -187,15 +250,15 @@ export default async function BillingPage() {
           <div className={styles.empty}>
             <ReceiptText size={20} />
             <strong>No payments yet</strong>
-            <span>Your payments will appear here after checkout.</span>
+            <span>Your TUNU+ payments will appear here.</span>
           </div>
         )}
       </section>
 
       <section className={styles.summary}>
-        <ShieldCheck size={17} />
-        <strong>Payment security</strong>
-        <span>TUNU stores payment references, amounts and billing status. We do not store your card number, card PIN or M-PESA PIN.</span>
+        <ShieldCheck size={17} aria-hidden="true" />
+        <strong>Your payment details stay private.</strong>
+        <span>TUNU does not store your card number, card PIN or M-PESA PIN.</span>
       </section>
     </main>
   );
