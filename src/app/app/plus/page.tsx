@@ -107,7 +107,11 @@ export default async function TunuPlusPage({
         : "Pre-match introductions during beta",
       included: true,
     },
+  ];
+
+  const freeLocked: FeatureRow[] = [
     { label: "See exactly who likes you", included: false },
+    { label: "Unlimited likes and introductions", included: false },
     { label: "Advanced discovery filters", included: false },
     { label: "Rewind and replay", included: false },
     { label: "Incognito mode", included: false },
@@ -164,6 +168,7 @@ export default async function TunuPlusPage({
 
           <FeatureGroup title="The essentials" features={freeCore} />
           <FeatureGroup title="Free limits" features={freeLimits} />
+          <FeatureGroup title="Unlock with TUNU+" features={freeLocked} />
 
           <div className={styles.planActionArea}>
             <FreePlanAction plusActive={plusStatus.active} />
