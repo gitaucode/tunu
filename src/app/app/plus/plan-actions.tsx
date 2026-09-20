@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, CreditCard, Smartphone, X } from "lucide-react";
+import { CheckCircle2, CircleX, CreditCard, RefreshCw, ShieldCheck, Smartphone, X } from "lucide-react";
 import SuccessIcon from "@/components/success-icon";
 import styles from "./plus.module.css";
 
@@ -18,7 +18,6 @@ type CheckoutMode =
 
 type PlusPlanActionProps = {
   active: boolean;
-  email: string;
   rewardDays: number;
   countryCode: string;
   billingReady: boolean;
@@ -95,7 +94,6 @@ export function FreePlanAction({ plusActive = false }: { plusActive?: boolean })
 
 export function PlusPlanAction({
   active,
-  email,
   rewardDays,
   countryCode,
   billingReady,
@@ -126,6 +124,11 @@ export function PlusPlanAction({
   const cardBlocked = paymentMethod === "card" && hasRecurringCard;
   const methodReady = !cardBlocked && (paymentMethod === "mpesa" || planReadiness[selectedPlan]);
   const busy = joining || Boolean(paying);
+  const renewalLabel = selected.cadence === "week"
+    ? "Renews weekly"
+    : selected.cadence === "month"
+      ? "Renews monthly"
+      : "Renews yearly";
 
   useEffect(() => {
     if (autoOpen && kenyaCheckout) setOpen(true);
@@ -265,13 +268,15 @@ export function PlusPlanAction({
               <>
                 <div className={styles.checkoutScroll}>
                   <header className={styles.checkoutHeader}>
-                    <span className={styles.modalEyebrow}>TUNU+</span>
-                    <h2 id="plus-waitlist-title">{active ? "Add more TUNU+ time" : "Choose your TUNU+ plan"}</h2>
+                    <span className={styles.checkoutBrand}>TUNU<span>+</span></span>
+                    <h2 id="plus-waitlist-title">
+                      {active ? "Add more TUNU+ time" : <>Unlock more with <em>TUNU+</em></>}
+                    </h2>
                     <p>{active
                       ? hasRecurringCard
-                        ? "Your card subscription is already active. Add prepaid days with M-PESA, or manage the subscription from Billing."
-                        : "Pick a duration, then choose card subscription or M-PESA prepaid."
-                      : "Pick a duration, then how you want to pay."}</p>
+                        ? "Your card subscription is already active. Add prepaid time with M-PESA or manage it from Billing."
+                        : "Choose how long you want to extend your TUNU+ access."
+                      : "See who likes you, discover more, and take more control."}</p>
                   </header>
 
                   <div className={styles.planScroller} role="listbox" aria-label="Choose a TUNU+ duration">
@@ -294,7 +299,7 @@ export function PlusPlanAction({
                           <span className={styles.planOptionTop}>
                             <em>{plan.badge}</em>
                             <span className={selectedNow ? styles.planCheck : styles.planRadio} aria-hidden="true">
-                              {selectedNow ? <Check size={14} /> : null}
+                              {selectedNow ? <span className={styles.radioDot} /> : null}
                             </span>
                           </span>
                           <strong>{plan.name}</strong>
@@ -305,17 +310,9 @@ export function PlusPlanAction({
                     })}
                   </div>
 
-                  <details className={styles.includedDetails}>
-                    <summary>What’s included</summary>
-                    <div><Check size={16} />See who likes you before matching</div>
-                    <div><Check size={16} />Advanced discovery filters</div>
-                    <div><Check size={16} />New premium controls as they launch</div>
-                  </details>
-
                   <section className={styles.paymentMethodSection}>
                     <div className={styles.paymentMethodHeader}>
                       <strong>Pay with</strong>
-                      <span>{selected.price} · {selected.period}</span>
                     </div>
 
                     <div className={styles.paymentMethodChoices}>
@@ -330,7 +327,10 @@ export function PlusPlanAction({
                         disabled={Boolean(paying) || hasRecurringCard}
                       >
                         <span className={styles.methodIcon}><CreditCard size={18} /></span>
-                        <span><strong>Card</strong><small>{hasRecurringCard ? "Subscription active" : "Renews automatically"}</small></span>
+                        <span><strong>Card</strong><small>{hasRecurringCard ? "Subscription active" : "Pay securely"}</small></span>
+                        <span className={paymentMethod === "card" ? styles.paymentRadioSelected : styles.paymentRadio} aria-hidden="true">
+                          {paymentMethod === "card" ? <span className={styles.radioDot} /> : null}
+                        </span>
                       </button>
 
                       <button
@@ -344,20 +344,16 @@ export function PlusPlanAction({
                         disabled={Boolean(paying)}
                       >
                         <span className={styles.methodIcon}><Smartphone size={18} /></span>
-                        <span><strong>M-PESA</strong><small>One-time payment</small></span>
+                        <span><strong>M-PESA</strong><small>Pay with M-PESA</small></span>
+                        <span className={paymentMethod === "mpesa" ? styles.paymentRadioSelected : styles.paymentRadio} aria-hidden="true">
+                          {paymentMethod === "mpesa" ? <span className={styles.radioDot} /> : null}
+                        </span>
                       </button>
                     </div>
                   </section>
                 </div>
 
                 <footer className={styles.checkoutFooter}>
-                  <p>
-                    {paymentMethod === "card"
-                      ? `Renews every ${selected.cadence} until cancelled.`
-                      : active
-                        ? "Adds prepaid days on top of your current access. No automatic renewal."
-                        : "One-time payment. No automatic renewal."}
-                  </p>
                   {cardBlocked ? (
                     <span className={styles.checkoutUnavailable}>
                       You already have a card subscription. Manage it from{" "}
@@ -366,17 +362,25 @@ export function PlusPlanAction({
                   ) : null}
                   {!cardBlocked && !methodReady ? <span className={styles.checkoutUnavailable}>This card plan is not configured yet.</span> : null}
                   {error ? <div className={styles.modalError} role="alert">{error}</div> : null}
+
+                  <div className={styles.checkoutTrust} aria-label="Payment information">
+                    <div><ShieldCheck size={19} /><span>Secure payments</span></div>
+                    <div>
+                      {paymentMethod === "card" ? <RefreshCw size={19} /> : <CheckCircle2 size={19} />}
+                      <span>{paymentMethod === "card" ? renewalLabel : "One-time payment"}</span>
+                    </div>
+                    <div><CircleX size={19} /><span>{paymentMethod === "card" ? "Cancel anytime" : "No auto-renewal"}</span></div>
+                  </div>
+
                   <button
                     type="button"
                     className={styles.checkoutContinue}
                     onClick={() => void checkout()}
                     disabled={Boolean(paying) || !methodReady}
                   >
-                    {paying
-                      ? "Opening Paystack…"
-                      : `Pay ${selected.price} · ${paymentMethod === "card" ? "Card" : "M-PESA"}`}
+                    {paying ? "Opening secure checkout…" : `Pay ${selected.price}`}
                   </button>
-                  <small>Billed to {email || "your TUNU email"} via Paystack. TUNU never receives your card PIN or M-PESA PIN.</small>
+                  <small className={styles.checkoutLegal}>By continuing, you agree to TUNU’s Terms of Service and Privacy Policy.</small>
                 </footer>
               </>
             ) : success ? (
