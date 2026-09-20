@@ -28,7 +28,8 @@ export default async function SettingsPage() {
         p.is_discoverable,
         p.show_distance,
         pp.visibility,
-        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions
+        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions,
+        COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) AS incognito_mode
       FROM profiles p
       LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
       WHERE p.user_id = ?
@@ -39,6 +40,7 @@ export default async function SettingsPage() {
       show_distance: number;
       visibility: string | null;
       allow_introductions: number;
+      incognito_mode: number;
     }>(),
     getTunuPlusStatus(env, session.user.id),
   ]);
@@ -127,6 +129,7 @@ export default async function SettingsPage() {
           <div className={styles.rows}>
             <div><span><strong>Appear in Discover</strong><small>{profile?.is_discoverable ? "Your profile can be discovered" : "Your profile is hidden"}</small></span><b>{profile?.is_discoverable ? "On" : "Off"}</b></div>
             <div><span><strong>Introductions</strong><small>{profile?.allow_introductions ? "One TUNU-written intro can arrive before a match" : "Only matches can start conversations"}</small></span><b>{profile?.allow_introductions ? "Open" : "Matches only"}</b></div>
+            <div><span><strong>Incognito mode</strong><small>{plusStatus.active ? "Only women you like can discover you when enabled" : "Available with TUNU+"}</small></span><Link href="/app/profile#privacy">{plusStatus.active ? (profile?.incognito_mode ? "On" : "Off") : "TUNU+"}</Link></div>
             <div><span><strong>Show distance</strong><small>{profile?.show_distance ? "Approximate distance can be shown" : "Distance is hidden"}</small></span><b>{profile?.show_distance ? "On" : "Off"}</b></div>
             <div><span><strong>Photo visibility</strong><small>{privacyLabel(profile?.visibility || null)}</small></span><Link href="/app/profile#privacy">Change</Link></div>
           </div>
