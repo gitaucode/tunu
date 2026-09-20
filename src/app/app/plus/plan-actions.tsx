@@ -18,6 +18,7 @@ type CheckoutMode =
 
 type PlusPlanActionProps = {
   active: boolean;
+  email: string;
   rewardDays: number;
   countryCode: string;
   billingReady: boolean;
@@ -94,6 +95,7 @@ export function FreePlanAction({ plusActive = false }: { plusActive?: boolean })
 
 export function PlusPlanAction({
   active,
+  email,
   rewardDays,
   countryCode,
   billingReady,
