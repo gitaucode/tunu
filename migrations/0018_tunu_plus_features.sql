@@ -16,7 +16,7 @@ ALTER TABLE dating_preferences
 ADD COLUMN plus_new_members_only INTEGER NOT NULL DEFAULT 0 CHECK (plus_new_members_only IN (0,1));
 
 ALTER TABLE dating_preferences
-ADD COLUMN plus_public_photos_only INTEGER NOT NULL DEFAULT 0 CHECK (plus_public_photos_only IN (0,1));
+ADD COLUMN plus_complete_profiles_only INTEGER NOT NULL DEFAULT 0 CHECK (plus_complete_profiles_only IN (0,1));
 
 INSERT INTO app_settings (key, value, updated_at, updated_by)
 VALUES
