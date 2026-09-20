@@ -61,10 +61,6 @@ export default async function AppLayout({ children }: Readonly<{ children: React
               WHERE mine.sender_id = au.id AND mine.recipient_id = l.sender_id
             )
             AND NOT EXISTS (
-              SELECT 1 FROM passes ps
-              WHERE ps.sender_id = au.id AND ps.recipient_id = l.sender_id
-            )
-            AND NOT EXISTS (
               SELECT 1 FROM blocks b
               WHERE (b.blocker_id = au.id AND b.blocked_id = l.sender_id)
                  OR (b.blocker_id = l.sender_id AND b.blocked_id = au.id)
