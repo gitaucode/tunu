@@ -144,15 +144,19 @@ async function sendPushNotification(env: CloudflareEnv, userId: string, type: Tu
   }));
 }
 
-function activityEmailCopy(type: TunuNotificationType) {
+function activityEmailCopy(type: TunuNotificationType, payload: Record<string, unknown>) {
+  const conversationId = typeof payload.conversationId === "string" ? payload.conversationId : "";
+  const conversationPath = conversationId
+    ? `/app/messages?conversation=${encodeURIComponent(conversationId)}`
+    : "/app/messages";
   if (type === "match") {
     return {
       subject: "You have a new TUNU match",
       preheader: "Mutual interest just became a match.",
       title: "You matched.",
       body: "Someone you liked likes you too. Open TUNU when you’re ready to say hello.",
-      actionLabel: "View your matches",
-      path: "/app/matches",
+      actionLabel: "Start the conversation",
+      path: conversationPath,
     };
   }
   if (type === "message") {
@@ -162,7 +166,7 @@ function activityEmailCopy(type: TunuNotificationType) {
       title: "Someone said hello.",
       body: "You have a new message from one of your TUNU matches. Open the app when you’re ready to reply.",
       actionLabel: "Open messages",
-      path: "/app/messages",
+      path: conversationPath,
     };
   }
   if (type === "introduction") {
@@ -191,6 +195,7 @@ async function sendActivityEmail(
   type: TunuNotificationType,
   notificationId: string,
   createdAt: number,
+  payload: Record<string, unknown>,
 ) {
   const apiKey = env.RESEND_API_KEY?.trim();
   const from = env.TUNU_EMAIL_FROM?.trim();
@@ -212,7 +217,7 @@ async function sendActivityEmail(
     .first<{ email: string }>();
   if (!account?.email) return;
 
-  const copy = activityEmailCopy(type);
+  const copy = activityEmailCopy(type, payload);
   const appUrl = (env.APP_URL?.trim() || "https://jointunu.com").replace(/\/+$/, "");
   await sendTunuEmail({
     apiKey,
@@ -235,10 +240,11 @@ function queueNotificationDelivery(
   type: TunuNotificationType,
   notificationId: string,
   createdAt: number,
+  payload: Record<string, unknown>,
 ) {
   const task = Promise.allSettled([
     sendPushNotification(env, userId, type),
-    sendActivityEmail(env, userId, type, notificationId, createdAt),
+    sendActivityEmail(env, userId, type, notificationId, createdAt, payload),
   ]).then((results) => {
     for (const result of results) {
       if (result.status === "rejected") console.error("TUNU notification delivery failed", result.reason);
@@ -259,7 +265,7 @@ export async function createNotification(env: CloudflareEnv, input: Notification
     INSERT INTO notifications (id, user_id, type, payload_json, created_at)
     VALUES (?, ?, ?, ?, ?)
   `).bind(id, input.userId, input.type, JSON.stringify(input.payload || {}), createdAt).run();
-  queueNotificationDelivery(env, input.userId, input.type, id, createdAt);
+  queueNotificationDelivery(env, input.userId, input.type, id, createdAt, input.payload || {});
   return id;
 }
 
