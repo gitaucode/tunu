@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
-import OnboardingAccountSwitch from "./account-switch";
 
 const RESTRICTED_STATUSES = new Set(["suspended", "banned", "deleted"]);
 
@@ -45,10 +44,5 @@ export default async function OnboardingLayout({ children }: Readonly<{ children
     redirect("/app/meet");
   }
 
-  return (
-    <>
-      <OnboardingAccountSwitch />
-      {children}
-    </>
-  );
+  return children;
 }
