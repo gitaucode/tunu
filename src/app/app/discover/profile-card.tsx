@@ -166,25 +166,24 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
                 onIndexChange={setPhotoIndex}
               />
             ) : <div className={styles.placeholder}>{profile.display_name.charAt(0).toUpperCase()}</div>}
+
+            <div className={sheet.heroSafety}>
+              {isSeeded
+                ? <SeededProfileInfo />
+                : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />}
+            </div>
+
+            <div className={sheet.heroMeta}>
+              <h2 id={`profile-details-${profile.user_id}`}>
+                <span>{profile.display_name}, {profile.age}</span>
+                {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
+                {isPlus ? <PlusMemberBadge size={19} /> : null}
+              </h2>
+              <LocationLine profile={profile} className={sheet.location} />
+            </div>
           </div>
 
           <div className={sheet.content}>
-            <div className={sheet.identity}>
-              <div>
-                <h2 id={`profile-details-${profile.user_id}`}>
-                  <span>{profile.display_name}, {profile.age}</span>
-                  {isVerified ? <OfficialBadge size={20} title={isSeeded ? "Verified example profile" : "Verified profile"} /> : null}
-                  {isPlus ? <PlusMemberBadge size={19} /> : null}
-                </h2>
-                <LocationLine profile={profile} className={sheet.location} />
-              </div>
-              <div className={sheet.safety}>
-                {isSeeded
-                  ? <SeededProfileInfo />
-                  : <SafetyMenu variant="overlay" targetUserId={profile.user_id} displayName={profile.display_name} />}
-              </div>
-            </div>
-
             {profile.dating_intention ? (
               <div className={sheet.intent}><Heart size={15} fill="currentColor" /><strong>{formatIntention(profile.dating_intention)}</strong></div>
             ) : null}
@@ -202,7 +201,10 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
                   <span className={sheet.sectionLabel}>INTERESTS</span>
                   {profile.sharedInterests > 0 ? <strong>{profile.sharedInterests} shared</strong> : null}
                 </div>
-                <div className={sheet.tags}>{interestLabels.map((item) => <span key={item}>{item}</span>)}</div>
+                <div className={sheet.tags}>
+                  {interestLabels.slice(0, 6).map((item) => <span key={item}>{item}</span>)}
+                  {interestLabels.length > 6 ? <span className={sheet.moreTag}>+{interestLabels.length - 6}</span> : null}
+                </div>
               </section>
             ) : null}
 
@@ -249,7 +251,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
           if (!start || start.pointerId !== event.pointerId) return;
           const dx = event.clientX - start.x;
           const dy = event.clientY - start.y;
-          if (dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.35) openExpanded();
+          if (dx < -72 && Math.abs(dx) > Math.abs(dy) * 1.35) openExpanded();
         } : undefined}
         onPointerCancel={meetVariant ? () => { detailGestureRef.current = null; } : undefined}
       >
