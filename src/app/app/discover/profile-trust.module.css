@@ -1,0 +1,78 @@
+.conversation {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.conversation > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #7650a8;
+}
+
+.conversation > div {
+  display: grid;
+  gap: 4px;
+}
+
+.conversation strong,
+.trustHeading strong {
+  font-size: 13px;
+}
+
+.conversation p {
+  margin: 0;
+  color: #706372;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.trust {
+  display: grid;
+  gap: 11px;
+}
+
+.trustHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4f4052;
+}
+
+.trust ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  color: #786c79;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.trust li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trust li svg {
+  flex: 0 0 auto;
+  color: #7650a8;
+}
+
+.publicDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.publicDetails span {
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #f3edf5;
+  color: #66506c;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
