@@ -61,13 +61,13 @@ const categories: Category[] = [
 
 function matchesCategory(candidate: Candidate & { distance: number | null }, key: CategoryKey, viewerCity: string | null) {
   const interests = new Set((candidate.interest_ids || "").split("||").filter(Boolean));
-  if (key === "long-term") return candidate.dating_intention === "long_term" || candidate.dating_intention === "long_open_short";
-  if (key === "coffee") return interests.has("coffee");
-  if (key === "books") return interests.has("books");
-  if (key === "creatives") return ["photography", "art", "music", "movies"].some((id) => interests.has(id));
-  if (key === "outdoors") return ["hiking", "fitness", "beach"].some((id) => interests.has(id));
+  if (key === "long-term") return ["life_partner", "long_term", "serious_dating"].includes(candidate.dating_intention || "");
+  if (key === "coffee") return ["cafes", "coffee"].some((id) => interests.has(id));
+  if (key === "books") return ["reading", "books"].some((id) => interests.has(id));
+  if (key === "creatives") return ["photography", "art", "writing", "design", "fashion", "makeup", "dancing", "music", "movies"].some((id) => interests.has(id));
+  if (key === "outdoors") return ["hiking", "running", "swimming", "cycling", "nature", "fitness", "beach"].some((id) => interests.has(id));
   if (key === "travel") return interests.has("travel");
-  if (key === "night-owls") return interests.has("nightlife");
+  if (key === "night-owls") return ["clubbing", "live_music", "festivals", "karaoke", "nightlife"].some((id) => interests.has(id));
   if (key === "nearby") {
     if (candidate.distance != null) return candidate.distance <= 20;
     return Boolean(viewerCity && candidate.city && candidate.city.toLowerCase() === viewerCity.toLowerCase());

@@ -7,18 +7,16 @@ import { authClient } from "@/lib/auth-client";
 import styles from "./resume-handoff.module.css";
 
 type DraftSnapshot = {
-  displayName?: unknown;
+  form?: { displayName?: unknown };
   step?: unknown;
-  bio?: unknown;
-  interests?: unknown;
 };
 
 const SECTIONS = [
   "Profile basics",
-  "Location & distance",
-  "Dating preferences",
-  "About you",
   "Photos",
+  "Intentions & identity",
+  "Interests & prompts",
+  "Lifestyle & privacy",
 ] as const;
 
 export default function ResumeHandoff({
@@ -26,50 +24,33 @@ export default function ResumeHandoff({
   fallbackName,
   email,
   continueHref,
-  profileReady,
+  completedCount: initialCompletedCount,
 }: {
   userId: string;
   fallbackName: string;
   email: string;
   continueHref: string;
-  profileReady: boolean;
+  completedCount: number;
 }) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(fallbackName);
-  const [completedCount, setCompletedCount] = useState(profileReady ? 4 : 0);
+  const [completedCount, setCompletedCount] = useState(initialCompletedCount);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(`tunu:onboarding-draft:${userId}`);
+      const raw = window.localStorage.getItem(`tunu:onboarding-draft-v2:${userId}`);
       if (!raw) return;
       const draft = JSON.parse(raw) as DraftSnapshot;
 
-      if (typeof draft.displayName === "string" && draft.displayName.trim()) {
-        setDisplayName(draft.displayName.trim());
+      if (typeof draft.form?.displayName === "string" && draft.form.displayName.trim()) {
+        setDisplayName(draft.form.displayName.trim());
       }
-
-      if (profileReady) {
-        setCompletedCount(4);
-        return;
-      }
-
-      const step = typeof draft.step === "number" && Number.isInteger(draft.step) ? draft.step : 0;
-      let completed = 0;
-      if (step >= 2) completed = 1;
-      if (step >= 4) completed = 2;
-      if (step >= 6) completed = 3;
-
-      const bioReady = typeof draft.bio === "string" && draft.bio.trim().length >= 20;
-      const interestsReady = Array.isArray(draft.interests) && draft.interests.filter((item) => typeof item === "string").length >= 3;
-      if (step >= 7 && bioReady && interestsReady) completed = 4;
-
-      setCompletedCount(completed);
     } catch {
-      setCompletedCount(profileReady ? 4 : 0);
+      setCompletedCount(initialCompletedCount);
     }
-  }, [profileReady, userId]);
+  }, [initialCompletedCount, userId]);
 
   const percent = completedCount * 20;
   const initial = useMemo(() => (displayName || email || "T").trim().charAt(0).toUpperCase(), [displayName, email]);

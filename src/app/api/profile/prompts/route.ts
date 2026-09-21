@@ -27,8 +27,8 @@ export async function PUT(request: Request) {
     answer: String(item.answer || "").trim(),
   })).filter((item) => item.promptKey || item.answer);
 
-  if (prompts.length > 3) {
-    return NextResponse.json({ error: "Choose up to three prompts." }, { status: 400 });
+  if (prompts.length < 2 || prompts.length > 3) {
+    return NextResponse.json({ error: "Choose at least two and up to three prompts." }, { status: 400 });
   }
   if (new Set(prompts.map((item) => item.promptKey)).size !== prompts.length) {
     return NextResponse.json({ error: "Choose different prompts." }, { status: 400 });

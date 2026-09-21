@@ -6,10 +6,12 @@ import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import PlusMemberBadge from "@/components/plus-member-badge";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
-import { AboutEditor, DatingEditor, IncognitoToggle, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
+import { DATING_INTENTION_OPTIONS, labelFor } from "@/lib/profile-attributes";
+import { AboutEditor, IncognitoToggle, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
 import LocationControl from "./location-control";
 import PhotoManager from "./photo-manager";
 import PromptsEditor from "./prompts-editor";
+import StructuredProfileEditor from "./structured-profile-editor";
 import styles from "./profile.module.css";
 
 function getAge(dateOfBirth: string) {
@@ -22,16 +24,7 @@ function getAge(dateOfBirth: string) {
 }
 
 function formatIntention(value: string | null) {
-  const labels: Record<string, string> = {
-    long_term: "Long-term relationship",
-    long_open_short: "Long-term, open to short",
-    dating: "Dating and seeing where it goes",
-    short_open_long: "Short-term, open to long",
-    casual: "Something casual",
-    friendship: "Friendship first",
-    figuring_out: "Still figuring it out",
-  };
-  return value ? labels[value] || value.replaceAll("_", " ") : "Not specified";
+  return value ? labelFor(DATING_INTENTION_OPTIONS, value) : "Not specified";
 }
 
 function countryName(code: string | null) {
@@ -45,7 +38,7 @@ export default async function ProfilePage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [profile, prompts, photos, plusStatus] = await Promise.all([
+  const [profile, prompts, photos, plusStatus, structured] = await Promise.all([
     env.DB.prepare(`
       SELECT
         p.display_name,
@@ -115,6 +108,22 @@ export default async function ProfilePage() {
       position: number;
     }>(),
     getTunuPlusStatus(env, session.user.id),
+    env.DB.prepare(`
+      SELECT pa.orientation, pa.orientation_custom, pa.show_orientation, pa.show_zodiac,
+        pa.drinking, pa.smoking, pa.activity_level, pa.children_status, pa.family_plans,
+        (SELECT GROUP_CONCAT(pdi.intention, '||') FROM profile_dating_intentions pdi WHERE pdi.user_id = pa.user_id ORDER BY pdi.position) AS dating_intentions,
+        (SELECT GROUP_CONCAT(prs.relationship_style, '||') FROM profile_relationship_styles prs WHERE prs.user_id = pa.user_id) AS relationship_styles,
+        (SELECT GROUP_CONCAT(pp.pet_preference, '||') FROM profile_pets pp WHERE pp.user_id = pa.user_id) AS pets,
+        (SELECT GROUP_CONCAT(pl.language, '||') FROM profile_languages pl WHERE pl.user_id = pa.user_id) AS languages,
+        (SELECT pl.custom_label FROM profile_languages pl WHERE pl.user_id = pa.user_id AND pl.language = 'other' LIMIT 1) AS custom_language,
+        (SELECT psp.dating_privacy FROM profile_sensitive_preferences psp WHERE psp.user_id = pa.user_id) AS dating_privacy
+      FROM profile_attributes pa WHERE pa.user_id = ? LIMIT 1
+    `).bind(session.user.id).first<{
+      orientation: string | null; orientation_custom: string | null; show_orientation: number; show_zodiac: number;
+      drinking: string | null; smoking: string | null; activity_level: string | null; children_status: string | null;
+      family_plans: string | null; dating_intentions: string | null; relationship_styles: string | null;
+      pets: string | null; languages: string | null; custom_language: string | null; dating_privacy: string | null;
+    }>(),
   ]);
 
   if (!profile) return <main className={styles.page}><section className={styles.empty}>Your TUNU profile has not been created yet.</section></main>;
@@ -125,6 +134,9 @@ export default async function ProfilePage() {
   const location = [profile.city, countryName(profile.country_code)].filter(Boolean).join(", ");
   const hasDistanceLocation = profile.latitude != null && profile.longitude != null;
   const isPrivatePreview = visibility !== "public";
+  const datingIntentions = structured?.dating_intentions?.split("||").filter(Boolean)
+    || (profile.dating_intention ? [profile.dating_intention] : []);
+  const intentionSummary = datingIntentions.map((value) => labelFor(DATING_INTENTION_OPTIONS, value)).join(" · ") || "Not specified";
   const privacyMessage = visibility === "after_match"
     ? "Your photos stay blurred until you both show interest."
     : visibility === "approval_required"
@@ -210,12 +222,28 @@ export default async function ProfilePage() {
 
           <section id="dating" className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
-              <div><span className={styles.sectionKicker}>DATING PREFERENCES</span><h2>What you&apos;re looking for</h2></div>
-              <DatingEditor initialValue={profile.dating_intention || "dating"} />
+              <div><span className={styles.sectionKicker}>PROFILE &amp; COMPATIBILITY</span><h2>How you date</h2></div>
+              <StructuredProfileEditor initialData={{
+                datingIntentions,
+                relationshipStyles: structured?.relationship_styles?.split("||").filter(Boolean) || [],
+                orientation: structured?.orientation || "",
+                orientationCustom: structured?.orientation_custom || "",
+                showOrientation: Boolean(structured?.show_orientation),
+                showZodiac: structured?.show_zodiac !== 0,
+                drinking: structured?.drinking || "",
+                smoking: structured?.smoking || "",
+                activityLevel: structured?.activity_level || "",
+                pets: structured?.pets?.split("||").filter(Boolean) || [],
+                childrenStatus: structured?.children_status || "",
+                familyPlans: structured?.family_plans || "",
+                languages: structured?.languages?.split("||").filter(Boolean) || [],
+                customLanguage: structured?.custom_language || "",
+                datingPrivacy: structured?.dating_privacy || "",
+              }} />
             </div>
             <div className={styles.intentionCard}>
               <span>✦</span>
-              <div><strong>{formatIntention(profile.dating_intention)}</strong><p>{location || "Add your location"}</p></div>
+              <div><strong>{intentionSummary}</strong><p>{location || "Add your location"} · Lifestyle, identity and privacy preferences can be edited here.</p></div>
             </div>
           </section>
 
