@@ -74,6 +74,16 @@ UPDATE profiles SET dating_intention = CASE dating_intention
 END
 WHERE dating_intention IS NOT NULL;
 
+UPDATE dating_preferences SET plus_intention = CASE plus_intention
+  WHEN 'long_open_short' THEN 'serious_dating'
+  WHEN 'dating' THEN 'serious_dating'
+  WHEN 'short_open_long' THEN 'casual_dating'
+  WHEN 'casual' THEN 'casual_dating'
+  WHEN 'friendship' THEN 'new_connections'
+  ELSE plus_intention
+END
+WHERE plus_intention IS NOT NULL;
+
 INSERT OR IGNORE INTO interests (id, slug, label) VALUES
   ('afrobeats', 'afrobeats', 'Afrobeats'),
   ('r_and_b', 'r-and-b', 'R&B'),
