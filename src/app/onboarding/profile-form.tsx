@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ACTIVITY_OPTIONS,
@@ -21,6 +21,18 @@ import {
 } from "@/lib/profile-attributes";
 import { PROFILE_PROMPT_GROUPS } from "@/lib/profile-prompts";
 import type { ProductSettings } from "@/lib/product-settings";
+import {
+  loadCities,
+  loadCountries,
+  loadStates,
+  nearestCity,
+  nearestState,
+  normalizeSubdivisionCode,
+  reverseGeocode,
+  type LocationCity,
+  type LocationCountry,
+  type LocationState,
+} from "@/lib/location-data";
 import styles from "./onboarding.module.css";
 
 type PromptAnswer = { promptKey: string; answer: string };
@@ -31,6 +43,7 @@ export type ProfileFormInitialData = {
   showZodiac: boolean;
   city: string;
   countryCode: string;
+  regionCode: string;
   coords: { latitude: number; longitude: number } | null;
   minAge: number;
   maxAge: number;
@@ -90,11 +103,21 @@ function ChoiceCards({ options, selected, onToggle, single = false }: ChoiceProp
   );
 }
 
-function maskBirthday(value: string) {
+function birthdayParts(value: string) {
+  const split = value.split("/").map((part) => part.replace(/\D/g, ""));
+  if (split.length >= 3) {
+    return {
+      month: (split[0] || "").slice(0, 2),
+      day: (split[1] || "").slice(0, 2),
+      year: (split[2] || "").slice(0, 4),
+    };
+  }
   const digits = value.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)} / ${digits.slice(2)}`;
-  return `${digits.slice(0, 2)} / ${digits.slice(2, 4)} / ${digits.slice(4)}`;
+  return { month: digits.slice(0, 2), day: digits.slice(2, 4), year: digits.slice(4, 8) };
+}
+
+function composeBirthday(month: string, day: string, year: string) {
+  return `${month} / ${day} / ${year}`;
 }
 
 function birthdayToIso(value: string) {
@@ -114,7 +137,7 @@ function isoToBirthday(value: string) {
 }
 
 const EMPTY_DATA: ProfileFormInitialData = {
-  displayName: "", dateOfBirth: "", showZodiac: true, city: "", countryCode: "KE", coords: null,
+  displayName: "", dateOfBirth: "", showZodiac: true, city: "", countryCode: "", regionCode: "", coords: null,
   minAge: 24, maxAge: 45, maxDistanceKm: 50, datingIntentions: [], relationshipStyles: [],
   orientation: "", orientationCustom: "", showOrientation: false, interests: [],
   prompts: [{ promptKey: "ideal_first_date", answer: "" }, { promptKey: "perfect_sunday", answer: "" }],
@@ -134,9 +157,17 @@ export default function ProfileForm({ userId, initialName, initialData, productS
     displayName: initialName,
     ...initialData,
   });
-  const [birthdayInput, setBirthdayInput] = useState(isoToBirthday(initialData?.dateOfBirth || ""));
+  const [birthdayInput, setBirthdayInput] = useState(isoToBirthday(initialData?.dateOfBirth || "") || composeBirthday("", "", ""));
+  const monthRef = useRef<HTMLInputElement>(null);
+  const dayRef = useRef<HTMLInputElement>(null);
+  const yearRef = useRef<HTMLInputElement>(null);
   const [draftReady, setDraftReady] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [countries, setCountries] = useState<LocationCountry[]>([]);
+  const [states, setStates] = useState<LocationState[]>([]);
+  const [cities, setCities] = useState<LocationCity[]>([]);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationDataError, setLocationDataError] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const totalSteps = phase === "basics" ? 2 : 10;
@@ -147,6 +178,10 @@ export default function ProfileForm({ userId, initialName, initialData, productS
     : 24 + Math.round(((step + 1) / totalSteps) * 76);
   const enteredDob = birthdayToIso(birthdayInput) || form.dateOfBirth;
   const zodiac = useMemo(() => zodiacFromDateOfBirth(enteredDob), [enteredDob]);
+  const birthday = useMemo(() => birthdayParts(birthdayInput), [birthdayInput]);
+  const finishing = loading && phase === "details" && step === totalSteps - 1;
+  const maxInterestsPerCategory = 3;
+
 
   useEffect(() => {
     try {
@@ -167,6 +202,70 @@ export default function ProfileForm({ userId, initialName, initialData, productS
     if (!draftReady) return;
     try { window.localStorage.setItem(draftKey, JSON.stringify({ phase, step, birthdayInput, form })); } catch {}
   }, [birthdayInput, draftKey, draftReady, form, phase, step]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [phase, step]);
+
+  useEffect(() => {
+    if (phase !== "details" || step !== 3 || countries.length) return;
+    setLocationLoading(true);
+    setLocationDataError("");
+    void loadCountries()
+      .then(setCountries)
+      .catch(() => setLocationDataError("We couldn’t load the location list. Check your connection and try again."))
+      .finally(() => setLocationLoading(false));
+  }, [countries.length, phase, step]);
+
+  useEffect(() => {
+    if (phase !== "details" || step !== 3 || !form.countryCode) {
+      setStates([]);
+      setCities([]);
+      return;
+    }
+    let cancelled = false;
+    setLocationLoading(true);
+    setLocationDataError("");
+    void loadStates(form.countryCode)
+      .then((rows) => {
+        if (cancelled) return;
+        setStates(rows);
+        if (form.regionCode && !rows.some((row) => row.iso2 === form.regionCode)) {
+          update("regionCode", "");
+          update("city", "");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLocationDataError("We couldn’t load regions for that country.");
+      })
+      .finally(() => {
+        if (!cancelled) setLocationLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [form.countryCode, phase, step]);
+
+  useEffect(() => {
+    if (phase !== "details" || step !== 3 || !form.countryCode || !form.regionCode) {
+      setCities([]);
+      return;
+    }
+    let cancelled = false;
+    setLocationLoading(true);
+    setLocationDataError("");
+    void loadCities(form.countryCode, form.regionCode)
+      .then((rows) => {
+        if (cancelled) return;
+        setCities(rows);
+        if (form.city && !rows.some((row) => row.name === form.city)) update("city", "");
+      })
+      .catch(() => {
+        if (!cancelled) setLocationDataError("We couldn’t load cities for that region.");
+      })
+      .finally(() => {
+        if (!cancelled) setLocationLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [form.countryCode, form.regionCode, phase, step]);
 
   function update<K extends keyof ProfileFormInitialData>(key: K, value: ProfileFormInitialData[K]) {
     setForm((current) => ({ ...current, [key]: value }));
