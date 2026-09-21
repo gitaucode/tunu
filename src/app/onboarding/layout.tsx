@@ -42,7 +42,7 @@ export default async function OnboardingLayout({ children }: Readonly<{ children
   }
 
   if (profile?.profile_completed_at) {
-    redirect("/app/swipe");
+    redirect("/app/meet");
   }
 
   return (

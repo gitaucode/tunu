@@ -3,41 +3,92 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  PRODUCT_INTEREST_OPTIONS,
-  PRODUCT_INTENTION_OPTIONS,
-  PRODUCT_PROMPT_OPTIONS,
-  type ProductSettings,
-} from "@/lib/product-settings";
+  ACTIVITY_OPTIONS,
+  CHILDREN_OPTIONS,
+  DATING_INTENTION_OPTIONS,
+  DATING_PRIVACY_OPTIONS,
+  DRINKING_OPTIONS,
+  FAMILY_PLAN_OPTIONS,
+  LANGUAGE_OPTIONS,
+  MAX_PROFILE_INTERESTS,
+  MIN_PROFILE_INTERESTS,
+  ORIENTATION_OPTIONS,
+  PET_OPTIONS,
+  PROFILE_INTEREST_GROUPS,
+  RELATIONSHIP_STYLE_OPTIONS,
+  SMOKING_OPTIONS,
+  zodiacFromDateOfBirth,
+} from "@/lib/profile-attributes";
+import { PROFILE_PROMPT_GROUPS } from "@/lib/profile-prompts";
+import type { ProductSettings } from "@/lib/product-settings";
 import styles from "./onboarding.module.css";
 
-const INTEREST_GROUPS = [
-  ["Everyday", PRODUCT_INTEREST_OPTIONS.filter(([id]) => ["coffee", "books", "quiet_nights", "pets"].includes(id))],
-  ["Creativity", PRODUCT_INTEREST_OPTIONS.filter(([id]) => ["photography", "art", "music", "movies"].includes(id))],
-  ["Food & going out", PRODUCT_INTEREST_OPTIONS.filter(([id]) => ["food", "nightlife", "beach"].includes(id))],
-  ["Active & outdoors", PRODUCT_INTEREST_OPTIONS.filter(([id]) => ["fitness", "hiking", "travel", "gaming"].includes(id))],
-] as const;
-
-const TOTAL_STEPS = 8;
+type PromptAnswer = { promptKey: string; answer: string };
 
 export type ProfileFormInitialData = {
   displayName: string;
   dateOfBirth: string;
+  showZodiac: boolean;
   city: string;
   countryCode: string;
   coords: { latitude: number; longitude: number } | null;
-  bio: string;
-  datingIntention: string;
   minAge: number;
   maxAge: number;
   maxDistanceKm: number;
+  datingIntentions: string[];
+  relationshipStyles: string[];
+  orientation: string;
+  orientationCustom: string;
+  showOrientation: boolean;
   interests: string[];
-  promptAnswer: string;
+  prompts: PromptAnswer[];
+  drinking: string;
+  smoking: string;
+  activityLevel: string;
+  pets: string[];
+  childrenStatus: string;
+  familyPlans: string;
+  languages: string[];
+  customLanguage: string;
+  datingPrivacy: string;
+  bio: string;
 };
 
-type ProfileDraft = ProfileFormInitialData & {
-  step: number;
-  birthdayInput: string;
+type Props = {
+  userId: string;
+  initialName: string;
+  initialData?: ProfileFormInitialData;
+  productSettings: ProductSettings;
+  phase: "basics" | "details";
 };
+
+type ChoiceProps = {
+  options: ReadonlyArray<readonly [string, string]>;
+  selected: string[];
+  onToggle: (value: string) => void;
+  single?: boolean;
+};
+
+function ChoiceCards({ options, selected, onToggle, single = false }: ChoiceProps) {
+  return (
+    <div className={styles.choiceGrid}>
+      {options.map(([id, label]) => {
+        const active = selected.includes(id);
+        return (
+          <button
+            key={id}
+            type="button"
+            className={active ? styles.choiceActive : styles.choiceCard}
+            onClick={() => onToggle(id)}
+            aria-pressed={active}
+          >
+            <span>{label}</span><b aria-hidden="true">{active ? "✓" : single ? "○" : "+"}</b>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function maskBirthday(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 8);
@@ -52,9 +103,8 @@ function birthdayToIso(value: string) {
   const month = Number(digits.slice(0, 2));
   const day = Number(digits.slice(2, 4));
   const year = Number(digits.slice(4, 8));
-  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900) return null;
   const candidate = new Date(Date.UTC(year, month - 1, day));
-  if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month - 1 || candidate.getUTCDate() !== day) return null;
+  if (year < 1900 || candidate.getUTCFullYear() !== year || candidate.getUTCMonth() !== month - 1 || candidate.getUTCDate() !== day) return null;
   return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
 }
 
@@ -63,272 +113,184 @@ function isoToBirthday(value: string) {
   return match ? `${match[2]} / ${match[3]} / ${match[1]}` : "";
 }
 
-function birthdayInputIssue(value: string) {
-  const digits = value.replace(/\D/g, "");
-  if (digits.length >= 2) {
-    const month = Number(digits.slice(0, 2));
-    if (month < 1 || month > 12) return "Start with the month, not the day. Example: 05 / 24 / 1998.";
-  }
-  if (digits.length >= 4) {
-    const day = Number(digits.slice(2, 4));
-    if (day < 1 || day > 31) return "That day doesn’t look right. Enter month first, then day, then year.";
-  }
-  return null;
-}
+const EMPTY_DATA: ProfileFormInitialData = {
+  displayName: "", dateOfBirth: "", showZodiac: true, city: "", countryCode: "KE", coords: null,
+  minAge: 24, maxAge: 45, maxDistanceKm: 50, datingIntentions: [], relationshipStyles: [],
+  orientation: "", orientationCustom: "", showOrientation: false, interests: [],
+  prompts: [{ promptKey: "ideal_first_date", answer: "" }, { promptKey: "perfect_sunday", answer: "" }],
+  drinking: "", smoking: "", activityLevel: "", pets: [], childrenStatus: "", familyPlans: "",
+  languages: [], customLanguage: "", datingPrivacy: "", bio: "",
+};
 
-function getInterestLabel(id: string) {
-  for (const group of INTEREST_GROUPS) {
-    for (const item of group[1]) {
-      if (item[0] === id) return item[1];
-    }
-  }
-  return id;
-}
-
-export default function ProfileForm({
-  userId,
-  initialName,
-  initialData,
-  productSettings,
-}: {
-  userId: string;
-  initialName: string;
-  initialData?: ProfileFormInitialData;
-  productSettings: ProductSettings;
-}) {
+export default function ProfileForm({ userId, initialName, initialData, productSettings, phase }: Props) {
   const router = useRouter();
-  const draftKey = `tunu:onboarding-draft:${userId}`;
+  const draftKey = `tunu:onboarding-draft-v2:${userId}`;
   const [step, setStep] = useState(0);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(false);
-  const [draftReady, setDraftReady] = useState(false);
-  const [displayName, setDisplayName] = useState(initialData?.displayName || initialName);
+  const [form, setForm] = useState<ProfileFormInitialData>({
+    ...EMPTY_DATA,
+    minAge: productSettings.onboardingDefaultMinAge,
+    maxAge: productSettings.onboardingDefaultMaxAge,
+    maxDistanceKm: productSettings.onboardingDefaultDistanceKm,
+    displayName: initialName,
+    ...initialData,
+  });
   const [birthdayInput, setBirthdayInput] = useState(isoToBirthday(initialData?.dateOfBirth || ""));
-  const [dateOfBirth, setDateOfBirth] = useState(initialData?.dateOfBirth || "");
-  const [city, setCity] = useState(initialData?.city || "");
-  const [countryCode, setCountryCode] = useState(initialData?.countryCode || "KE");
-  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(initialData?.coords || null);
+  const [draftReady, setDraftReady] = useState(false);
   const [locating, setLocating] = useState(false);
-  const [maxDistanceKm, setMaxDistanceKm] = useState(initialData?.maxDistanceKm ?? productSettings.onboardingDefaultDistanceKm);
-  const [minAge, setMinAge] = useState(initialData?.minAge ?? productSettings.onboardingDefaultMinAge);
-  const [maxAge, setMaxAge] = useState(initialData?.maxAge ?? productSettings.onboardingDefaultMaxAge);
-  const [datingIntention, setDatingIntention] = useState(initialData?.datingIntention || productSettings.onboardingDefaultIntention);
-  const [selectedInterests, setSelectedInterests] = useState<string[]>(initialData?.interests || []);
-  const [bio, setBio] = useState(initialData?.bio || "");
-  const [promptAnswer, setPromptAnswer] = useState(initialData?.promptAnswer || "");
-
-  const progress = useMemo(() => Math.round(((step + 1) / TOTAL_STEPS) * 100), [step]);
-  const birthdayIssue = useMemo(() => birthdayInputIssue(birthdayInput), [birthdayInput]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const totalSteps = phase === "basics" ? 2 : 10;
+  const minimumInterests = Math.max(MIN_PROFILE_INTERESTS, productSettings.onboardingMinInterests);
+  const maximumInterests = Math.min(MAX_PROFILE_INTERESTS, productSettings.onboardingMaxInterests);
+  const progress = phase === "basics"
+    ? Math.round(((step + 1) / 2) * 16)
+    : 24 + Math.round(((step + 1) / totalSteps) * 76);
+  const enteredDob = birthdayToIso(birthdayInput) || form.dateOfBirth;
+  const zodiac = useMemo(() => zodiacFromDateOfBirth(enteredDob), [enteredDob]);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(draftKey);
       if (!raw) return;
-      const draft = JSON.parse(raw) as Partial<ProfileDraft>;
-      if (typeof draft.displayName === "string") setDisplayName(draft.displayName);
+      const draft = JSON.parse(raw) as { phase?: string; step?: number; birthdayInput?: string; form?: Partial<ProfileFormInitialData> };
+      if (draft.form) setForm((current) => ({ ...current, ...draft.form }));
       if (typeof draft.birthdayInput === "string") setBirthdayInput(draft.birthdayInput);
-      if (typeof draft.dateOfBirth === "string") setDateOfBirth(draft.dateOfBirth);
-      if (typeof draft.city === "string") setCity(draft.city);
-      if (typeof draft.countryCode === "string") setCountryCode(draft.countryCode);
-      if (draft.coords === null || (Number.isFinite(draft.coords?.latitude) && Number.isFinite(draft.coords?.longitude))) {
-        setCoords(draft.coords as ProfileDraft["coords"]);
-      }
-      if (Number.isFinite(draft.maxDistanceKm)) setMaxDistanceKm(Number(draft.maxDistanceKm));
-      if (Number.isFinite(draft.minAge)) setMinAge(Number(draft.minAge));
-      if (Number.isFinite(draft.maxAge)) setMaxAge(Number(draft.maxAge));
-      if (typeof draft.datingIntention === "string") setDatingIntention(draft.datingIntention);
-      if (Array.isArray(draft.interests)) setSelectedInterests(draft.interests.filter((item): item is string => typeof item === "string"));
-      if (typeof draft.bio === "string") setBio(draft.bio);
-      if (typeof draft.promptAnswer === "string") setPromptAnswer(draft.promptAnswer);
-      if (Number.isInteger(draft.step)) setStep(Math.min(TOTAL_STEPS - 1, Math.max(0, Number(draft.step))));
+      if (draft.phase === phase && Number.isInteger(draft.step)) setStep(Math.min(totalSteps - 1, Math.max(0, Number(draft.step))));
     } catch {
       window.localStorage.removeItem(draftKey);
     } finally {
       setDraftReady(true);
     }
-  }, [draftKey]);
+  }, [draftKey, phase, totalSteps]);
 
   useEffect(() => {
     if (!draftReady) return;
-    const draft: ProfileDraft = {
-      step,
-      displayName,
-      birthdayInput,
-      dateOfBirth,
-      city,
-      countryCode,
-      coords,
-      maxDistanceKm,
-      minAge,
-      maxAge,
-      datingIntention,
-      interests: selectedInterests,
-      bio,
-      promptAnswer,
-    };
-    try {
-      window.localStorage.setItem(draftKey, JSON.stringify(draft));
-    } catch {}
-  }, [bio, birthdayInput, city, coords, countryCode, dateOfBirth, datingIntention, displayName, draftKey, draftReady, maxAge, maxDistanceKm, minAge, promptAnswer, selectedInterests, step]);
+    try { window.localStorage.setItem(draftKey, JSON.stringify({ phase, step, birthdayInput, form })); } catch {}
+  }, [birthdayInput, draftKey, draftReady, form, phase, step]);
 
-  function toggleInterest(id: string) {
-    setSelectedInterests((current) => current.includes(id)
-      ? current.filter((item) => item !== id)
-      : current.length < productSettings.onboardingMaxInterests ? [...current, id] : current);
+  function update<K extends keyof ProfileFormInitialData>(key: K, value: ProfileFormInitialData[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setError("");
   }
 
-  function goBack() {
-    setError("");
-    if (showWelcome) {
-      setShowWelcome(false);
-      return;
-    }
-    if (step === 0) {
-      router.back();
-      return;
-    }
-    setStep((value) => Math.max(0, value - 1));
+  function toggle(key: "datingIntentions" | "relationshipStyles" | "interests" | "pets" | "languages", value: string, max = 20) {
+    const current = form[key];
+    update(key, current.includes(value) ? current.filter((item) => item !== value) : current.length < max ? [...current, value] : current);
+  }
+
+  function select(key: "orientation" | "drinking" | "smoking" | "activityLevel" | "childrenStatus" | "familyPlans" | "datingPrivacy", value: string) {
+    update(key, value);
   }
 
   function useDeviceLocation() {
-    if (!navigator.geolocation) {
-      setError("Location sharing is not available in this browser.");
-      return;
-    }
-    setLocating(true);
-    setError("");
+    if (!navigator.geolocation) return setError("Location sharing is not available in this browser.");
+    setLocating(true); setError("");
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-        setLocating(false);
-      },
-      () => {
-        setError("Location was not shared. You can continue with your city.");
-        setLocating(false);
-      },
+      (position) => { update("coords", { latitude: position.coords.latitude, longitude: position.coords.longitude }); setLocating(false); },
+      () => { setError("Location was not shared. You can continue with your city."); setLocating(false); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     );
   }
 
-  function validateCurrentStep() {
-    setError("");
-    if (step === 0 && (displayName.trim().length < 2 || displayName.trim().length > 40)) {
-      setError("Use a name between 2 and 40 characters.");
-      return false;
+  function validate() {
+    if (phase === "basics") {
+      if (step === 0 && (form.displayName.trim().length < 2 || form.displayName.trim().length > 40)) return "Use a name between 2 and 40 characters.";
+      if (step === 1 && !birthdayToIso(birthdayInput)) return "Enter a valid date using month, day, then year.";
+      return "";
     }
-    if (step === 1) {
-      const digits = birthdayInput.replace(/\D/g, "");
-      if (birthdayIssue) {
-        setError(birthdayIssue);
-        return false;
-      }
-      if (digits.length !== 8) {
-        setError("Enter all 8 digits: month, day, then 4-digit year. Example: 05 / 24 / 1998.");
-        return false;
-      }
-      const iso = birthdayToIso(birthdayInput);
-      if (!iso) {
-        setError("That date doesn’t exist. Check the month, day and year, then try again.");
-        return false;
-      }
-      setDateOfBirth(iso);
-    }
-    if (step === 2 && !city.trim()) {
-      setError("Add your city.");
-      return false;
-    }
-    if (step === 4 && (minAge < 18 || maxAge < minAge || maxAge > 99)) {
-      setError("Check your preferred age range.");
-      return false;
-    }
-    if (step === 6 && selectedInterests.length < productSettings.onboardingMinInterests) {
-      setError(`Choose at least ${productSettings.onboardingMinInterests} interest${productSettings.onboardingMinInterests === 1 ? "" : "s"}.`);
-      return false;
-    }
-    if (step === 7 && bio.trim().length < 20) {
-      setError("Write at least 20 characters about yourself.");
-      return false;
-    }
-    return true;
+    if (step === 0 && !form.datingIntentions.length) return "Choose at least one dating intention.";
+    if (step === 1 && !form.relationshipStyles.length) return "Choose at least one relationship style.";
+    if (step === 2 && !form.orientation) return "Choose how you describe yourself.";
+    if (step === 2 && form.orientation === "self_describe" && form.orientationCustom.trim().length < 2) return "Add your own description.";
+    if (step === 3 && !form.city.trim()) return "Add your city.";
+    if (step === 3 && (form.minAge < 18 || form.maxAge < form.minAge || form.maxAge > 99)) return "Check your preferred age range.";
+    if (step === 4 && (form.interests.length < minimumInterests || form.interests.length > maximumInterests)) return `Choose ${minimumInterests} to ${maximumInterests} interests.`;
+    if (step === 5 && (form.prompts.length !== 2 || form.prompts.some((prompt) => prompt.answer.trim().length < 2) || form.prompts[0].promptKey === form.prompts[1].promptKey)) return "Choose two different prompts and complete both answers.";
+    if (step === 6 && (!form.drinking || !form.smoking || !form.activityLevel)) return "Complete all three lifestyle questions.";
+    if (step === 7 && (!form.pets.length || !form.childrenStatus || !form.familyPlans)) return "Complete the pets and family questions.";
+    if (step === 8 && (!form.languages.length || (form.languages.includes("other") && form.customLanguage.trim().length < 2))) return "Choose your languages and name the other language.";
+    if (step === 9 && !form.datingPrivacy) return "Choose how you prefer to date.";
+    if (step === 9 && form.bio.trim().length < 20) return "Write at least 20 characters about yourself.";
+    return "";
   }
 
   async function next() {
-    if (!validateCurrentStep()) return;
-    if (step === 0) {
-      setShowWelcome(true);
-      return;
-    }
-    if (step < TOTAL_STEPS - 1) {
-      setStep((value) => value + 1);
-      return;
-    }
+    const issue = validate();
+    if (issue) { setError(issue); return; }
+    if (step < totalSteps - 1) { setStep((value) => value + 1); setError(""); return; }
 
-    setLoading(true);
+    setLoading(true); setError("");
     try {
-      const response = await fetch("/api/onboarding/profile", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          displayName: displayName.trim(), dateOfBirth, city: city.trim(), countryCode,
-          latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null,
-          bio: bio.trim(), datingIntention, minAge, maxAge, maxDistanceKm,
-          interests: selectedInterests,
-          promptKey: promptAnswer.trim() ? productSettings.onboardingPromptKey : null,
-          promptAnswer: promptAnswer.trim() || null,
-        }),
-      });
+      const payload = phase === "basics"
+        ? { stage: "basics", displayName: form.displayName.trim(), dateOfBirth: birthdayToIso(birthdayInput), showZodiac: form.showZodiac }
+        : {
+            stage: "complete", ...form, bio: form.bio.trim(), city: form.city.trim(),
+            latitude: form.coords?.latitude ?? null, longitude: form.coords?.longitude ?? null,
+            orientationCustom: form.orientationCustom.trim(), customLanguage: form.customLanguage.trim(),
+            prompts: form.prompts.map((prompt) => ({ promptKey: prompt.promptKey, answer: prompt.answer.trim() })),
+          };
+      const response = await fetch("/api/onboarding/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) {
-        if (response.status === 409) {
-          try { window.localStorage.removeItem(draftKey); } catch {}
-          router.push("/app/swipe");
-          router.refresh();
-          return;
-        }
-        setError(data.error || "We could not save your profile.");
-        return;
+      if (!response.ok) { setError(data.error || "We could not save your profile."); return; }
+      if (phase === "basics") router.push("/onboarding/photos");
+      else {
+        try { window.localStorage.removeItem(draftKey); } catch {}
+        router.push("/app/meet");
       }
-      try { window.localStorage.removeItem(draftKey); } catch {}
-      router.push("/onboarding/photos");
+      router.refresh();
     } catch {
       setError("We couldn’t confirm your profile was saved. Check your connection and try again.");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
+  }
+
+  function back() {
+    setError("");
+    if (step > 0) return setStep((value) => value - 1);
+    if (phase === "details") router.push("/onboarding/photos");
+    else router.back();
+  }
+
+  function updatePrompt(index: number, patch: Partial<PromptAnswer>) {
+    update("prompts", form.prompts.map((prompt, promptIndex) => promptIndex === index ? { ...prompt, ...patch } : prompt));
   }
 
   return (
     <div className={styles.flowShell}>
       <div className={styles.flowTopbar}>
-        <button type="button" className={styles.iconBack} onClick={goBack} aria-label="Go back">←</button>
-        <div className={styles.progressTrack} aria-label={`Step ${step + 1} of ${TOTAL_STEPS}`}><span style={{ width: `${progress}%` }} /></div>
+        <button type="button" className={styles.iconBack} onClick={back} aria-label="Go back">←</button>
+        <div className={styles.progressTrack} aria-label={`Step ${step + 1} of ${totalSteps}`}><span style={{ width: `${progress}%` }} /></div>
         <div className={styles.topSpacer} />
       </div>
 
       <div className={styles.flowBody}>
-        {step === 0 && <section className={styles.stepScreen}><h1>What should we call you?</h1><input className={styles.bigInput} value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={40} autoFocus /><p className={styles.helper}>This is how it&apos;ll appear on your profile.</p></section>}
+        {phase === "basics" && step === 0 ? <section className={styles.stepScreen}><h1>What should we call you?</h1><input className={styles.bigInput} value={form.displayName} onChange={(event) => update("displayName", event.target.value)} maxLength={40} autoFocus /><p className={styles.helper}>This is how it&apos;ll appear on your profile.</p></section> : null}
 
-        {step === 1 && <section className={styles.stepScreen}><h1>When&apos;s your birthday?</h1><input className={styles.bigDate} type="text" inputMode="numeric" autoComplete="bday" placeholder="MM / DD / YYYY" value={birthdayInput} onChange={(e) => { setBirthdayInput(maskBirthday(e.target.value)); setError(""); }} maxLength={14} autoFocus /><p className={styles.helper}><strong>Month first, then day, then year.</strong><br />Example: 05 / 24 / 1998. Your profile only shows your age.</p>{birthdayIssue ? <p style={{ margin: 0, padding: "12px 14px", borderRadius: 14, background: "#fff0ee", color: "#9a392f", fontSize: 14, fontWeight: 800, lineHeight: 1.45 }}>{birthdayIssue}</p> : null}</section>}
+        {phase === "basics" && step === 1 ? <section className={styles.stepScreen}><h1>When&apos;s your birthday?</h1><input className={styles.bigDate} type="text" inputMode="numeric" autoComplete="bday" placeholder="MM / DD / YYYY" value={birthdayInput} onChange={(event) => { setBirthdayInput(maskBirthday(event.target.value)); setError(""); }} maxLength={14} autoFocus /><p className={styles.helper}><strong>Month first, then day, then year.</strong><br />Your profile only shows your age.</p>{zodiac ? <div className={styles.answerCard}><strong>Your zodiac sign is {zodiac.label} {zodiac.symbol}</strong><span>Show this on your profile?</span><div><button type="button" className={form.showZodiac ? styles.smallChoiceActive : styles.smallChoice} onClick={() => update("showZodiac", true)}>Yes</button><button type="button" className={!form.showZodiac ? styles.smallChoiceActive : styles.smallChoice} onClick={() => update("showZodiac", false)}>No</button></div></div> : null}</section> : null}
 
-        {step === 2 && <section className={styles.stepScreen}><h1>Where are you based?</h1><input className={styles.bigInput} placeholder="Mombasa" value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} autoFocus /><select className={styles.bigSelect} value={countryCode} onChange={(e) => setCountryCode(e.target.value)}><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="RW">Rwanda</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option></select><button type="button" className={styles.locationButton} onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : coords ? "Location added ✓" : "Use my location"}</button><p className={styles.helper}>Your exact location is never shown on your profile.</p></section>}
+        {phase === "details" && step === 0 ? <section className={styles.stepScreen}><h1>What are you looking for?</h1><p className={styles.lead}>Choose all that apply.</p><ChoiceCards options={DATING_INTENTION_OPTIONS} selected={form.datingIntentions} onToggle={(value) => toggle("datingIntentions", value)} /></section> : null}
 
-        {step === 3 && <section className={styles.stepScreen}><h1>Your distance preference?</h1><p className={styles.lead}>How far would you go to meet someone worth meeting?</p><div className={styles.sliderHeader}><strong>Maximum distance</strong><span>{maxDistanceKm} km</span></div><input className={styles.range} type="range" min="5" max="250" step="5" value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} /><p className={styles.bottomNote}>You can change this later in Settings.</p></section>}
+        {phase === "details" && step === 1 ? <section className={styles.stepScreen}><h1>What kind of relationship are you open to?</h1><p className={styles.lead}>Choose all that apply.</p><ChoiceCards options={RELATIONSHIP_STYLE_OPTIONS} selected={form.relationshipStyles} onToggle={(value) => toggle("relationshipStyles", value)} /></section> : null}
 
-        {step === 4 && <section className={styles.stepScreen}><h1>What age range feels right?</h1><p className={styles.lead}>Choose the ages you&apos;d like TUNU to prioritize.</p><div className={styles.ageGrid}><label><span>Minimum</span><input type="number" min="18" max="99" value={minAge} onChange={(e) => setMinAge(Number(e.target.value))} /></label><label><span>Maximum</span><input type="number" min="18" max="99" value={maxAge} onChange={(e) => setMaxAge(Number(e.target.value))} /></label></div></section>}
+        {phase === "details" && step === 2 ? <section className={styles.stepScreen}><h1>How do you describe yourself?</h1><p className={styles.lead}>Choose one. You control whether this appears publicly.</p><ChoiceCards single options={ORIENTATION_OPTIONS} selected={form.orientation ? [form.orientation] : []} onToggle={(value) => select("orientation", value)} />{form.orientation === "self_describe" ? <input className={styles.bigInput} value={form.orientationCustom} onChange={(event) => update("orientationCustom", event.target.value)} maxLength={60} placeholder="Your words" /> : null}{form.orientation && form.orientation !== "prefer_not_say" ? <label className={styles.inlineToggle}><input type="checkbox" checked={form.showOrientation} onChange={(event) => update("showOrientation", event.target.checked)} /><span>Show this on my profile</span></label> : null}</section> : null}
 
-        {step === 5 && <section className={styles.stepScreen}><h1>What are you looking for?</h1><p className={styles.lead}>All good if it changes. Pick what feels closest right now.</p><div className={styles.choiceGrid}>{PRODUCT_INTENTION_OPTIONS.filter(([id]) => productSettings.onboardingIntentionIds.includes(id)).map(([id,label]) => <button key={id} type="button" className={datingIntention === id ? styles.choiceActive : styles.choiceCard} onClick={() => setDatingIntention(id)}>{label}</button>)}</div></section>}
+        {phase === "details" && step === 3 ? <section className={styles.stepScreen}><h1>Where should TUNU look?</h1><p className={styles.lead}>Your exact location is never shown.</p><input className={styles.bigInput} placeholder="Mombasa" value={form.city} onChange={(event) => update("city", event.target.value)} maxLength={80} /><select className={styles.bigSelect} value={form.countryCode} onChange={(event) => update("countryCode", event.target.value)}><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="RW">Rwanda</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option></select><button type="button" className={styles.locationButton} onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : form.coords ? "Location added ✓" : "Use my location"}</button><div className={styles.sliderHeader}><strong>Maximum distance</strong><span>{form.maxDistanceKm} km</span></div><input className={styles.range} type="range" min="5" max="250" step="5" value={form.maxDistanceKm} onChange={(event) => update("maxDistanceKm", Number(event.target.value))} /><div className={styles.ageGrid}><label><span>Minimum age</span><input type="number" min="18" max="99" value={form.minAge} onChange={(event) => update("minAge", Number(event.target.value))} /></label><label><span>Maximum age</span><input type="number" min="18" max="99" value={form.maxAge} onChange={(event) => update("maxAge", Number(event.target.value))} /></label></div></section> : null}
 
-        {step === 6 && <section className={styles.stepScreen}><h1>What are you into?</h1><p className={styles.lead}>Add {productSettings.onboardingMinInterests} to {productSettings.onboardingMaxInterests} interests to help you find people who share what you love.</p>{selectedInterests.length ? <div className={styles.selectedStrip}>{selectedInterests.map((id) => <button type="button" key={id} onClick={() => toggleInterest(id)}>{getInterestLabel(id)} ×</button>)}</div> : null}<div className={styles.interestSections}>{INTEREST_GROUPS.map(([group,items]) => { const visibleItems = items.filter(([id]) => productSettings.onboardingInterestIds.includes(id)); return visibleItems.length ? <div key={group}><h2>{group}</h2><div className={styles.chips}>{visibleItems.map(([id,label]) => <button type="button" key={id} className={selectedInterests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggleInterest(id)}>{label}</button>)}</div></div> : null; })}</div></section>}
+        {phase === "details" && step === 4 ? <section className={styles.stepScreen}><h1>Pick at least 5 things you&apos;re into.</h1><p className={styles.lead}>Choose {minimumInterests} to {maximumInterests}. Selected: {form.interests.length}</p><div className={styles.interestSections}>{PROFILE_INTEREST_GROUPS.map(([group, options]) => { const visible = options.filter(([id]) => productSettings.onboardingInterestIds.includes(id)); return visible.length ? <div key={group}><h2>{group}</h2><div className={styles.chips}>{visible.map(([id, label]) => <button key={id} type="button" className={form.interests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggle("interests", id, maximumInterests)} aria-pressed={form.interests.includes(id)}>{form.interests.includes(id) ? "✓ " : ""}{label}</button>)}</div></div> : null; })}</div></section> : null}
 
-        {step === 7 && <section className={styles.stepScreen}><h1>Share more about yourself</h1><p className={styles.lead}>Give someone something real to start a conversation with.</p><label className={styles.storyCard}><span>About me</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} placeholder="Introduce yourself in a few lines…" /></label><label className={styles.storyCard}><span>{PRODUCT_PROMPT_OPTIONS.find(([id]) => id === productSettings.onboardingPromptKey)?.[1] || "A little more about you..."}</span><textarea value={promptAnswer} onChange={(e) => setPromptAnswer(e.target.value)} maxLength={280} placeholder="Optional" /></label><div className={styles.tipCard}>A short, specific intro usually gives someone a much easier reason to say hello.</div></section>}
+        {phase === "details" && step === 5 ? <section className={styles.stepScreen}><h1>Give them something to ask about.</h1><p className={styles.lead}>Choose and answer 2 prompts.</p><div className={styles.promptStack}>{form.prompts.map((prompt, index) => <label className={styles.storyCard} key={index}><select value={prompt.promptKey} onChange={(event) => updatePrompt(index, { promptKey: event.target.value })}>{PROFILE_PROMPT_GROUPS.map(([group, prompts]) => <optgroup label={group} key={group}>{prompts.map(([key, label]) => <option value={key} key={key}>{label}</option>)}</optgroup>)}</select><textarea value={prompt.answer} onChange={(event) => updatePrompt(index, { answer: event.target.value })} maxLength={180} rows={3} placeholder="Your answer" /><small>{prompt.answer.length}/180</small></label>)}</div></section> : null}
+
+        {phase === "details" && step === 6 ? <section className={styles.stepScreen}><h1>A little about your lifestyle.</h1><div className={styles.questionBlock}><h2>Do you drink?</h2><p>Choose one.</p><ChoiceCards single options={DRINKING_OPTIONS} selected={form.drinking ? [form.drinking] : []} onToggle={(value) => select("drinking", value)} /></div><div className={styles.questionBlock}><h2>Do you smoke?</h2><p>Choose one.</p><ChoiceCards single options={SMOKING_OPTIONS} selected={form.smoking ? [form.smoking] : []} onToggle={(value) => select("smoking", value)} /></div><div className={styles.questionBlock}><h2>How active are you?</h2><p>Choose one.</p><ChoiceCards single options={ACTIVITY_OPTIONS} selected={form.activityLevel ? [form.activityLevel] : []} onToggle={(value) => select("activityLevel", value)} /></div></section> : null}
+
+        {phase === "details" && step === 7 ? <section className={styles.stepScreen}><h1>Pets and family.</h1><div className={styles.questionBlock}><h2>What about pets?</h2><p>Choose all that apply.</p><ChoiceCards options={PET_OPTIONS} selected={form.pets} onToggle={(value) => toggle("pets", value)} /></div><div className={styles.questionBlock}><h2>Do you have children?</h2><p>Choose one.</p><ChoiceCards single options={CHILDREN_OPTIONS} selected={form.childrenStatus ? [form.childrenStatus] : []} onToggle={(value) => select("childrenStatus", value)} /></div><div className={styles.questionBlock}><h2>How do you feel about having children?</h2><p>Choose one.</p><ChoiceCards single options={FAMILY_PLAN_OPTIONS} selected={form.familyPlans ? [form.familyPlans] : []} onToggle={(value) => select("familyPlans", value)} /></div></section> : null}
+
+        {phase === "details" && step === 8 ? <section className={styles.stepScreen}><h1>Which languages do you speak?</h1><p className={styles.lead}>Choose all that apply.</p><ChoiceCards options={LANGUAGE_OPTIONS} selected={form.languages} onToggle={(value) => toggle("languages", value)} />{form.languages.includes("other") ? <input className={styles.bigInput} value={form.customLanguage} onChange={(event) => update("customLanguage", event.target.value)} maxLength={60} placeholder="Add another language" /> : null}</section> : null}
+
+        {phase === "details" && step === 9 ? <section className={styles.stepScreen}><h1>Finish your profile.</h1><div className={styles.questionBlock}><h2>How do you prefer to date?</h2><p>This is sensitive and won&apos;t be shown publicly.</p><ChoiceCards single options={DATING_PRIVACY_OPTIONS} selected={form.datingPrivacy ? [form.datingPrivacy] : []} onToggle={(value) => select("datingPrivacy", value)} /></div><label className={styles.storyCard}><span>About me</span><textarea value={form.bio} onChange={(event) => update("bio", event.target.value)} maxLength={500} rows={5} placeholder="Share a specific detail someone can ask about…" /><small>{form.bio.length}/500</small></label><div className={styles.tipCard}>Your identity visibility can be changed later. Dating privacy is stored separately and is not displayed on your profile.</div></section> : null}
 
         {error ? <p className={styles.flowError}>{error}</p> : null}
       </div>
 
-      <div className={styles.bottomBar}><button type="button" className={styles.nextButton} onClick={next} disabled={loading}>{loading ? "Saving…" : step === TOTAL_STEPS - 1 ? "Continue to photos" : "Next"}</button></div>
-
-      {showWelcome ? <div className={styles.welcomeCard} role="dialog" aria-modal="true"><h2>Welcome, {displayName.trim()}!</h2><p>There&apos;s a lot out there to discover. Let&apos;s get your profile set up first.</p><button type="button" onClick={() => { setShowWelcome(false); setStep(1); }}>Let&apos;s go</button><button type="button" className={styles.secondaryWelcome} onClick={() => setShowWelcome(false)}>Edit name</button></div> : null}
+      <div className={styles.bottomBar}><button type="button" className={styles.nextButton} onClick={next} disabled={loading}>{loading ? "Saving…" : phase === "basics" && step === 1 ? "Continue to photos" : phase === "details" && step === totalSteps - 1 ? "Finish profile" : "Next"}</button></div>
     </div>
   );
 }

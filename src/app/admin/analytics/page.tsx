@@ -15,12 +15,12 @@ import adminStyles from "../admin.module.css";
 import styles from "./analytics.module.css";
 
 const INTENTION_LABELS: Record<string, string> = {
+  life_partner: "Life partner",
   long_term: "Long-term relationship",
-  long_open_short: "Long-term, open to short",
-  dating: "Dating, seeing where it goes",
-  short_open_long: "Short-term, open to long",
-  casual: "Something casual",
-  friendship: "Friendship first",
+  serious_dating: "Serious dating",
+  casual_dating: "Casual dating",
+  intimacy_no_commitment: "Intimacy without commitment",
+  new_connections: "New connections",
   figuring_out: "Still figuring it out",
 };
 

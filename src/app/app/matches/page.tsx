@@ -4,6 +4,7 @@ import { ChevronRight, Heart, Inbox, Send } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
+import { INTRODUCTION_TEMPLATES, type IntroductionTemplateKey } from "@/lib/introductions";
 import PlusMemberBadge from "@/components/plus-member-badge";
 import PlusNudge from "../plus-nudge";
 import SafetyMenu from "../safety-menu";
@@ -38,6 +39,7 @@ type InterestRow = {
   visibility: "public" | "after_match" | "approval_required" | null;
   created_at: number;
   is_plus: number;
+  introduction_template_key: string | null;
 };
 
 function getAge(dateOfBirth: string) {
@@ -70,6 +72,7 @@ function sentLabel(createdAt: number) {
 const INCOMING_LIST_SQL = `
   SELECT l.sender_id AS user_id, p.display_name, p.date_of_birth, p.city,
     pp.id AS photo_id, pp.visibility, l.created_at,
+    (SELECT intro.template_key FROM introductions intro WHERE intro.sender_id = l.sender_id AND intro.recipient_id = l.recipient_id LIMIT 1) AS introduction_template_key,
     CASE WHEN EXISTS (
       SELECT 1 FROM tunu_plus_entitlements tpe
       WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
@@ -92,6 +95,7 @@ const INCOMING_LIST_SQL = `
 const OUTGOING_LIST_SQL = `
   SELECT l.recipient_id AS user_id, p.display_name, p.date_of_birth, p.city,
     pp.id AS photo_id, pp.visibility, l.created_at,
+    (SELECT intro.template_key FROM introductions intro WHERE intro.sender_id = l.sender_id AND intro.recipient_id = l.recipient_id LIMIT 1) AS introduction_template_key,
     CASE WHEN EXISTS (
       SELECT 1 FROM tunu_plus_entitlements tpe
       WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
@@ -313,6 +317,10 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
         <section className={social.peopleGrid}>
           {people.map((person) => {
             const profileHref = `/app/member/${encodeURIComponent(person.user_id)}?from=${activeTab === "likes" ? "interests-incoming" : "interests-outgoing"}`;
+            const templateKey = person.introduction_template_key as IntroductionTemplateKey | null;
+            const introduction = templateKey && templateKey in INTRODUCTION_TEMPLATES
+              ? INTRODUCTION_TEMPLATES[templateKey]
+              : null;
             return (
               <article className={`${social.personCard} ${likesStyles.interestCard}`} key={person.user_id}>
                 <Link className={`${social.personPhoto} ${likesStyles.interestPhoto}`} href={profileHref} aria-label={`View ${person.display_name}'s profile`}>
@@ -328,6 +336,12 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
                     <SafetyMenu targetUserId={person.user_id} displayName={person.display_name} />
                   </div>
                   {activeTab === "sent" ? <p className={likesStyles.sentMeta}>{sentLabel(person.created_at)}</p> : null}
+                  {introduction ? (
+                    <div className={likesStyles.introNote}>
+                      <span>{activeTab === "likes" ? "INTRODUCTION" : "YOUR INTRODUCTION"}</span>
+                      <p>“{introduction}”</p>
+                    </div>
+                  ) : null}
                   <div className={`${social.cardActions} ${likesStyles.interestActions}`}>
                     {activeTab === "likes"
                       ? <LikeBackButton userId={person.user_id} displayName={person.display_name} viewerPhotoId={viewerPhotoId} otherPhotoId={person.photo_id} />

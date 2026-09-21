@@ -1,0 +1,107 @@
+.coach {
+  width: min(100%, 1080px);
+  margin: 0 auto 15px;
+  padding: 20px;
+  border: 1px solid rgba(51, 32, 58, .07);
+  border-radius: 22px;
+  background: #fffaf7;
+}
+
+.coachHeading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+.coachHeading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.coachHeading span {
+  color: #946052;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+}
+
+.coachHeading h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -.7px;
+}
+
+.coachHeading p,
+.ready {
+  margin: 0;
+  max-width: 470px;
+  color: #756976;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.nextSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.nextSteps a {
+  padding: 12px;
+  border-radius: 14px;
+  background: #f4eaf6;
+  display: grid;
+  gap: 4px;
+}
+
+.nextSteps span {
+  color: #4f3d56;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.nextSteps small {
+  color: #766a78;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.ready {
+  margin-top: 14px;
+}
+
+.fieldHint {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #817482;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.fieldHint em {
+  font-style: normal;
+}
+
+.fieldHint b {
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .coach {
+    margin-bottom: 14px;
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .coachHeading {
+    display: grid;
+    gap: 8px;
+  }
+
+  .nextSteps {
+    grid-template-columns: 1fr;
+  }
+}

@@ -10,5 +10,6 @@
 .empty>span{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#684f76}
 .empty h2{margin:0;font-size:28px;letter-spacing:-1px}
 .empty p{margin:12px auto 0;max-width:390px;color:var(--muted);font-size:13px;line-height:1.55}
+.feedback{position:fixed;z-index:360;left:50%;bottom:calc(var(--mobile-nav-space,82px) + 16px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:10px 14px;border-radius:999px;background:#33203a;color:#fff;font-size:11px;font-weight:850;line-height:1.35;text-align:center;box-shadow:0 12px 32px rgba(35,22,39,.24)}
 @media(min-width:761px){.feed{height:auto;max-width:720px;overflow:visible;scroll-snap-type:none}.item{height:auto;min-height:0;padding:0 0 28px}.item>section{height:600px}.gestureHint{display:none}}
 @media(max-width:430px){.feed{height:calc(100dvh - 68px - var(--mobile-nav-space,82px) - 12px)}.item{padding:3px 6px 7px}.gestureHint{top:40px}.gestureHint span{font-size:6.5px;padding:5px 9px}}

@@ -1,16 +1,9 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
+import { PROFILE_ATTRIBUTE_IDS } from "@/lib/profile-attributes";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
-
-const ALLOWED_INTENTIONS = new Set([
-  "long_term", "long_open_short", "dating", "short_open_long", "casual", "friendship", "figuring_out",
-]);
-const ALLOWED_INTERESTS = new Set([
-  "coffee", "books", "travel", "photography", "music", "movies", "art", "food",
-  "fitness", "hiking", "beach", "gaming", "pets", "nightlife", "quiet_nights",
-]);
 
 export async function PATCH(request: Request) {
   const crossSite = rejectCrossSiteMutation(request);
@@ -52,10 +45,10 @@ export async function PATCH(request: Request) {
   if (!Number.isFinite(maxDistanceKm) || maxDistanceKm < 1 || maxDistanceKm > 500) {
     return NextResponse.json({ error: "Distance must be between 1 and 500 km." }, { status: 400 });
   }
-  if (plusIntention && !ALLOWED_INTENTIONS.has(plusIntention)) {
+  if (plusIntention && !PROFILE_ATTRIBUTE_IDS.datingIntentions.has(plusIntention)) {
     return NextResponse.json({ error: "Choose a valid TUNU+ dating intention filter." }, { status: 400 });
   }
-  if (plusInterestId && !ALLOWED_INTERESTS.has(plusInterestId)) {
+  if (plusInterestId && !PROFILE_ATTRIBUTE_IDS.interests.has(plusInterestId)) {
     return NextResponse.json({ error: "Choose a valid TUNU+ interest filter." }, { status: 400 });
   }
 

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CircleCheck, Ellipsis, X } from "lucide-react";
+import { CircleCheck, ShieldCheck, X } from "lucide-react";
 import styles from "./safety-menu.module.css";
 
 type Props = {
@@ -43,7 +43,12 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
       return;
     }
     setOpen(false);
+    setReportOpen(false);
+    setReported(false);
     setConfirmAction(null);
+    if (actionName === "block") {
+      window.dispatchEvent(new CustomEvent("tunu:swipe-committed", { detail: { targetUserId } }));
+    }
     if (returnTo) router.push(returnTo);
     else router.refresh();
   }
@@ -66,15 +71,22 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
     setReported(true);
   }
 
+  function finishReport() {
+    setReportOpen(false);
+    setReported(false);
+    window.dispatchEvent(new CustomEvent("tunu:swipe-committed", { detail: { targetUserId } }));
+    router.refresh();
+  }
+
   return (
     <div className={styles.wrap}>
-      <button type="button" className={`${styles.trigger} ${variant === "overlay" ? styles.overlayTrigger : ""}`} onClick={() => { setOpen((value) => !value); setConfirmAction(null); setError(""); }} aria-label={`Safety options for ${displayName}`} aria-expanded={open}><Ellipsis size={19} {...iconProps} /></button>
+      <button type="button" className={`${styles.trigger} ${variant === "overlay" ? styles.overlayTrigger : ""}`} onClick={() => { setOpen((value) => !value); setConfirmAction(null); setError(""); }} aria-label={`Safety options for ${displayName}`} aria-expanded={open} title="Safety options"><ShieldCheck size={19} {...iconProps} /></button>
       {open ? (
         <div className={styles.menu}>
           {confirmAction ? (
             <div className={styles.confirm}>
               <strong>{confirmAction === "block" ? `Block ${displayName}?` : `Unmatch with ${displayName}?`}</strong>
-              <p>{confirmAction === "block" ? "You will stop seeing each other on TUNU. Any active match ends immediately." : "Your match and conversation access will end. This cannot be undone from here."}</p>
+              <p>{confirmAction === "block" ? "You will stop seeing each other on TUNU. Any active match ends immediately, and they will not be notified." : "Your match and conversation access will end. This cannot be undone from here."}</p>
               {error ? <span className={styles.error}>{error}</span> : null}
               <div>
                 <button type="button" className={styles.cancel} onClick={() => setConfirmAction(null)}>Cancel</button>
@@ -98,8 +110,12 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
               <div className={styles.reported}>
                 <CircleCheck size={28} {...iconProps} />
                 <h2>Report sent.</h2>
-                <p>Thank you. The report is now available for TUNU&apos;s safety review.</p>
-                <button type="button" onClick={() => setReportOpen(false)}>Close</button>
+                <p>Thank you. The report is available for TUNU&apos;s safety review, and this profile will no longer appear in Meet.</p>
+                {error ? <p className={styles.error}>{error}</p> : null}
+                <footer>
+                  <button type="button" className={styles.cancel} onClick={finishReport}>Done</button>
+                  <button type="button" className={styles.danger} onClick={() => void action("block")} disabled={loading}>{loading ? "Working…" : "Block too"}</button>
+                </footer>
               </div>
             ) : (
               <>

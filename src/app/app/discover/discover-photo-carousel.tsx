@@ -232,7 +232,7 @@ export default function DiscoverPhotoCarousel({
 
       <div className={`${styles.photoTop} ${immersive ? immersiveStyles.top : ""}`}>
         {!immersive ? <span>{index + 1} / {photos.length}</span> : <span className={immersiveStyles.count}>{index + 1} / {photos.length}</span>}
-        {active.visibility !== "public" ? <span>{active.visibility === "after_match" ? "After match" : "Private photo"}</span> : null}
+        {active.visibility !== "public" ? <span>{active.visibility === "after_match" ? "Reveals after matching" : "Shared with approval"}</span> : null}
       </div>
 
       {photos.length > 1 && !immersive ? (

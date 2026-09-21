@@ -6,6 +6,7 @@ import PlusMemberBadge from "@/components/plus-member-badge";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
+import { DATING_INTENTION_OPTIONS, labelFor, zodiacDisplay } from "@/lib/profile-attributes";
 import SafetyMenu from "../../safety-menu";
 import LikeBackButton from "../../likes/like-back-button";
 import WithdrawInterestButton from "../../likes/withdraw-interest-button";
@@ -26,6 +27,8 @@ type ProfileRow = {
   show_distance: number;
   bio: string;
   dating_intention: string | null;
+  public_orientation: string | null;
+  public_zodiac: string | null;
   is_verified: number;
   is_plus: number;
   incognito_mode: number;
@@ -51,13 +54,7 @@ function countryName(code: string | null) {
 
 function formatIntention(value: string | null) {
   if (!value) return null;
-  const labels: Record<string, string> = {
-    long_term: "Long-term relationship",
-    dating: "Dating and seeing where it goes",
-    casual: "Something casual",
-    friendship: "Friendship first",
-  };
-  return labels[value] || value.replaceAll("_", " ");
+  return labelFor(DATING_INTENTION_OPTIONS, value);
 }
 
 function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
@@ -88,7 +85,9 @@ export default async function MemberProfilePage({ params, searchParams }: { para
   const [profile, photos, prompts, interests, viewer, viewerInterests, viewerPhoto, viewerLike, targetLike, match] = await Promise.all([
     env.DB.prepare(`
       SELECT p.user_id, p.display_name, p.date_of_birth, p.city, p.country_code, p.latitude, p.longitude,
-             p.show_distance, p.bio, p.dating_intention, p.is_verified,
+              p.show_distance, p.bio, p.dating_intention, p.is_verified,
+              (SELECT CASE WHEN pa.orientation = 'self_describe' THEN pa.orientation_custom ELSE pa.orientation END FROM profile_attributes pa WHERE pa.user_id = p.user_id AND pa.show_orientation = 1) AS public_orientation,
+              (SELECT pa.zodiac_sign FROM profile_attributes pa WHERE pa.user_id = p.user_id AND pa.show_zodiac = 1) AS public_zodiac,
              CASE WHEN EXISTS (
                SELECT 1 FROM tunu_plus_entitlements tpe
                WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
@@ -206,6 +205,16 @@ export default async function MemberProfilePage({ params, searchParams }: { para
           </div>
 
           {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
+
+          {profile.public_orientation || profile.public_zodiac ? (
+            <section className={styles.section}>
+              <span className={styles.sectionLabel}>PROFILE</span>
+              <div className={styles.tags}>
+                {profile.public_orientation ? <span className={styles.tag}>{profile.public_orientation.replaceAll("_", " ")}</span> : null}
+                {profile.public_zodiac ? <span className={styles.tag}>{zodiacDisplay(profile.public_zodiac)}</span> : null}
+              </div>
+            </section>
+          ) : null}
 
           {interests.results.length ? (
             <section className={styles.section}>

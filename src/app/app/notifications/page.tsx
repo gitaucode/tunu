@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Bell, Heart, MessageCircle, Send, Sparkles } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { INTRODUCTION_TEMPLATES, type IntroductionTemplateKey } from "@/lib/introductions";
 import NotificationReadMarker from "./notification-read-marker";
 import styles from "./notifications.module.css";
 
@@ -43,12 +44,18 @@ function presentation(row: Row) {
     copy: "Mutual interest. The good part starts here.",
     href: payload.conversationId ? `/app/messages?conversation=${encodeURIComponent(payload.conversationId)}` : "/app/matches",
   };
-  if (row.type === "introduction") return {
-    icon: Send,
-    title: row.actor_name ? `${row.actor_name} sent an introduction` : "You received an introduction",
-    copy: "See who reached out before matching.",
-    href: "/app/matches?tab=likes",
-  };
+  if (row.type === "introduction") {
+    const templateKey = payload.templateKey as IntroductionTemplateKey | undefined;
+    const introduction = templateKey && templateKey in INTRODUCTION_TEMPLATES
+      ? INTRODUCTION_TEMPLATES[templateKey]
+      : null;
+    return {
+      icon: Send,
+      title: row.actor_name ? `${row.actor_name} sent an introduction` : "You received an introduction",
+      copy: introduction ? `“${introduction}”` : "See who reached out before matching.",
+      href: "/app/matches?tab=likes",
+    };
+  }
   return {
     icon: Heart,
     title: row.actor_name ? `${row.actor_name} likes you` : "Someone likes you",
@@ -113,7 +120,7 @@ export default async function NotificationsPage() {
           <span><Bell size={28} strokeWidth={1.7} /></span>
           <h2>Nothing new yet.</h2>
           <p>Likes, matches, introductions and messages will collect here.</p>
-          <Link href="/app/swipe">Go to Swipe</Link>
+          <Link href="/app/meet">Go to Meet</Link>
         </section>
       )}
     </main>

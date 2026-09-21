@@ -4,15 +4,16 @@ import Link from "next/link";
 import { LockKeyhole, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  DATING_INTENTION_OPTIONS,
+  LEGACY_PROFILE_INTEREST_OPTIONS,
+  MAX_PROFILE_INTERESTS,
+  MIN_PROFILE_INTERESTS,
+  PROFILE_INTEREST_OPTIONS,
+} from "@/lib/profile-attributes";
 import styles from "./profile.module.css";
 import privacyStyles from "./photo-privacy.module.css";
-
-const ALL_INTERESTS = [
-  ["coffee", "Coffee"], ["books", "Books"], ["travel", "Travel"], ["photography", "Photography"],
-  ["music", "Music"], ["movies", "Movies"], ["art", "Art"], ["food", "Food"],
-  ["fitness", "Fitness"], ["hiking", "Hiking"], ["beach", "Beach days"], ["gaming", "Gaming"],
-  ["pets", "Pets"], ["nightlife", "Nightlife"], ["quiet_nights", "Quiet nights"],
-] as const;
+import qualityStyles from "./profile-quality.module.css";
 
 async function patchProfile(payload: Record<string, unknown>) {
   const response = await fetch("/api/profile", {
@@ -75,7 +76,11 @@ export function AboutEditor({ displayName, city, bio }: { displayName: string; c
     <div className={styles.inlineEditor}>
       <label><span>Display name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></label>
       <label><span>City</span><input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={80} /></label>
-      <label className={styles.fullField}><span>Bio</span><textarea rows={4} value={about} onChange={(e) => setAbout(e.target.value)} maxLength={500} /></label>
+      <label className={styles.fullField}>
+        <span>Bio</span>
+        <textarea rows={4} value={about} onChange={(e) => setAbout(e.target.value)} maxLength={500} />
+        <small className={qualityStyles.fieldHint}><em>Include one detail someone can ask about. Aim for 80+ characters.</em><b>{about.length}/500</b></small>
+      </label>
       {error ? <p className={styles.inlineError}>{error}</p> : null}
       <div className={styles.inlineActions}>
         <button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button>
@@ -91,13 +96,22 @@ export function InterestsEditor({ initialIds }: { initialIds: string[] }) {
   const [selected, setSelected] = useState(initialIds);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const availableInterests = [
+    ...PROFILE_INTEREST_OPTIONS,
+    ...LEGACY_PROFILE_INTEREST_OPTIONS.filter(([id]) => initialIds.includes(id)),
+  ];
 
   function toggle(id: string) {
-    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 10 ? [...current, id] : current);
+    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < MAX_PROFILE_INTERESTS ? [...current, id] : current);
   }
 
   async function save() {
     setSaving(true); setError("");
+    if (selected.length < MIN_PROFILE_INTERESTS) {
+      setError(`Choose at least ${MIN_PROFILE_INTERESTS} interests.`);
+      setSaving(false);
+      return;
+    }
     try {
       await patchProfile({ interests: selected });
       setEditing(false);
@@ -111,11 +125,11 @@ export function InterestsEditor({ initialIds }: { initialIds: string[] }) {
   return (
     <div className={styles.inlinePanel}>
       <div className={styles.inlineChips}>
-        {ALL_INTERESTS.map(([id, label]) => (
+        {availableInterests.map(([id, label]) => (
           <button key={id} type="button" className={selected.includes(id) ? styles.inlineChipActive : styles.inlineChip} onClick={() => toggle(id)}>{label}</button>
         ))}
       </div>
-      <div className={styles.inlineFooter}><span>{selected.length}/10 selected</span><div>{error ? <em>{error}</em> : null}<button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button><button type="button" className={styles.inlineSave} onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button></div></div>
+      <div className={styles.inlineFooter}><span>{selected.length}/{MAX_PROFILE_INTERESTS} selected</span><div>{error ? <em>{error}</em> : null}<button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button><button type="button" className={styles.inlineSave} onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button></div></div>
     </div>
   );
 }
@@ -139,13 +153,7 @@ export function DatingEditor({ initialValue }: { initialValue: string }) {
   return (
     <div className={styles.inlineSelectEditor}>
       <select value={value} onChange={(e) => setValue(e.target.value)}>
-        <option value="long_term">Long-term relationship</option>
-        <option value="long_open_short">Long-term, open to short</option>
-        <option value="dating">Dating and seeing where it goes</option>
-        <option value="short_open_long">Short-term, open to long</option>
-        <option value="casual">Something casual</option>
-        <option value="friendship">Friendship first</option>
-        <option value="figuring_out">Still figuring it out</option>
+        {DATING_INTENTION_OPTIONS.map(([id, label]) => <option value={id} key={id}>{label}</option>)}
       </select>
       {error ? <span className={styles.inlineError}>{error}</span> : null}
       <button type="button" className={styles.inlineCancel} onClick={() => setEditing(false)}>Cancel</button>
