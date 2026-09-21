@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, ChevronUp, Eye, Heart, MapPin, X } from "lucide-react";
+import { ChevronRight, ChevronUp, Eye, Heart, LockKeyhole, MapPin, MessageCircle, ShieldCheck, X } from "lucide-react";
 import OfficialBadge from "@/components/official-badge";
 import PlusMemberBadge from "@/components/plus-member-badge";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
@@ -15,6 +15,7 @@ import SeededProfileInfo from "./seeded-profile-info";
 import styles from "./discover.module.css";
 import polish from "./discover-card-polish.module.css";
 import sheet from "./profile-details-sheet.module.css";
+import trustStyles from "./profile-trust.module.css";
 
 type Photo = { id: string; visibility: "public" | "after_match" | "approval_required" };
 
@@ -77,6 +78,7 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
   const swipeVariant = variant === "swipe";
   const meetVariant = variant === "meet";
   const immersiveVariant = swipeVariant || meetVariant;
+  const hasPrivatePhotos = photos.some((photo) => photo.visibility !== "public");
   const publicDetails = [
     profile.public_orientation ? profile.public_orientation.replaceAll("_", " ") : null,
     zodiacDisplay(profile.public_zodiac),
@@ -221,6 +223,25 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
                 </div>
               </section>
             ) : null}
+
+            <section className={`${sheet.section} ${trustStyles.conversation}`}>
+              <MessageCircle size={18} strokeWidth={1.8} aria-hidden="true" />
+              <div>
+                <strong>{profile.allow_introductions ? "Open to an introduction" : "Messages after matching"}</strong>
+                <p>{profile.allow_introductions
+                  ? `You can send ${profile.display_name} one thoughtful introduction before matching.`
+                  : `Show interest first. You can message ${profile.display_name} if it becomes a match.`}</p>
+              </div>
+            </section>
+
+            <section className={`${sheet.section} ${trustStyles.trust}`}>
+              <div className={trustStyles.trustHeading}><ShieldCheck size={18} strokeWidth={1.8} aria-hidden="true" /><strong>Trust &amp; privacy</strong></div>
+              <ul>
+                <li>{isVerified ? "TUNU has verified this profile." : "Profile details are provided by the member."}</li>
+                {hasPrivatePhotos ? <li><LockKeyhole size={14} strokeWidth={1.8} aria-hidden="true" /> Private photos follow the member&apos;s reveal setting.</li> : null}
+                <li>Use the safety control above to report or block at any time.</li>
+              </ul>
+            </section>
 
             <div className={sheet.profileEnd} aria-hidden="true">
               <img src="/pwa/tunu-192.png?v=2" alt="" width={20} height={20} style={{ display: "block", width: 20, height: 20, borderRadius: 4, opacity: 0.55 }} />

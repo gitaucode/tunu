@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import styles from "./messages.module.css";
 import liveStyles from "./live-thread.module.css";
+import starterStyles from "./conversation-starters.module.css";
 
 type ServerMessage = {
   id: string;
@@ -35,17 +36,20 @@ export default function LiveThread({
   currentUserId,
   otherDisplayName,
   initialMessages,
+  conversationStarters,
 }: {
   conversationId: string;
   currentUserId: string;
   otherDisplayName: string;
   initialMessages: ServerMessage[];
+  conversationStarters: string[];
 }) {
   const [messages, setMessages] = useState<LiveMessage[]>(initialMessages.map((message) => ({ ...message, status: "sent" })));
   const [body, setBody] = useState("");
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const typingStopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSentAt = useRef(0);
   const messageIdsRef = useRef(new Set(initialMessages.map((message) => message.id)));
@@ -207,7 +211,21 @@ export default function LiveThread({
           <div className={styles.threadEmpty}>
             <span aria-hidden="true">💬</span>
             <h2>You matched.</h2>
-            <p>Start with something you noticed on her profile.</p>
+            <p>Start with something from her profile, or make one of these your own.</p>
+            <div className={starterStyles.starters} aria-label="Conversation starters">
+              {conversationStarters.map((starter) => (
+                <button
+                  type="button"
+                  key={starter}
+                  onClick={() => {
+                    setBody(starter);
+                    window.setTimeout(() => composerRef.current?.focus(), 0);
+                  }}
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -224,6 +242,7 @@ export default function LiveThread({
         {error ? <p className={styles.composerError}>{error}</p> : null}
         <div className={styles.composerRow}>
           <textarea
+            ref={composerRef}
             value={body}
             onChange={(event) => handleBodyChange(event.target.value)}
             placeholder="Write a message..."
