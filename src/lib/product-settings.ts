@@ -1,39 +1,11 @@
-export const PRODUCT_INTEREST_OPTIONS = [
-  ["coffee", "Coffee"],
-  ["books", "Books"],
-  ["quiet_nights", "Quiet nights"],
-  ["pets", "Pets"],
-  ["photography", "Photography"],
-  ["art", "Art"],
-  ["music", "Music"],
-  ["movies", "Movies"],
-  ["food", "Food"],
-  ["nightlife", "Nightlife"],
-  ["beach", "Beach days"],
-  ["fitness", "Fitness"],
-  ["hiking", "Hiking"],
-  ["travel", "Travel"],
-  ["gaming", "Gaming"],
-] as const;
+import { DATING_INTENTION_OPTIONS, PROFILE_INTEREST_OPTIONS } from "@/lib/profile-attributes";
+import { PROFILE_PROMPTS } from "@/lib/profile-prompts";
 
-export const PRODUCT_INTENTION_OPTIONS = [
-  ["long_term", "Long-term relationship"],
-  ["long_open_short", "Long-term, open to short"],
-  ["dating", "Dating, seeing where it goes"],
-  ["short_open_long", "Short-term, open to long"],
-  ["casual", "Something casual"],
-  ["friendship", "Friendship first"],
-  ["figuring_out", "Still figuring it out"],
-] as const;
+export const PRODUCT_INTEREST_OPTIONS = PROFILE_INTEREST_OPTIONS;
 
-export const PRODUCT_PROMPT_OPTIONS = [
-  ["ideal_first_date", "My ideal first date..."],
-  ["perfect_sunday", "A perfect Sunday looks like..."],
-  ["green_flag", "A green flag I notice..."],
-  ["quickest_way", "The quickest way to my heart..."],
-  ["together_if", "We'll get along if..."],
-  ["simple_pleasure", "My simple pleasure..."],
-] as const;
+export const PRODUCT_INTENTION_OPTIONS = DATING_INTENTION_OPTIONS;
+
+export const PRODUCT_PROMPT_OPTIONS = PROFILE_PROMPTS;
 
 export type ProductInterestId = typeof PRODUCT_INTEREST_OPTIONS[number][0];
 export type ProductIntentionId = typeof PRODUCT_INTENTION_OPTIONS[number][0];
@@ -65,10 +37,10 @@ export const DEFAULT_PRODUCT_SETTINGS: ProductSettings = {
   onboardingDefaultDistanceKm: 50,
   onboardingDefaultMinAge: 24,
   onboardingDefaultMaxAge: 45,
-  onboardingMinInterests: 3,
-  onboardingMaxInterests: 10,
+  onboardingMinInterests: 5,
+  onboardingMaxInterests: 8,
   onboardingInterestIds: PRODUCT_INTEREST_OPTIONS.map(([id]) => id),
-  onboardingIntentionIds: PRODUCT_INTENTION_OPTIONS.filter(([id]) => id !== "friendship").map(([id]) => id),
+  onboardingIntentionIds: PRODUCT_INTENTION_OPTIONS.map(([id]) => id),
   onboardingDefaultIntention: "long_term",
   onboardingPromptKey: "ideal_first_date",
   freeDailyLikes: 20,
