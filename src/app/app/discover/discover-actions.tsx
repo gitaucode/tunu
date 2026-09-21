@@ -127,6 +127,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
       matched?: boolean;
       conversationId?: string;
       seeded?: boolean;
+      alreadyInterested?: boolean;
     };
     setLoading(null);
 
@@ -142,6 +143,11 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
 
     if (data.seeded) {
       clearRewind();
+      if (variant === "meet" && action === "interest") {
+        window.dispatchEvent(new CustomEvent("tunu:meet-feedback", {
+          detail: { message: `Interest noted for ${displayName}.` },
+        }));
+      }
       if (remainingDelay > 0) window.setTimeout(() => commitSwipe(targetUserId), remainingDelay);
       else commitSwipe(targetUserId);
       return;
@@ -162,9 +168,18 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
     if (action === "interest" || action === "pass") rememberSwipe(action);
     else clearRewind();
 
+    if (variant === "meet" && action !== "pass") {
+      const message = action === "intro"
+        ? `Introduction sent to ${displayName}.`
+        : data.alreadyInterested
+          ? `You already showed interest in ${displayName}.`
+          : `Interested sent to ${displayName}.`;
+      window.dispatchEvent(new CustomEvent("tunu:meet-feedback", { detail: { message } }));
+    }
+
     if (remainingDelay > 0) window.setTimeout(() => commitSwipe(targetUserId), remainingDelay);
     else commitSwipe(targetUserId);
-  }, [clearRewind, loading, rememberSwipe, targetUserId]);
+  }, [clearRewind, displayName, loading, rememberSwipe, targetUserId, variant]);
 
   const rewind = useCallback(async () => {
     const entry = rewindEntry || readRewindEntry();
@@ -266,7 +281,7 @@ export default function DiscoverActions({ targetUserId, displayName, allowIntrod
             </div>
             <button type="button" onClick={() => setIntroOpen(false)} aria-label="Close message choices"><X size={18} {...iconProps} /></button>
           </div>
-          <p>Pick one TUNU-written message. Sending it also shows {displayName} you&apos;re interested.</p>
+          <p>Pick a conversation starter. Sending it also shows {displayName} you&apos;re interested.</p>
           <div className={styles.introChoices}>
             {INTRODUCTION_TEMPLATE_KEYS.map((key) => (
               <button
