@@ -444,21 +444,26 @@ export default function ProfileForm({ userId, initialName, initialData, productS
       const data = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) {
         setError(data.error || "We could not save your profile.");
+        setLoading(false);
         return;
       }
 
       if (phase === "basics") {
         router.push("/onboarding/photos", { scroll: true });
-      } else {
-        try { window.localStorage.removeItem(draftKey); } catch {}
-        const remaining = 700 - (Date.now() - startedAt);
-        if (remaining > 0) await new Promise((resolve) => window.setTimeout(resolve, remaining));
-        router.replace("/app/meet", { scroll: true });
+        router.refresh();
+        setLoading(false);
+        return;
       }
+
+      try { window.localStorage.removeItem(draftKey); } catch {}
+      const remaining = 700 - (Date.now() - startedAt);
+      if (remaining > 0) await new Promise((resolve) => window.setTimeout(resolve, remaining));
+      router.replace("/app/meet", { scroll: true });
       router.refresh();
     } catch {
       setError("We couldn’t confirm your profile was saved. Check your connection and try again.");
-    } finally { setLoading(false); }
+      setLoading(false);
+    }
   }
 
   function back() {
