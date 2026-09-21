@@ -5,6 +5,8 @@ import { UsersRound } from "lucide-react";
 import ProfileCard from "../discover/profile-card";
 import styles from "./meet-feed.module.css";
 
+const GESTURE_HINT_KEY = "tunu-meet-gesture-hint-seen";
+
 type Photo = { id: string; visibility: "public" | "after_match" | "approval_required" };
 
 type Profile = {
@@ -40,10 +42,23 @@ type Props = {
 
 export default function MeetFeed({ cards, viewerPhotoId, discoveryLabel, plusActive }: Props) {
   const [removed, setRemoved] = useState<Set<string>>(() => new Set());
+  const [showGestureHint, setShowGestureHint] = useState(false);
 
   useEffect(() => {
     setRemoved(new Set());
   }, [cards[0]?.profile.user_id, cards.length]);
+
+  useEffect(() => {
+    if (sessionStorage.getItem(GESTURE_HINT_KEY)) return;
+
+    setShowGestureHint(true);
+    const timer = window.setTimeout(() => {
+      sessionStorage.setItem(GESTURE_HINT_KEY, "1");
+      setShowGestureHint(false);
+    }, 5000);
+
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     function handleCommitted(event: Event) {
@@ -59,6 +74,12 @@ export default function MeetFeed({ cards, viewerPhotoId, discoveryLabel, plusAct
     window.addEventListener("tunu:swipe-committed", handleCommitted);
     return () => window.removeEventListener("tunu:swipe-committed", handleCommitted);
   }, []);
+
+  function dismissGestureHint() {
+    if (!showGestureHint) return;
+    sessionStorage.setItem(GESTURE_HINT_KEY, "1");
+    setShowGestureHint(false);
+  }
 
   const visibleCards = useMemo(
     () => cards.filter((card) => !removed.has(card.profile.user_id)),
@@ -76,7 +97,13 @@ export default function MeetFeed({ cards, viewerPhotoId, discoveryLabel, plusAct
   }
 
   return (
-    <section className={styles.feed} aria-label={discoveryLabel ? `${discoveryLabel} profiles` : "Meet profiles"}>
+    <section
+      className={styles.feed}
+      aria-label={discoveryLabel ? `${discoveryLabel} profiles` : "Meet profiles"}
+      onScroll={(event) => {
+        if (event.currentTarget.scrollTop > 8) dismissGestureHint();
+      }}
+    >
       {visibleCards.map((card, index) => (
         <article className={styles.item} key={card.profile.user_id}>
           <ProfileCard
@@ -87,10 +114,9 @@ export default function MeetFeed({ cards, viewerPhotoId, discoveryLabel, plusAct
             viewerPlusActive={plusActive}
             variant="meet"
           />
-          {index === 0 ? (
+          {index === 0 && showGestureHint ? (
             <div className={styles.gestureHint} aria-hidden="true">
-              <span>Scroll for next</span>
-              <span>Swipe right for profile</span>
+              <span>Scroll for next <b>·</b> Swipe right for profile</span>
             </div>
           ) : null}
         </article>
