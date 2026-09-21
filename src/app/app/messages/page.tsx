@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Inbox } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { buildConversationStarters } from "@/lib/conversation-starters";
 import { ArrowLeftIcon } from "@/components/directional-icons";
 import OfficialBadge from "@/components/official-badge";
 import SafetyMenu from "../safety-menu";
@@ -24,6 +25,8 @@ type ConversationRow = {
   photo_id: string | null;
   last_message: string | null;
   unread_count: number;
+  interest_label: string | null;
+  prompt_answer: string | null;
 };
 
 type MessageRow = {
@@ -46,6 +49,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
       CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END AS other_user_id,
       p.display_name,
       pp.id AS photo_id,
+      (SELECT i.label FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = p.user_id ORDER BY i.label ASC LIMIT 1) AS interest_label,
+      (SELECT pr.answer FROM profile_prompts pr WHERE pr.user_id = p.user_id ORDER BY pr.position ASC LIMIT 1) AS prompt_answer,
       (
         SELECT msg.body
         FROM messages msg
@@ -77,12 +82,18 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
       ? requested
       : undefined;
 
-  let activePerson: { user_id: string; display_name: string; photo_id: string | null } | null = null;
+  let activePerson: { user_id: string; display_name: string; photo_id: string | null; interest_label: string | null; prompt_answer: string | null } | null = null;
   let messages: MessageRow[] = [];
 
   if (active && active !== TUNU_TEAM_CONVERSATION_ID) {
     const convo = rows.results.find((item) => item.id === active);
-    activePerson = convo ? { user_id: convo.other_user_id, display_name: convo.display_name, photo_id: convo.photo_id } : null;
+    activePerson = convo ? {
+      user_id: convo.other_user_id,
+      display_name: convo.display_name,
+      photo_id: convo.photo_id,
+      interest_label: convo.interest_label,
+      prompt_answer: convo.prompt_answer,
+    } : null;
 
     const messageRows = await env.DB.prepare(`
       SELECT id, sender_id, body, created_at, read_at
@@ -142,7 +153,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                   <p>This is your official TUNU inbox. We’ll use this thread to share useful tips, safety reminders and important updates as you use the app.</p>
                   <div className={systemStyles.systemActions}>
                     <Link href="/app/profile" className={systemStyles.systemAction}><strong>Build your profile</strong><span>Make sure your profile feels like you.</span></Link>
-                    <Link href="/app/swipe" className={systemStyles.systemAction}><strong>Start discovering</strong><span>See who’s waiting to meet someone like you.</span></Link>
+                    <Link href="/app/meet" className={systemStyles.systemAction}><strong>Start discovering</strong><span>See who’s waiting to meet someone like you.</span></Link>
                     <Link href="/app/settings" className={systemStyles.systemAction}><strong>Your settings</strong><span>Manage your account and preferences.</span></Link>
                   </div>
                 </article>
@@ -173,6 +184,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                 currentUserId={session.user.id}
                 otherDisplayName={activePerson.display_name}
                 initialMessages={messages}
+                conversationStarters={buildConversationStarters({
+                  interestLabel: activePerson.interest_label,
+                  promptAnswer: activePerson.prompt_answer,
+                })}
               />
             </>
           ) : <div className={styles.threadWelcome}><span aria-hidden="true"><Inbox size={30} strokeWidth={1.7} /></span><h2>A little hello.<br />A lot of possibility.</h2><p>Choose a conversation to pick up where you left off.</p></div>}
