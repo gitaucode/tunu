@@ -6,6 +6,7 @@ import { ChevronRight, ChevronUp, Eye, Heart, MapPin, X } from "lucide-react";
 import OfficialBadge from "@/components/official-badge";
 import PlusMemberBadge from "@/components/plus-member-badge";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
+import { DATING_INTENTION_OPTIONS, labelFor, zodiacDisplay } from "@/lib/profile-attributes";
 import SafetyMenu from "../safety-menu";
 import DiscoverActions from "./discover-actions";
 import DiscoverPhotoCarousel from "./discover-photo-carousel";
@@ -25,6 +26,8 @@ type Profile = {
   distanceText: string | null;
   bio: string;
   dating_intention: string | null;
+  public_orientation: string | null;
+  public_zodiac: string | null;
   interest_labels: string | null;
   sharedInterests: number;
   prompt_key: string | null;
@@ -48,16 +51,7 @@ type Props = {
 
 function formatIntention(value: string | null) {
   if (!value) return null;
-  const labels: Record<string, string> = {
-    long_term: "Long-term relationship",
-    long_open_short: "Long-term, open to short",
-    dating: "Dating and seeing where it goes",
-    short_open_long: "Short-term, open to long",
-    casual: "Something casual",
-    friendship: "Friendship first",
-    figuring_out: "Still figuring it out",
-  };
-  return labels[value] || value.replaceAll("_", " ");
+  return labelFor(DATING_INTENTION_OPTIONS, value);
 }
 
 function LocationLine({ profile, className }: { profile: Profile; className: string }) {
@@ -83,6 +77,10 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
   const swipeVariant = variant === "swipe";
   const meetVariant = variant === "meet";
   const immersiveVariant = swipeVariant || meetVariant;
+  const publicDetails = [
+    profile.public_orientation ? profile.public_orientation.replaceAll("_", " ") : null,
+    zodiacDisplay(profile.public_zodiac),
+  ].filter((value): value is string => Boolean(value));
   const safetyControl = showActions && !expanded
     ? (isSeeded
       ? <SeededProfileInfo />
@@ -212,6 +210,15 @@ export default function ProfileCard({ profile, photos, viewerPhotoId, showAction
               <section className={`${sheet.section} ${sheet.prompt}`}>
                 <small>{PROFILE_PROMPT_LABELS[profile.prompt_key] || profile.prompt_key}</small>
                 <p>{profile.prompt_answer}</p>
+              </section>
+            ) : null}
+
+            {publicDetails.length ? (
+              <section className={sheet.section}>
+                <span className={sheet.sectionLabel}>PROFILE</span>
+                <div className={sheet.tags}>
+                  {publicDetails.map((detail) => <span key={detail}>{detail}</span>)}
+                </div>
               </section>
             ) : null}
 
