@@ -135,6 +135,12 @@ export async function PATCH(request: Request) {
     const customLanguage = String(input.customLanguage || "").trim();
     const datingPrivacy = String(input.datingPrivacy || "");
 
+    if (
+      (input.showOrientation !== undefined && typeof input.showOrientation !== "boolean") ||
+      (input.showZodiac !== undefined && typeof input.showZodiac !== "boolean")
+    ) {
+      return NextResponse.json({ error: "Profile visibility choices are invalid." }, { status: 400 });
+    }
     if (!datingIntentions.length || !relationshipStyles.length) {
       return NextResponse.json({ error: "Choose at least one dating intention and relationship style." }, { status: 400 });
     }
