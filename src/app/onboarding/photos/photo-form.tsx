@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useMemo, useRef, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { prepareProfilePhoto } from "@/lib/client-image";
@@ -39,7 +39,7 @@ export default function PhotoForm() {
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
 
-  const canContinue = photos.length >= 2 && !loading && !preparing;
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "auto" }); }, []);\n\n  const canContinue = photos.length >= 2 && !loading && !preparing;
   const countText = useMemo(() => photos.length >= 6 ? "6/6 added. Maximum reached." : `${photos.length}/6 added · ${6 - photos.length} slot${6 - photos.length === 1 ? "" : "s"} remaining.`, [photos.length]);
 
   function pickSlot(index: number) {
@@ -67,13 +67,13 @@ export default function PhotoForm() {
 
     const replacingExisting = targetSlot < photos.length;
     const available = Math.max(0, 6 - photos.length + (replacingExisting ? 1 : 0));
-    const withinLimit = chosen.slice(0, available);
-    const valid = withinLimit.filter((file) =>
+    const validChoices = chosen.filter((file) =>
       ["image/jpeg", "image/png", "image/webp"].includes(file.type) &&
       file.size <= 8 * 1024 * 1024
     );
+    const accepted = validChoices.slice(0, available);
 
-    if (!valid.length) {
+    if (!accepted.length) {
       setError("Choose JPG, PNG or WebP photos under 8 MB each.");
       return;
     }
@@ -82,7 +82,7 @@ export default function PhotoForm() {
     setError("");
     try {
       const prepared: PhotoItem[] = [];
-      for (const file of valid) {
+      for (const file of accepted) {
         const safeFile = await prepareProfilePhoto(file);
         prepared.push({ file: safeFile, url: URL.createObjectURL(safeFile) });
       }
@@ -98,9 +98,9 @@ export default function PhotoForm() {
         return next;
       });
 
-      if (chosen.length > available) {
-        setError("TUNU allows up to 6 photos. We added the " + available + " slot" + (available === 1 ? "" : "s") + " you had available.");
-      } else if (valid.length < withinLimit.length) {
+      if (validChoices.length > available) {
+        setError("TUNU allows up to 6 photos. We filled the remaining " + available + " slot" + (available === 1 ? "" : "s") + ".");
+      } else if (validChoices.length < chosen.length) {
         setError("Some photos were skipped. Use JPG, PNG or WebP images under 8 MB each.");
       }
     } catch {
