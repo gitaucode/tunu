@@ -70,6 +70,8 @@ type Candidate = {
   show_distance: number;
   bio: string;
   dating_intention: string | null;
+  public_orientation: string | null;
+  public_zodiac: string | null;
   updated_at: number;
   profile_completed_at: number | null;
   is_seeded: number;
@@ -90,13 +92,13 @@ type Photo = { id: string; visibility: "public" | "after_match" | "approval_requ
 
 function matchesDiscovery(candidate: RankedCandidate, key: DiscoveryKey, viewerCity: string | null) {
   const interests = new Set((candidate.interest_ids || "").split("||").filter(Boolean));
-  if (key === "long-term") return candidate.dating_intention === "long_term" || candidate.dating_intention === "long_open_short";
-  if (key === "coffee") return interests.has("coffee");
-  if (key === "books") return interests.has("books");
-  if (key === "creatives") return ["photography", "art", "music", "movies"].some((id) => interests.has(id));
-  if (key === "outdoors") return ["hiking", "fitness", "beach"].some((id) => interests.has(id));
+  if (key === "long-term") return ["life_partner", "long_term", "serious_dating"].includes(candidate.dating_intention || "");
+  if (key === "coffee") return ["cafes", "coffee"].some((id) => interests.has(id));
+  if (key === "books") return ["reading", "books"].some((id) => interests.has(id));
+  if (key === "creatives") return ["photography", "art", "writing", "design", "fashion", "makeup", "dancing", "music", "movies"].some((id) => interests.has(id));
+  if (key === "outdoors") return ["hiking", "running", "swimming", "cycling", "nature", "fitness", "beach"].some((id) => interests.has(id));
   if (key === "travel") return interests.has("travel");
-  if (key === "night-owls") return interests.has("nightlife");
+  if (key === "night-owls") return ["clubbing", "live_music", "festivals", "karaoke", "nightlife"].some((id) => interests.has(id));
   if (key === "nearby") {
     if (candidate.distance != null) return candidate.distance <= 20;
     return Boolean(viewerCity && candidate.city && candidate.city.toLowerCase() === viewerCity.toLowerCase());
@@ -143,6 +145,8 @@ export default async function SwipePage({ searchParams }: { searchParams: Promis
       .bind(session.user.id).all<{ interest_id: string }>(),
     env.DB.prepare(`
       SELECT p.user_id,p.display_name,p.date_of_birth,p.city,p.country_code,p.latitude,p.longitude,p.show_distance,p.bio,p.dating_intention,p.updated_at,p.profile_completed_at,p.is_seeded,p.is_verified,
+        (SELECT CASE WHEN pa.orientation = 'self_describe' THEN pa.orientation_custom ELSE pa.orientation END FROM profile_attributes pa WHERE pa.user_id = p.user_id AND pa.show_orientation = 1) AS public_orientation,
+        (SELECT pa.zodiac_sign FROM profile_attributes pa WHERE pa.user_id = p.user_id AND pa.show_zodiac = 1) AS public_zodiac,
         CASE WHEN EXISTS (
           SELECT 1 FROM tunu_plus_entitlements tpe
           WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
