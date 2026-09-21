@@ -17,6 +17,8 @@ type Profile = {
   distanceText: string | null;
   bio: string;
   dating_intention: string | null;
+  public_orientation: string | null;
+  public_zodiac: string | null;
   interest_labels: string | null;
   sharedInterests: number;
   prompt_key: string | null;
