@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useMemo, useRef, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { prepareProfilePhoto } from "@/lib/client-image";
@@ -39,8 +39,10 @@ export default function PhotoForm() {
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "auto" }); }, []);
+
   const canContinue = photos.length >= 2 && !loading && !preparing;
-  const countText = useMemo(() => photos.length >= 4 ? `${photos.length} photos added. Looking good.` : `${photos.length}/6 added. Add at least 2 to continue.`, [photos.length]);
+  const countText = useMemo(() => photos.length >= 6 ? "6/6 added. Maximum reached." : `${photos.length}/6 added · ${6 - photos.length} slot${6 - photos.length === 1 ? "" : "s"} remaining.`, [photos.length]);
 
   function pickSlot(index: number) {
     if (preparing || loading) return;
@@ -61,37 +63,53 @@ export default function PhotoForm() {
   }
 
   async function onChoose(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const chosen = Array.from(event.target.files || []);
     event.target.value = "";
-    if (!file || targetSlot === null) return;
-    if (!(["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
-      setError("Use a JPG, PNG or WebP photo.");
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setError("Each photo must be under 8 MB.");
+    if (!chosen.length || targetSlot === null) return;
+
+    const replacingExisting = targetSlot < photos.length;
+    const available = Math.max(0, 6 - photos.length + (replacingExisting ? 1 : 0));
+    const validChoices = chosen.filter((file) =>
+      ["image/jpeg", "image/png", "image/webp"].includes(file.type) &&
+      file.size <= 8 * 1024 * 1024
+    );
+    const accepted = validChoices.slice(0, available);
+
+    if (!accepted.length) {
+      setError("Choose JPG, PNG or WebP photos under 8 MB each.");
       return;
     }
 
     setPreparing(true);
     setError("");
     try {
-      const safeFile = await prepareProfilePhoto(file);
-      const item = { file: safeFile, url: URL.createObjectURL(safeFile) };
+      const prepared: PhotoItem[] = [];
+      for (const file of accepted) {
+        const safeFile = await prepareProfilePhoto(file);
+        prepared.push({ file: safeFile, url: URL.createObjectURL(safeFile) });
+      }
+
       setPhotos((current) => {
         const next = [...current];
-        if (targetSlot < next.length) {
+        const queue = [...prepared];
+        if (targetSlot < next.length && queue.length) {
           URL.revokeObjectURL(next[targetSlot].url);
-          next[targetSlot] = item;
-        } else if (next.length < 6) {
-          next.push(item);
+          next[targetSlot] = queue.shift()!;
         }
+        while (queue.length && next.length < 6) next.push(queue.shift()!);
         return next;
       });
+
+      if (validChoices.length > available) {
+        setError("TUNU allows up to 6 photos. We filled the remaining " + available + " slot" + (available === 1 ? "" : "s") + ".");
+      } else if (validChoices.length < chosen.length) {
+        setError("Some photos were skipped. Use JPG, PNG or WebP images under 8 MB each.");
+      }
     } catch {
-      setError("We could not prepare that photo. Try another image.");
+      setError("We could not prepare one of those photos. Try again.");
     } finally {
       setPreparing(false);
+      setTargetSlot(null);
     }
   }
 
@@ -117,14 +135,14 @@ export default function PhotoForm() {
       const data = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) {
         if (response.status === 409) {
-          router.push("/app/meet");
+          router.push("/app/meet", { scroll: true });
           router.refresh();
           return;
         }
         setError(data.error || "We could not upload your photos.");
         return;
       }
-      router.push("/onboarding?continue=1");
+      router.push("/onboarding?continue=1", { scroll: true });
       router.refresh();
     } catch {
       setError("We couldn’t confirm your photos were saved. Check your connection, then reopen TUNU or try again.");
@@ -136,14 +154,16 @@ export default function PhotoForm() {
   return (
     <>
       <header className={styles.photoHeader}>
-        <button type="button" className={styles.iconBack} onClick={() => router.push("/onboarding?basics=1")} aria-label="Edit basic details">←</button>
+        <button type="button" className={styles.iconBack} onClick={() => router.push("/onboarding?basics=1", { scroll: true })} aria-label="Edit basic details">←</button>
         <div className={styles.progressTrack}><span style={{ width: "20%" }} /></div>
         <div />
         <h1>Add your recent pics</h1>
-        <p>Upload 2 photos to start. Add 4 or more to make your profile stand out.</p>
+        <p>Select several photos at once. Add at least 2 and up to 6.</p>
       </header>
 
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onChoose} />
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={onChoose} />
+
+      <button type="button" className={styles.photoPickerButton} onClick={() => pickSlot(photos.length)} disabled={preparing || loading || photos.length >= 6}>{photos.length >= 6 ? "6 photos added" : preparing ? "Preparing photos…" : "Select photos"}</button>
 
       <div className={styles.photoGrid}>
         {[0,1,2,3,4,5].map((index) => (
