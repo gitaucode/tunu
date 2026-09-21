@@ -590,7 +590,32 @@ export default function ProfileForm({ userId, initialName, initialData, productS
           </section>
         ) : null}
 
-        {phase === "details" && step === 4 ? <section className={styles.stepScreen}><h1>Pick at least 5 things you&apos;re into.</h1><p className={styles.lead}>Choose {minimumInterests} to {maximumInterests}. Selected: {form.interests.length}</p><div className={styles.interestSections}>{PROFILE_INTEREST_GROUPS.map(([group, options]) => { const visible = options.filter(([id]) => productSettings.onboardingInterestIds.includes(id)); return visible.length ? <div key={group}><h2>{group}</h2><div className={styles.chips}>{visible.map(([id, label]) => <button key={id} type="button" className={form.interests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggle("interests", id, maximumInterests)} aria-pressed={form.interests.includes(id)}>{form.interests.includes(id) ? "✓ " : ""}{label}</button>)}</div></div> : null; })}</div></section> : null}
+        {phase === "details" && step === 4 ? (
+          <section className={styles.stepScreen}>
+            <h1>Pick at least {minimumInterests} things you&apos;re into.</h1>
+            <p className={styles.lead}>{form.interests.length} of {maximumInterests} selected · up to {maxInterestsPerCategory} from any one category. Skip any category that isn&apos;t you.</p>
+            <div className={styles.interestSections}>
+              {PROFILE_INTEREST_GROUPS.map(([group, options]) => {
+                const visible = options.filter(([id]) => productSettings.onboardingInterestIds.includes(id));
+                const visibleIds = new Set(visible.map(([id]) => id));
+                const groupCount = form.interests.filter((id) => visibleIds.has(id)).length;
+                return visible.length ? (
+                  <div key={group}>
+                    <div className={styles.interestHeading}><h2>{group}</h2><span>{groupCount}/{maxInterestsPerCategory}</span></div>
+                    <div className={styles.chips}>
+                      {visible.map(([id, label]) => {
+                        const selected = form.interests.includes(id);
+                        const blockedByGroup = !selected && groupCount >= maxInterestsPerCategory;
+                        const blockedByTotal = !selected && form.interests.length >= maximumInterests;
+                        return <button key={id} type="button" className={selected ? styles.chipActive : styles.chip} onClick={() => toggleInterest(id)} disabled={blockedByGroup || blockedByTotal} aria-pressed={selected}>{selected ? "✓ " : ""}{label}</button>;
+                      })}
+                    </div>
+                  </div>
+                ) : null;
+              })}
+            </div>
+          </section>
+        ) : null}
 
         {phase === "details" && step === 5 ? <section className={styles.stepScreen}><h1>Give them something to ask about.</h1><p className={styles.lead}>Choose and answer 2 prompts.</p><div className={styles.promptStack}>{form.prompts.map((prompt, index) => <label className={styles.storyCard} key={index}><select value={prompt.promptKey} onChange={(event) => updatePrompt(index, { promptKey: event.target.value })}>{PROFILE_PROMPT_GROUPS.map(([group, prompts]) => <optgroup label={group} key={group}>{prompts.map(([key, label]) => <option value={key} key={key}>{label}</option>)}</optgroup>)}</select><textarea value={prompt.answer} onChange={(event) => updatePrompt(index, { answer: event.target.value })} maxLength={180} rows={3} placeholder="Your answer" /><small>{prompt.answer.length}/180</small></label>)}</div></section> : null}
 
