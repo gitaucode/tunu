@@ -19,3 +19,26 @@
 .promptStack{display:grid;gap:14px}
 .questionBlock{display:grid;gap:12px;padding-top:12px;border-top:1px solid #ded7da}
 .questionBlock:first-of-type{border-top:0;padding-top:0}.questionBlock>p{margin:-4px 0 2px;color:#6b6267}
+
+.birthdayMask{display:grid;grid-template-columns:72px 24px 72px 24px minmax(112px,1fr);align-items:center;width:min(100%,430px);border-bottom:2px solid #958c91}
+.birthdayMask:focus-within{border-bottom-color:var(--coral)}
+.birthdayMask input{width:100%;min-width:0;border:0;background:transparent;padding:10px 0 12px;color:#1f1a1d;font:inherit;font-size:34px;font-weight:750;letter-spacing:.5px;text-align:center;outline:none}
+.birthdayMask input::placeholder{color:#aaa1a6;opacity:1}
+.birthdayMask span{font-size:32px;color:#756d71;text-align:center}
+.locationFields{display:grid;gap:18px}
+.locationFields label{display:grid;gap:7px}
+.locationFields label>span{font-size:13px;font-weight:850;color:#6b6267}
+.bigSelect:disabled{opacity:.55}
+.locationError{margin:0;color:#9a392f;font-size:13px;font-weight:750}
+.interestHeading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.interestHeading h2{margin:0}
+.interestHeading span{font-size:12px;font-weight:850;color:#756b70}
+.chip:disabled{opacity:.38;cursor:not-allowed}
+.setupOverlay{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:16px;padding:32px;background:#f7f4f1;text-align:center}
+.setupOverlay h2{margin:0;font-size:clamp(30px,7vw,48px);letter-spacing:-1.8px}
+.setupOverlay p{margin:0;color:#6d6469;font-size:17px}
+.setupSpinner{width:74px;height:74px;border:7px solid #e2dcdf;border-top-color:#2e2030;border-radius:50%;animation:tunuSetupSpin .8s linear infinite}
+@keyframes tunuSetupSpin{to{transform:rotate(360deg)}}
+.photoPickerButton{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:0 0 18px;border:1px solid #d5cdd1;border-radius:999px;background:#fff;color:#241f22;font-size:15px;font-weight:900}
+.photoPickerButton:disabled{opacity:.5}
+@media(max-width:700px){.birthdayMask{grid-template-columns:60px 20px 60px 20px minmax(100px,1fr)}.birthdayMask input{font-size:30px}.birthdayMask span{font-size:28px}}
