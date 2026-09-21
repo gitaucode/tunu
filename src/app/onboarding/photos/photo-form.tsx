@@ -39,7 +39,9 @@ export default function PhotoForm() {
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "auto" }); }, []);\n\n  const canContinue = photos.length >= 2 && !loading && !preparing;
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "auto" }); }, []);
+
+  const canContinue = photos.length >= 2 && !loading && !preparing;
   const countText = useMemo(() => photos.length >= 6 ? "6/6 added. Maximum reached." : `${photos.length}/6 added · ${6 - photos.length} slot${6 - photos.length === 1 ? "" : "s"} remaining.`, [photos.length]);
 
   function pickSlot(index: number) {
@@ -159,7 +161,9 @@ export default function PhotoForm() {
         <p>Select several photos at once. Add at least 2 and up to 6.</p>
       </header>
 
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={onChoose} />\n\n      <button type="button" className={styles.photoPickerButton} onClick={() => pickSlot(photos.length)} disabled={preparing || loading || photos.length >= 6}>{photos.length >= 6 ? "6 photos added" : preparing ? "Preparing photos…" : "Select photos"}</button>
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={onChoose} />
+
+      <button type="button" className={styles.photoPickerButton} onClick={() => pickSlot(photos.length)} disabled={preparing || loading || photos.length >= 6}>{photos.length >= 6 ? "6 photos added" : preparing ? "Preparing photos…" : "Select photos"}</button>
 
       <div className={styles.photoGrid}>
         {[0,1,2,3,4,5].map((index) => (
