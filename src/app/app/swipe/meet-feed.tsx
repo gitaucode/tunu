@@ -116,7 +116,7 @@ export default function MeetFeed({ cards, viewerPhotoId, discoveryLabel, plusAct
           />
           {index === 0 && showGestureHint ? (
             <div className={styles.gestureHint} aria-hidden="true">
-              <span>Scroll for next <b>·</b> Swipe right for profile</span>
+              <span>Scroll for next <b>·</b> Swipe left for profile</span>
             </div>
           ) : null}
         </article>
