@@ -117,14 +117,14 @@ export default function PhotoForm() {
       const data = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) {
         if (response.status === 409) {
-          router.push("/app/swipe");
+          router.push("/app/meet");
           router.refresh();
           return;
         }
         setError(data.error || "We could not upload your photos.");
         return;
       }
-      router.push("/app/swipe");
+      router.push("/onboarding?continue=1");
       router.refresh();
     } catch {
       setError("We couldn’t confirm your photos were saved. Check your connection, then reopen TUNU or try again.");
@@ -136,8 +136,8 @@ export default function PhotoForm() {
   return (
     <>
       <header className={styles.photoHeader}>
-        <button type="button" className={styles.iconBack} onClick={() => router.push("/onboarding?edit=1")} aria-label="Edit profile details">←</button>
-        <div className={styles.progressTrack}><span style={{ width: "92%" }} /></div>
+        <button type="button" className={styles.iconBack} onClick={() => router.push("/onboarding?basics=1")} aria-label="Edit basic details">←</button>
+        <div className={styles.progressTrack}><span style={{ width: "20%" }} /></div>
         <div />
         <h1>Add your recent pics</h1>
         <p>Upload 2 photos to start. Add 4 or more to make your profile stand out.</p>
