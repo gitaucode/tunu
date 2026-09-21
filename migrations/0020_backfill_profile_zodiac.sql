@@ -19,6 +19,7 @@ SELECT user_id,
   1,
   unixepoch()
 FROM profiles
+WHERE 1 = 1
 ON CONFLICT(user_id) DO UPDATE SET
   zodiac_sign = excluded.zodiac_sign,
   show_zodiac = COALESCE(profile_attributes.show_zodiac, excluded.show_zodiac),
