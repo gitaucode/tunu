@@ -157,6 +157,12 @@ export async function POST(request: Request) {
     answer: String(prompt.answer || "").trim(),
   }));
 
+  if (
+    (body.showOrientation !== undefined && typeof body.showOrientation !== "boolean") ||
+    (body.showZodiac !== undefined && typeof body.showZodiac !== "boolean")
+  ) {
+    return NextResponse.json({ error: "Profile visibility choices are invalid." }, { status: 400 });
+  }
   if (!datingIntentions.length) return NextResponse.json({ error: "Choose at least one dating intention." }, { status: 400 });
   if (!relationshipStyles.length) return NextResponse.json({ error: "Choose at least one relationship style." }, { status: 400 });
   if (!PROFILE_ATTRIBUTE_IDS.orientations.has(orientation)) return NextResponse.json({ error: "Choose how you describe yourself." }, { status: 400 });
