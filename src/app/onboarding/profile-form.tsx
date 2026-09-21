@@ -630,7 +630,21 @@ export default function ProfileForm({ userId, initialName, initialData, productS
         {error ? <p className={styles.flowError}>{error}</p> : null}
       </div>
 
-      <div className={styles.bottomBar}><button type="button" className={styles.nextButton} onClick={next} disabled={loading}>{loading ? "Saving…" : phase === "basics" && step === 1 ? "Continue to photos" : phase === "details" && step === totalSteps - 1 ? "Finish profile" : "Next"}</button></div>
+      {!(phase === "basics" && step === 1 && zodiac) ? (
+        <div className={styles.bottomBar}>
+          <button type="button" className={styles.nextButton} onClick={() => void next()} disabled={loading}>
+            {loading ? "Saving…" : phase === "details" && step === totalSteps - 1 ? "Finish profile" : "Next"}
+          </button>
+        </div>
+      ) : null}
+
+      {finishing ? (
+        <div className={styles.setupOverlay} role="status" aria-live="polite">
+          <div className={styles.setupSpinner} aria-hidden="true" />
+          <h2>We’re setting up your profile…</h2>
+          <p>Almost there.</p>
+        </div>
+      ) : null}
     </div>
   );
 }
