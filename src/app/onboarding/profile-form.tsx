@@ -513,7 +513,82 @@ export default function ProfileForm({ userId, initialName, initialData, productS
 
         {phase === "details" && step === 2 ? <section className={styles.stepScreen}><h1>How do you describe yourself?</h1><p className={styles.lead}>Choose one. You control whether this appears publicly.</p><ChoiceCards single options={ORIENTATION_OPTIONS} selected={form.orientation ? [form.orientation] : []} onToggle={(value) => select("orientation", value)} />{form.orientation === "self_describe" ? <input className={styles.bigInput} value={form.orientationCustom} onChange={(event) => update("orientationCustom", event.target.value)} maxLength={60} placeholder="Your words" /> : null}{form.orientation && form.orientation !== "prefer_not_say" ? <label className={styles.inlineToggle}><input type="checkbox" checked={form.showOrientation} onChange={(event) => update("showOrientation", event.target.checked)} /><span>Show this on my profile</span></label> : null}</section> : null}
 
-        {phase === "details" && step === 3 ? <section className={styles.stepScreen}><h1>Where should TUNU look?</h1><p className={styles.lead}>Your exact location is never shown.</p><input className={styles.bigInput} placeholder="Mombasa" value={form.city} onChange={(event) => update("city", event.target.value)} maxLength={80} /><select className={styles.bigSelect} value={form.countryCode} onChange={(event) => update("countryCode", event.target.value)}><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="RW">Rwanda</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option></select><button type="button" className={styles.locationButton} onClick={useDeviceLocation} disabled={locating}>{locating ? "Locating…" : form.coords ? "Location added ✓" : "Use my location"}</button><div className={styles.sliderHeader}><strong>Maximum distance</strong><span>{form.maxDistanceKm} km</span></div><input className={styles.range} type="range" min="5" max="250" step="5" value={form.maxDistanceKm} onChange={(event) => update("maxDistanceKm", Number(event.target.value))} /><div className={styles.ageGrid}><label><span>Minimum age</span><input type="number" min="18" max="99" value={form.minAge} onChange={(event) => update("minAge", Number(event.target.value))} /></label><label><span>Maximum age</span><input type="number" min="18" max="99" value={form.maxAge} onChange={(event) => update("maxAge", Number(event.target.value))} /></label></div></section> : null}
+        {phase === "details" && step === 3 ? (
+          <section className={styles.stepScreen}>
+            <h1>Where should TUNU look?</h1>
+            <p className={styles.lead}>Choose your location from the list so distance and matching stay accurate. Your exact location is never shown.</p>
+
+            <div className={styles.locationFields}>
+              <label>
+                <span>Country</span>
+                <select
+                  className={styles.bigSelect}
+                  value={form.countryCode}
+                  disabled={locationLoading && !countries.length}
+                  onChange={(event) => {
+                    update("countryCode", event.target.value);
+                    update("regionCode", "");
+                    update("city", "");
+                    update("coords", null);
+                  }}
+                >
+                  <option value="">{locationLoading && !countries.length ? "Loading countries…" : "Choose country"}</option>
+                  {countryGroups.map(([region, regionCountries]) => (
+                    <optgroup label={region} key={region}>
+                      {regionCountries.map((country) => <option value={country.iso2} key={country.iso2}>{country.emoji ? country.emoji + " " : ""}{country.name}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                <span>State / region</span>
+                <select
+                  className={styles.bigSelect}
+                  value={form.regionCode}
+                  disabled={!form.countryCode || locationLoading || !states.length}
+                  onChange={(event) => {
+                    update("regionCode", event.target.value);
+                    update("city", "");
+                    update("coords", null);
+                  }}
+                >
+                  <option value="">{!form.countryCode ? "Choose country first" : locationLoading ? "Loading regions…" : states.length ? "Choose state / region" : "No regions available"}</option>
+                  {states.map((state) => <option value={state.iso2} key={state.iso2}>{state.name}</option>)}
+                </select>
+              </label>
+
+              <label>
+                <span>City</span>
+                <select
+                  className={styles.bigSelect}
+                  value={form.city}
+                  disabled={!form.regionCode || locationLoading || !cities.length}
+                  onChange={(event) => {
+                    const selected = cities.find((city) => city.name === event.target.value);
+                    update("city", event.target.value);
+                    update("coords", selected ? { latitude: Number(selected.latitude), longitude: Number(selected.longitude) } : null);
+                  }}
+                >
+                  <option value="">{!form.regionCode ? "Choose region first" : locationLoading ? "Loading cities…" : cities.length ? "Choose city" : "No cities available"}</option>
+                  {cities.map((city) => <option value={city.name} key={city.name + "-" + city.latitude + "-" + city.longitude}>{city.name}</option>)}
+                </select>
+              </label>
+            </div>
+
+            <button type="button" className={styles.locationButton} onClick={useDeviceLocation} disabled={locating}>
+              {locating ? "Finding your city…" : form.coords && form.countryCode && form.regionCode && form.city ? "Location added · " + form.city + " ✓" : "Use my location"}
+            </button>
+            {locationDataError ? <p className={styles.locationError}>{locationDataError}</p> : null}
+
+            <div className={styles.sliderHeader}><strong>Maximum distance</strong><span>{form.maxDistanceKm} km</span></div>
+            <input className={styles.range} type="range" min="5" max="250" step="5" value={form.maxDistanceKm} onChange={(event) => update("maxDistanceKm", Number(event.target.value))} />
+            <div className={styles.ageGrid}>
+              <label><span>Minimum age</span><input type="number" min="18" max="99" value={form.minAge} onChange={(event) => update("minAge", Number(event.target.value))} /></label>
+              <label><span>Maximum age</span><input type="number" min="18" max="99" value={form.maxAge} onChange={(event) => update("maxAge", Number(event.target.value))} /></label>
+            </div>
+          </section>
+        ) : null}
 
         {phase === "details" && step === 4 ? <section className={styles.stepScreen}><h1>Pick at least 5 things you&apos;re into.</h1><p className={styles.lead}>Choose {minimumInterests} to {maximumInterests}. Selected: {form.interests.length}</p><div className={styles.interestSections}>{PROFILE_INTEREST_GROUPS.map(([group, options]) => { const visible = options.filter(([id]) => productSettings.onboardingInterestIds.includes(id)); return visible.length ? <div key={group}><h2>{group}</h2><div className={styles.chips}>{visible.map(([id, label]) => <button key={id} type="button" className={form.interests.includes(id) ? styles.chipActive : styles.chip} onClick={() => toggle("interests", id, maximumInterests)} aria-pressed={form.interests.includes(id)}>{form.interests.includes(id) ? "✓ " : ""}{label}</button>)}</div></div> : null; })}</div></section> : null}
 
