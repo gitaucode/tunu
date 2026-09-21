@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ClipboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ACTIVITY_OPTIONS,
@@ -181,6 +181,20 @@ export default function ProfileForm({ userId, initialName, initialData, productS
   const birthday = useMemo(() => birthdayParts(birthdayInput), [birthdayInput]);
   const finishing = loading && phase === "details" && step === totalSteps - 1;
   const maxInterestsPerCategory = 3;
+  const countryGroups = useMemo(() => {
+    const grouped = new Map<string, LocationCountry[]>();
+    for (const country of countries) {
+      const region = country.region || "Other";
+      grouped.set(region, [...(grouped.get(region) || []), country]);
+    }
+    const priority = ["Africa", "Americas", "Asia", "Europe", "Oceania", "Polar", "Other"];
+    return [...grouped.entries()].sort(([a], [b]) => {
+      const ai = priority.indexOf(a);
+      const bi = priority.indexOf(b);
+      if (ai >= 0 || bi >= 0) return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+      return a.localeCompare(b);
+    });
+  }, [countries]);
 
 
   useEffect(() => {
@@ -272,21 +286,113 @@ export default function ProfileForm({ userId, initialName, initialData, productS
     setError("");
   }
 
-  function toggle(key: "datingIntentions" | "relationshipStyles" | "interests" | "pets" | "languages", value: string, max = 20) {
+  function toggle(key: "datingIntentions" | "relationshipStyles" | "pets" | "languages", value: string, max = 20) {
     const current = form[key];
     update(key, current.includes(value) ? current.filter((item) => item !== value) : current.length < max ? [...current, value] : current);
+  }
+
+  function toggleInterest(value: string) {
+    const selected = form.interests.includes(value);
+    if (selected) {
+      update("interests", form.interests.filter((item) => item !== value));
+      return;
+    }
+
+    const group = PROFILE_INTEREST_GROUPS.find(([, options]) => options.some(([id]) => id === value));
+    const groupIds = new Set(group?.[1].map(([id]) => id) || []);
+    const groupCount = form.interests.filter((item) => groupIds.has(item)).length;
+
+    if (groupCount >= maxInterestsPerCategory) {
+      setError(`Choose up to ${maxInterestsPerCategory} from each category. You can keep exploring the others.`);
+      return;
+    }
+    if (form.interests.length >= maximumInterests) {
+      setError(`You’ve reached ${maximumInterests} interests. Remove one to choose something else.`);
+      return;
+    }
+
+    update("interests", [...form.interests, value]);
   }
 
   function select(key: "orientation" | "drinking" | "smoking" | "activityLevel" | "childrenStatus" | "familyPlans" | "datingPrivacy", value: string) {
     update(key, value);
   }
 
+  function setBirthdayPart(part: "month" | "day" | "year", rawValue: string) {
+    const maxLength = part === "year" ? 4 : 2;
+    const value = rawValue.replace(/\D/g, "").slice(0, maxLength);
+    const next = { ...birthday, [part]: value };
+    setBirthdayInput(composeBirthday(next.month, next.day, next.year));
+    setError("");
+    if (part === "month" && value.length === 2) dayRef.current?.focus();
+    if (part === "day" && value.length === 2) yearRef.current?.focus();
+  }
+
+  function pasteBirthday(event: ClipboardEvent<HTMLInputElement>) {
+    const digits = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8);
+    if (digits.length !== 8) return;
+    event.preventDefault();
+    setBirthdayInput(composeBirthday(digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)));
+    setError("");
+    yearRef.current?.focus();
+  }
+
+  async function resolveDeviceLocation(latitude: number, longitude: number) {
+    const detected = await reverseGeocode(latitude, longitude);
+    const countryCode = detected.countryCode?.toUpperCase();
+    if (!countryCode) throw new Error("Country was not detected.");
+
+    const nextStates = await loadStates(countryCode);
+    const subdivisionCode = normalizeSubdivisionCode(detected.principalSubdivisionCode || "");
+    const subdivisionName = detected.principalSubdivision?.trim().toLowerCase();
+    const matchedState = nextStates.find((state) =>
+      state.iso2.toUpperCase() === subdivisionCode ||
+      Boolean(subdivisionName && state.name.trim().toLowerCase() === subdivisionName)
+    ) || nearestState(nextStates, latitude, longitude);
+
+    if (!matchedState) throw new Error("Region was not detected.");
+
+    const nextCities = await loadCities(countryCode, matchedState.iso2);
+    if (!nextCities.length) throw new Error("Cities were not available for the detected region.");
+
+    const requestedCity = (detected.city || detected.locality || "").trim().toLowerCase();
+    const matchedCity = nextCities.find((city) => city.name.trim().toLowerCase() === requestedCity)
+      || nearestCity(nextCities, latitude, longitude);
+    if (!matchedCity) throw new Error("City was not detected.");
+
+    if (!countries.length) {
+      try { setCountries(await loadCountries()); } catch {}
+    }
+    setStates(nextStates);
+    setCities(nextCities);
+    setForm((current) => ({
+      ...current,
+      countryCode,
+      regionCode: matchedState.iso2,
+      city: matchedCity.name,
+      coords: { latitude, longitude },
+    }));
+    setError("");
+    setLocationDataError("");
+  }
+
   function useDeviceLocation() {
-    if (!navigator.geolocation) return setError("Location sharing is not available in this browser.");
-    setLocating(true); setError("");
+    if (!navigator.geolocation) {
+      setError("Location sharing is not available in this browser. Choose your location below.");
+      return;
+    }
+    setLocating(true);
+    setError("");
     navigator.geolocation.getCurrentPosition(
-      (position) => { update("coords", { latitude: position.coords.latitude, longitude: position.coords.longitude }); setLocating(false); },
-      () => { setError("Location was not shared. You can continue with your city."); setLocating(false); },
+      (position) => {
+        void resolveDeviceLocation(position.coords.latitude, position.coords.longitude)
+          .catch(() => setError("We found your GPS position but couldn’t match it to a city. Choose your location below."))
+          .finally(() => setLocating(false));
+      },
+      () => {
+        setError("Location permission wasn’t available. Choose your country, region and city below.");
+        setLocating(false);
+      },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     );
   }
@@ -301,7 +407,7 @@ export default function ProfileForm({ userId, initialName, initialData, productS
     if (step === 1 && !form.relationshipStyles.length) return "Choose at least one relationship style.";
     if (step === 2 && !form.orientation) return "Choose how you describe yourself.";
     if (step === 2 && form.orientation === "self_describe" && form.orientationCustom.trim().length < 2) return "Add your own description.";
-    if (step === 3 && !form.city.trim()) return "Add your city.";
+    if (step === 3 && (!form.countryCode || !form.regionCode || !form.city.trim())) return "Choose your country, region and city.";
     if (step === 3 && (form.minAge < 18 || form.maxAge < form.minAge || form.maxAge > 99)) return "Check your preferred age range.";
     if (step === 4 && (form.interests.length < minimumInterests || form.interests.length > maximumInterests)) return `Choose ${minimumInterests} to ${maximumInterests} interests.`;
     if (step === 5 && (form.prompts.length !== 2 || form.prompts.some((prompt) => prompt.answer.trim().length < 2) || form.prompts[0].promptKey === form.prompts[1].promptKey)) return "Choose two different prompts and complete both answers.";
@@ -313,15 +419,21 @@ export default function ProfileForm({ userId, initialName, initialData, productS
     return "";
   }
 
-  async function next() {
+  async function next(showZodiacOverride?: boolean) {
     const issue = validate();
     if (issue) { setError(issue); return; }
     if (step < totalSteps - 1) { setStep((value) => value + 1); setError(""); return; }
 
     setLoading(true); setError("");
+    const startedAt = Date.now();
     try {
       const payload = phase === "basics"
-        ? { stage: "basics", displayName: form.displayName.trim(), dateOfBirth: birthdayToIso(birthdayInput), showZodiac: form.showZodiac }
+        ? {
+            stage: "basics",
+            displayName: form.displayName.trim(),
+            dateOfBirth: birthdayToIso(birthdayInput),
+            showZodiac: showZodiacOverride ?? form.showZodiac,
+          }
         : {
             stage: "complete", ...form, bio: form.bio.trim(), city: form.city.trim(),
             latitude: form.coords?.latitude ?? null, longitude: form.coords?.longitude ?? null,
@@ -330,11 +442,18 @@ export default function ProfileForm({ userId, initialName, initialData, productS
           };
       const response = await fetch("/api/onboarding/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) { setError(data.error || "We could not save your profile."); return; }
-      if (phase === "basics") router.push("/onboarding/photos");
-      else {
+      if (!response.ok) {
+        setError(data.error || "We could not save your profile.");
+        return;
+      }
+
+      if (phase === "basics") {
+        router.push("/onboarding/photos", { scroll: true });
+      } else {
         try { window.localStorage.removeItem(draftKey); } catch {}
-        router.push("/app/meet");
+        const remaining = 700 - (Date.now() - startedAt);
+        if (remaining > 0) await new Promise((resolve) => window.setTimeout(resolve, remaining));
+        router.replace("/app/meet", { scroll: true });
       }
       router.refresh();
     } catch {
@@ -345,7 +464,7 @@ export default function ProfileForm({ userId, initialName, initialData, productS
   function back() {
     setError("");
     if (step > 0) return setStep((value) => value - 1);
-    if (phase === "details") router.push("/onboarding/photos");
+    if (phase === "details") router.push("/onboarding/photos", { scroll: true });
     else router.back();
   }
 
