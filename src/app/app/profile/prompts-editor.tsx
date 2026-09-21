@@ -3,7 +3,7 @@
 import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PROFILE_PROMPTS } from "@/lib/profile-prompts";
+import { PROFILE_PROMPT_GROUPS, PROFILE_PROMPTS } from "@/lib/profile-prompts";
 import styles from "./profile.module.css";
 
 type Prompt = { prompt_key: string; answer: string };
@@ -36,6 +36,11 @@ export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prom
     setSaving(true);
     setError("");
     const prompts = items.filter((item) => item.answer.trim()).map((item) => ({ promptKey: item.prompt_key, answer: item.answer.trim() }));
+    if (prompts.length < 2) {
+      setError("Complete at least two prompts.");
+      setSaving(false);
+      return;
+    }
     const response = await fetch("/api/profile/prompts", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -64,7 +69,11 @@ export default function PromptsEditor({ initialPrompts }: { initialPrompts: Prom
         {items.map((item, index) => (
           <div className={styles.promptEditorRow} key={`${item.prompt_key}-${index}`}>
             <select value={item.prompt_key} onChange={(event) => update(index, { prompt_key: event.target.value })}>
-              {PROFILE_PROMPTS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              {PROFILE_PROMPT_GROUPS.map(([group, prompts]) => (
+                <optgroup label={group} key={group}>
+                  {prompts.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </optgroup>
+              ))}
             </select>
             <textarea rows={2} maxLength={180} value={item.answer} onChange={(event) => update(index, { answer: event.target.value })} placeholder="Your answer" />
             <div className={styles.promptEditorMeta}><span>{item.answer.length}/180</span><button type="button" onClick={() => removePrompt(index)}>Remove</button></div>
