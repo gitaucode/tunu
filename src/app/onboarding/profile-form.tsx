@@ -483,7 +483,29 @@ export default function ProfileForm({ userId, initialName, initialData, productS
       <div className={styles.flowBody}>
         {phase === "basics" && step === 0 ? <section className={styles.stepScreen}><h1>What should we call you?</h1><input className={styles.bigInput} value={form.displayName} onChange={(event) => update("displayName", event.target.value)} maxLength={40} autoFocus /><p className={styles.helper}>This is how it&apos;ll appear on your profile.</p></section> : null}
 
-        {phase === "basics" && step === 1 ? <section className={styles.stepScreen}><h1>When&apos;s your birthday?</h1><input className={styles.bigDate} type="text" inputMode="numeric" autoComplete="bday" placeholder="MM / DD / YYYY" value={birthdayInput} onChange={(event) => { setBirthdayInput(maskBirthday(event.target.value)); setError(""); }} maxLength={14} autoFocus /><p className={styles.helper}><strong>Month first, then day, then year.</strong><br />Your profile only shows your age.</p>{zodiac ? <div className={styles.answerCard}><strong>Your zodiac sign is {zodiac.label} {zodiac.symbol}</strong><span>Show this on your profile?</span><div><button type="button" className={form.showZodiac ? styles.smallChoiceActive : styles.smallChoice} onClick={() => update("showZodiac", true)}>Yes</button><button type="button" className={!form.showZodiac ? styles.smallChoiceActive : styles.smallChoice} onClick={() => update("showZodiac", false)}>No</button></div></div> : null}</section> : null}
+        {phase === "basics" && step === 1 ? (
+          <section className={styles.stepScreen}>
+            <h1>When&apos;s your birthday?</h1>
+            <div className={styles.birthdayMask} aria-label="Birthday, month day year">
+              <input ref={monthRef} inputMode="numeric" autoComplete="bday-month" aria-label="Birth month" placeholder="00" value={birthday.month} onChange={(event) => setBirthdayPart("month", event.target.value)} onPaste={pasteBirthday} maxLength={2} autoFocus />
+              <span aria-hidden="true">/</span>
+              <input ref={dayRef} inputMode="numeric" autoComplete="bday-day" aria-label="Birth day" placeholder="00" value={birthday.day} onChange={(event) => setBirthdayPart("day", event.target.value)} onPaste={pasteBirthday} maxLength={2} />
+              <span aria-hidden="true">/</span>
+              <input ref={yearRef} inputMode="numeric" autoComplete="bday-year" aria-label="Birth year" placeholder="0000" value={birthday.year} onChange={(event) => setBirthdayPart("year", event.target.value)} onPaste={pasteBirthday} maxLength={4} />
+            </div>
+            <p className={styles.helper}><strong>Month first, then day, then year.</strong><br />Your profile only shows your age.</p>
+            {zodiac ? (
+              <div className={styles.answerCard}>
+                <strong>Your zodiac sign is {zodiac.label} {zodiac.symbol}</strong>
+                <span>Show this on your profile?</span>
+                <div>
+                  <button type="button" className={styles.smallChoice} disabled={loading} onClick={() => { update("showZodiac", true); void next(true); }}>Yes</button>
+                  <button type="button" className={styles.smallChoice} disabled={loading} onClick={() => { update("showZodiac", false); void next(false); }}>No</button>
+                </div>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
 
         {phase === "details" && step === 0 ? <section className={styles.stepScreen}><h1>What are you looking for?</h1><p className={styles.lead}>Choose all that apply.</p><ChoiceCards options={DATING_INTENTION_OPTIONS.filter(([id]) => productSettings.onboardingIntentionIds.includes(id))} selected={form.datingIntentions} onToggle={(value) => toggle("datingIntentions", value)} /></section> : null}
 
