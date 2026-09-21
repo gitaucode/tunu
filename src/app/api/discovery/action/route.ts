@@ -4,7 +4,7 @@ import { getAppSettings } from "@/lib/app-settings";
 import { getAuth } from "@/lib/auth";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getProductSettings } from "@/lib/product-settings";
-import { INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
+import { INTRODUCTION_TEMPLATES, INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
 import { tryCreateNotification } from "@/lib/notifications";
 import { rejectCrossSiteMutation, rejectRestrictedAccount } from "@/lib/request-security";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
@@ -174,10 +174,11 @@ export async function POST(request: Request) {
     DELETE FROM passes WHERE sender_id = ? AND recipient_id = ?
   `).bind(session.user.id, targetUserId).run();
 
-  await env.DB.prepare(`
+  const likeInsert = await env.DB.prepare(`
     INSERT OR IGNORE INTO likes (sender_id, recipient_id, created_at)
     VALUES (?, ?, ?)
   `).bind(session.user.id, targetUserId, now).run();
+  const interestCreated = Boolean(likeInsert.meta.changes);
 
   if (action === "interest") {
     await tryTrackEvent(env, {
@@ -193,15 +194,17 @@ export async function POST(request: Request) {
   `).bind(targetUserId, session.user.id).first();
 
   if (!reciprocal) {
-    await tryCreateNotification(env, {
-      userId: targetUserId,
-      type: introduced ? "introduction" : "like",
-      payload: introduced
-        ? { senderId: session.user.id, templateKey: introductionTemplateKey }
-        : { senderId: session.user.id },
-      createdAt: now,
-    });
-    return NextResponse.json({ ok: true, matched: false, introduced });
+    if (interestCreated) {
+      await tryCreateNotification(env, {
+        userId: targetUserId,
+        type: introduced ? "introduction" : "like",
+        payload: introduced
+          ? { senderId: session.user.id, templateKey: introductionTemplateKey }
+          : { senderId: session.user.id },
+        createdAt: now,
+      });
+    }
+    return NextResponse.json({ ok: true, matched: false, introduced, alreadyInterested: !interestCreated });
   }
 
   const userA = session.user.id < targetUserId ? session.user.id : targetUserId;
@@ -238,7 +241,42 @@ export async function POST(request: Request) {
     `).bind(conversationId, matchId, now).run();
   }
 
+  let carriedIntroduction = false;
   if (createdNewMatch) {
+    const earlierIntroduction = await env.DB.prepare(`
+      SELECT sender_id, template_key, created_at
+      FROM introductions
+      WHERE (sender_id = ? AND recipient_id = ?)
+         OR (sender_id = ? AND recipient_id = ?)
+      ORDER BY created_at ASC
+      LIMIT 1
+    `).bind(session.user.id, targetUserId, targetUserId, session.user.id).first<{
+      sender_id: string;
+      template_key: string;
+      created_at: number;
+    }>();
+
+    if (earlierIntroduction && INTRO_KEYS.has(earlierIntroduction.template_key)) {
+      const introductionBody = INTRODUCTION_TEMPLATES[earlierIntroduction.template_key as IntroductionTemplateKey];
+      const introductionInsert = await env.DB.prepare(`
+        INSERT INTO messages (id, conversation_id, sender_id, body, created_at)
+        SELECT ?, ?, ?, ?, ?
+        WHERE NOT EXISTS (SELECT 1 FROM messages WHERE conversation_id = ?)
+      `).bind(
+        crypto.randomUUID(),
+        conversationId,
+        earlierIntroduction.sender_id,
+        introductionBody,
+        earlierIntroduction.created_at,
+        conversationId,
+      ).run();
+      carriedIntroduction = Boolean(introductionInsert.meta.changes);
+      if (carriedIntroduction) {
+        await env.DB.prepare("UPDATE conversations SET last_message_at = ? WHERE id = ?")
+          .bind(earlierIntroduction.created_at, conversationId).run();
+      }
+    }
+
     await tryTrackEvent(env, {
       userId: session.user.id,
       name: "match_created",
@@ -260,5 +298,5 @@ export async function POST(request: Request) {
     ]);
   }
 
-  return NextResponse.json({ ok: true, matched: true, introduced, matchId, conversationId });
+  return NextResponse.json({ ok: true, matched: true, introduced, carriedIntroduction, matchId, conversationId });
 }
