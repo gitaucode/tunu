@@ -18,3 +18,6 @@ seed-assets/profiles/*/*.jpg
 seed-assets/profiles/*/*.jpeg
 seed-assets/profiles/*/*.png
 seed-assets/profiles/*/*.webp
+
+# Local production backups
+backups/
