@@ -27,7 +27,8 @@
     "next": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "zod": "latest"
+    "zod": "latest",
+    "@better-auth/expo": "latest"
   },
   "devDependencies": {
     "@types/node": "latest",
