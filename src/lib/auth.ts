@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { expo } from "@better-auth/expo";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CloudflareEnv } from "@/lib/cloudflare";
 import { sendTunuEmail } from "@/lib/email";
@@ -55,8 +56,11 @@ export async function getAuth() {
       LEGACY_APP_URL,
       "https://www.jointunu.com",
       "https://*.stephen-gitau.workers.dev",
+      "tunu://",
+      "tunu://*",
       ...(isProduction ? [] : ["http://localhost:3000", "http://127.0.0.1:3000"]),
     ],
+    plugins: [expo()],
     socialProviders: {
       ...(googleEnabled ? {
         google: {
