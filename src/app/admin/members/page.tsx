@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { Search, Users } from "lucide-react";
-import { canManageAccountStatus } from "@/lib/admin";
-import { UserStatusAction } from "../moderation-actions";
 import { getAdminRequestContext } from "../admin-context";
 import adminStyles from "../admin.module.css";
 import styles from "./member-management.module.css";
@@ -200,13 +198,7 @@ export default async function AdminMembersPage({
                     <span className={badgeClass(user.status)}>{label(user.status)}</span>
 
                     <div className={styles.rowActions}>
-                      <Link href={`/admin/members/${encodeURIComponent(user.id)}`}>View member</Link>
-                      <UserStatusAction
-                        userId={user.id}
-                        currentStatus={user.status}
-                        canManage={canManageAccountStatus(access.identity.role)}
-                        compact
-                      />
+                      <Link href={`/admin/members/${encodeURIComponent(user.id)}`}>Manage</Link>
                     </div>
                   </article>
                 );
