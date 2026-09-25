@@ -1,7 +1,5 @@
-import { getAuth } from "@/lib/auth";
-import { apiV1Error, apiV1Success } from "@/lib/api-v1";
-import { getCloudflareEnv } from "@/lib/cloudflare";
-import { rejectRestrictedAccount } from "@/lib/request-security";
+import { apiV1Success } from "@/lib/api-v1";
+import { authenticateApiV1Request } from "@/lib/api-v1-request";
 import {
   getCurrentUserProfileData,
   splitStoredList,
@@ -10,22 +8,10 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) {
-    return apiV1Error("UNAUTHORIZED", "Authentication is required.", 401);
-  }
+  const auth = await authenticateApiV1Request(request);
+  if (!auth.ok) return auth.response;
 
-  const env = await getCloudflareEnv();
-  const restricted = await rejectRestrictedAccount(env.DB, session.user.id);
-  if (restricted) {
-    return apiV1Error(
-      "ACCOUNT_RESTRICTED",
-      "This account is not active.",
-      403,
-    );
-  }
-
+  const { session, env } = auth;
   const { profile, prompts, photos, plusStatus, structured } =
     await getCurrentUserProfileData(env, session.user.id);
 
