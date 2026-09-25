@@ -18,9 +18,20 @@ export async function GET(request: Request) {
 
   const pathname = new URL(request.url).pathname;
   if (pathname.endsWith("/expo-authorization-proxy")) {
+    const location = response.headers.get("location");
+    let redirectTarget: string | null = null;
+    if (location) {
+      try {
+        const url = new URL(location);
+        redirectTarget = `${url.origin}${url.pathname}`;
+      } catch {
+        redirectTarget = "invalid-location";
+      }
+    }
+
     console.log("TUNU Expo OAuth proxy", {
       status: response.status,
-      location: response.headers.get("location"),
+      redirectTarget,
       origin: normalizedRequest.headers.get("origin"),
       expoOrigin: request.headers.get("expo-origin"),
     });
