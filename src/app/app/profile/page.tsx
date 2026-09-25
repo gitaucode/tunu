@@ -3,10 +3,10 @@ import { redirect } from "next/navigation";
 import { Camera, LockKeyhole } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
-import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import PlusMemberBadge from "@/components/plus-member-badge";
 import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import { DATING_INTENTION_OPTIONS, labelFor } from "@/lib/profile-attributes";
+import { getCurrentUserProfileData } from "@/lib/services/current-user-profile";
 import { AboutEditor, IncognitoToggle, InterestsEditor, PhotoPrivacyEditor, SettingToggle } from "./profile-controls";
 import LocationControl from "./location-control";
 import PhotoManager from "./photo-manager";
@@ -38,93 +38,8 @@ export default async function ProfilePage() {
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const [profile, prompts, photos, plusStatus, structured] = await Promise.all([
-    env.DB.prepare(`
-      SELECT
-        p.display_name,
-        p.date_of_birth,
-        p.city,
-        p.country_code,
-        p.latitude,
-        p.longitude,
-        p.bio,
-        p.dating_intention,
-        p.is_discoverable,
-        p.show_distance,
-        COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id), 0) AS allow_introductions,
-        COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) AS incognito_mode,
-        pp.id AS photo_id,
-        pp.visibility,
-        (
-          SELECT GROUP_CONCAT(i.id, '||')
-          FROM profile_interests pi
-          JOIN interests i ON i.id = pi.interest_id
-          WHERE pi.user_id = p.user_id
-        ) AS interest_ids,
-        (
-          SELECT GROUP_CONCAT(i.label, '||')
-          FROM profile_interests pi
-          JOIN interests i ON i.id = pi.interest_id
-          WHERE pi.user_id = p.user_id
-        ) AS interest_labels
-      FROM profiles p
-      LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-      WHERE p.user_id = ?
-      LIMIT 1
-    `).bind(session.user.id).first<{
-      display_name: string;
-      date_of_birth: string;
-      city: string | null;
-      country_code: string | null;
-      latitude: number | null;
-      longitude: number | null;
-      bio: string;
-      dating_intention: string | null;
-      is_discoverable: number;
-      show_distance: number;
-      allow_introductions: number;
-      incognito_mode: number;
-      photo_id: string | null;
-      visibility: "public" | "after_match" | "approval_required" | null;
-      interest_ids: string | null;
-      interest_labels: string | null;
-    }>(),
-    env.DB.prepare(`
-      SELECT prompt_key, answer
-      FROM profile_prompts
-      WHERE user_id = ?
-      ORDER BY position ASC
-      LIMIT 3
-    `).bind(session.user.id).all<{ prompt_key: string; answer: string }>(),
-    env.DB.prepare(`
-      SELECT id, visibility, is_primary, position
-      FROM profile_photos
-      WHERE user_id = ?
-      ORDER BY position ASC, created_at ASC
-    `).bind(session.user.id).all<{
-      id: string;
-      visibility: "public" | "after_match" | "approval_required";
-      is_primary: number;
-      position: number;
-    }>(),
-    getTunuPlusStatus(env, session.user.id),
-    env.DB.prepare(`
-      SELECT pa.orientation, pa.orientation_custom, pa.show_orientation, pa.show_zodiac,
-        pa.drinking, pa.smoking, pa.activity_level, pa.children_status, pa.family_plans,
-        (SELECT GROUP_CONCAT(pdi.intention, '||') FROM profile_dating_intentions pdi WHERE pdi.user_id = pa.user_id ORDER BY pdi.position) AS dating_intentions,
-        (SELECT GROUP_CONCAT(prs.relationship_style, '||') FROM profile_relationship_styles prs WHERE prs.user_id = pa.user_id) AS relationship_styles,
-        (SELECT GROUP_CONCAT(pp.pet_preference, '||') FROM profile_pets pp WHERE pp.user_id = pa.user_id) AS pets,
-        (SELECT GROUP_CONCAT(pl.language, '||') FROM profile_languages pl WHERE pl.user_id = pa.user_id) AS languages,
-        (SELECT pl.custom_label FROM profile_languages pl WHERE pl.user_id = pa.user_id AND pl.language = 'other' LIMIT 1) AS custom_language,
-        (SELECT psp.dating_privacy FROM profile_sensitive_preferences psp WHERE psp.user_id = pa.user_id) AS dating_privacy
-      FROM profile_attributes pa WHERE pa.user_id = ? LIMIT 1
-    `).bind(session.user.id).first<{
-      orientation: string | null; orientation_custom: string | null; show_orientation: number; show_zodiac: number;
-      drinking: string | null; smoking: string | null; activity_level: string | null; children_status: string | null;
-      family_plans: string | null; dating_intentions: string | null; relationship_styles: string | null;
-      pets: string | null; languages: string | null; custom_language: string | null; dating_privacy: string | null;
-    }>(),
-  ]);
+  const { profile, prompts, photos, plusStatus, structured } =
+    await getCurrentUserProfileData(env, session.user.id);
 
   if (!profile) return <main className={styles.page}><section className={styles.empty}>Your TUNU profile has not been created yet.</section></main>;
 
@@ -142,15 +57,15 @@ export default async function ProfilePage() {
     : visibility === "approval_required"
       ? "Your photos stay blurred until you approve access."
       : null;
-  const firstPrompt = prompts.results[0];
+  const firstPrompt = prompts[0];
   const completionChecks = [
     Boolean(profile.photo_id),
     Boolean(profile.bio?.trim()),
     Boolean(profile.city),
     Boolean(profile.dating_intention),
     interests.length >= 3,
-    prompts.results.length >= 1,
-    photos.results.length >= 3,
+    prompts.length >= 1,
+    photos.length >= 3,
     hasDistanceLocation,
   ];
   const completion = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
@@ -181,9 +96,9 @@ export default async function ProfilePage() {
           <section id="photos" className={`${styles.sectionCard} ${styles.photosCard}`} style={{ position: "relative" }}>
             <div className={styles.sectionHeading} style={{ justifyContent: "flex-start", alignItems: "flex-end", gap: 8, paddingRight: 76 }}>
               <div><span className={styles.sectionKicker}>PHOTOS</span><h2>Your photos</h2></div>
-              <span className={styles.count} style={{ marginBottom: 1 }}>{photos.results.length}/6</span>
+              <span className={styles.count} style={{ marginBottom: 1 }}>{photos.length}/6</span>
             </div>
-            <PhotoManager photos={photos.results} />
+            <PhotoManager photos={photos} />
           </section>
 
           <section id="about" className={styles.sectionCard}>
@@ -209,11 +124,11 @@ export default async function ProfilePage() {
           <section id="prompts" className={styles.sectionCard}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.sectionKicker}>PROMPTS</span><h2>A little more personality</h2></div>
-              <PromptsEditor initialPrompts={prompts.results} />
+              <PromptsEditor initialPrompts={prompts} />
             </div>
-            {prompts.results.length ? (
+            {prompts.length ? (
               <div className={styles.promptList}>
-                {prompts.results.map((prompt) => (
+                {prompts.map((prompt) => (
                   <div key={prompt.prompt_key}><small>{PROFILE_PROMPT_LABELS[prompt.prompt_key] || prompt.prompt_key}</small><p>{prompt.answer}</p></div>
                 ))}
               </div>
