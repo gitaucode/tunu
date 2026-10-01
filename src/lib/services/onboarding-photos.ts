@@ -105,6 +105,7 @@ export async function saveOnboardingPhotos(
     originalKey: string;
     previewKey: string;
   }> = [];
+  let committed = false;
 
   try {
     for (let index = 0; index < photos.length; index += 1) {
@@ -141,7 +142,8 @@ export async function saveOnboardingPhotos(
           : Promise.resolve(FALLBACK_PREVIEW),
       ]);
 
-      await Promise.all([
+      uploaded.push({ id: photoId, originalKey, previewKey });
+      const writes = await Promise.allSettled([
         env.PROFILE_PHOTOS.put(originalKey, bytes, {
           httpMetadata: { contentType: file.type },
         }),
@@ -151,8 +153,9 @@ export async function saveOnboardingPhotos(
           },
         }),
       ]);
+      const failedWrite = writes.find((write) => write.status === "rejected");
+      if (failedWrite?.status === "rejected") throw failedWrite.reason;
 
-      uploaded.push({ id: photoId, originalKey, previewKey });
     }
 
     const existing = await env.DB.prepare(
@@ -184,15 +187,17 @@ export async function saveOnboardingPhotos(
     ];
 
     await env.DB.batch(statements);
+    committed = true;
 
-    await Promise.all(
+    const cleanup = await Promise.allSettled(
       (existing.results || []).flatMap((photo) => [
         env.PROFILE_PHOTOS.delete(photo.r2_key),
         env.PROFILE_PHOTOS.delete(photo.blurred_r2_key),
       ]),
     );
+    if (cleanup.some((result) => result.status === "rejected")) console.error("TUNU old onboarding photo cleanup failed");
   } catch (error) {
-    await Promise.all(
+    if (!committed) await Promise.allSettled(
       uploaded.flatMap((photo) => [
         env.PROFILE_PHOTOS.delete(photo.originalKey),
         env.PROFILE_PHOTOS.delete(photo.previewKey),

@@ -4,6 +4,7 @@ import {
   rejectApiV1Mutation,
 } from "@/lib/api-v1-request";
 import { saveOnboardingPhotos } from "@/lib/services/onboarding-photos";
+import { getCurrentUserResponse } from "@/lib/services/current-user-response";
 
 export const dynamic = "force-dynamic";
 
@@ -50,5 +51,6 @@ export async function POST(request: Request) {
   return apiV1Success({
     count: result.count,
     photoIds: result.photoIds,
+    current: await getCurrentUserResponse(auth.env, auth.session),
   });
 }

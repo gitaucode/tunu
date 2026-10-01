@@ -18,7 +18,9 @@
     "seed:beta:amina": "node scripts/seed-beta-profile.mjs amina",
     "admin:grant": "node scripts/grant-admin.mjs",
     "admin:revoke": "node scripts/revoke-admin.mjs",
-    "prebuild": "npm run clean:next && npm run cf-typegen"
+    "prebuild": "npm run clean:next && npm run cf-typegen",
+    "test": "node scripts/test-onboarding-photos.cjs",
+    "test:onboarding:local": "node scripts/qa-native-onboarding.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "latest",
