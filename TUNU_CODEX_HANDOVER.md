@@ -2,6 +2,21 @@
 
 _Last refreshed: 2026-09-16_
 
+## Local native Meet milestone — 2026-10-02
+
+The native Meet feed, viewed-member profile and interest action are implemented locally against this exact repository and `D:\01_Projects\Mobile Apps\tunu-mobile`. This work is not deployed. Production architecture/configuration and schema are unchanged; no remote D1/R2 operations were performed.
+
+- `src/lib/services/discovery.ts` extracts the current web candidate eligibility, preferences, categories and ranking. `/app/swipe` calls it; native excludes seeded beta profiles. Self/incomplete/hidden/inactive/reported/blocked/incognito rules, age/distance and active-only TUNU+ filters are retained. Member ID breaks ranking ties for pagination. Distance still requires coordinates on both profiles.
+- `discovery-action.ts` extracts existing interest/pass/introduction/match side effects for web/native reuse. Duplicate interest returns canonical success before quota; reciprocal likes can repair a missing match. Reported/disabled seeded targets are rejected consistently with discovery. Native adds no messaging or push implementation.
+- `photo-access.ts` extracts original-photo access and its query. Public/match/approval rules and the existing web blurred-image behavior are preserved.
+- Added authenticated `GET /api/v1/meet`, `GET /api/v1/members/:id`, `POST /api/v1/members/:id/interest` (`{}` only), and `GET /api/v1/members/:id/photos/:photoId`. Explicit viewer-safe DTOs exclude email/DOB/coordinates/private answers/moderation/storage keys. Locked photos have null URLs; the binary endpoint rechecks current target eligibility and photo access with no-store headers.
+- The feed paginates the existing bounded 120-candidate pool. Cursors are viewer-bound, validated and return an actionable refresh error when their anchor disappears. Ranking changes between requests are not a frozen snapshot; native deduplicates pages. Direct member lookup applies the same filters to the target without dropping it solely because it falls outside the feed cap, including reopening an outgoing interest.
+- `npm test` includes real-SQL Meet regression coverage. `npm run test:meet:local` exercises actual localhost auth/onboarding/photo/discovery/interest APIs against local D1/R2, including bidirectional blocks, inactive statuses, duplicates, reciprocal matching and match/approval/revocation photo access. It refuses nonlocal hosts/remote bindings. Optional `TUNU_QA_KEEP=1` writes retained disposable account credentials only to the OS temp directory.
+
+Backend tests/typecheck/build and native tests/typecheck/lint/Expo Doctor (21/21) passed. Android evidence, full audit, limitations and next scope are documented in native `MEET_DISCOVERY.md` and `HANDOVER.md`. Existing local `dev:android` package script and generated `next-env.d.ts` changes predated this milestone and remain local. Do not include ignored environment/state, device screenshots or temporary credential files in a future checkpoint.
+
+Next recommended milestone is native block/report controls, followed by Interests/Matches navigation. Neither has started. iOS/physical-device QA, native discovery preference editing, lists and photo-approval controls remain follow-ups. The historical production handover below remains unchanged.
+
 This file replaces the older September 12 handover assumptions. For production domain/PWA debugging, `DOMAIN_SPLIT_STATUS.md` is authoritative and must be read before proposing architecture changes.
 
 ## Repository and production basics
