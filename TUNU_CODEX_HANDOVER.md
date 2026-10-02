@@ -1,6 +1,14 @@
 # TUNU current handover
 
-_Last refreshed: 2026-09-16_
+_Last refreshed: 2026-10-03 (local native milestone; historical production notes retained)_
+
+## Local member safety milestone — 2026-10-03
+
+Native viewed-member Block/Report are implemented and verified locally against this repository. See MEMBER_SAFETY.md and native HANDOVER.md for contracts, audit, Android evidence and replay. The existing web safety mutations are shared through safety.ts, with one existing reason list, authenticated versioned endpoints, canonical persisted results and safe native report retries using the existing report primary key. No schema/migration, dependency or production configuration change. The existing suspended/banned/deleted restriction policy now also covers the web safety route, which previously omitted that check.
+
+Backend tests/typecheck/build and native tests/typecheck/lint/Doctor (21/21) pass. Emulator-5554 verified Block confirmation/cancellation/removal/unavailable route and Report reason/details/connection failure/retry/submission confirmation/removal. Actual local HTTP/SQL verified reverse block exclusion, preserved interest, one open report after retry and reporter-only exclusion. Screenshots/credentials/helpers stay outside repository commits. The two pre-existing local dev:android/next-env.d.ts changes are preserved; the package test addition is new safety work. This safety milestone is included in a local checkpoint and has not been pushed/deployed. No remote operations. Interests/Matches work has not started; iOS/physical devices and broad accessibility remain unverified.
+
+The following Meet entry records the preceding checkpoint; its recommended safety follow-up is now completed above.
 
 ## Local native Meet milestone — 2026-10-02
 

@@ -19,7 +19,7 @@
     "admin:grant": "node scripts/grant-admin.mjs",
     "admin:revoke": "node scripts/revoke-admin.mjs",
     "prebuild": "npm run clean:next && npm run cf-typegen",
-    "test": "node scripts/test-onboarding-photos.cjs && node scripts/test-meet.cjs",
+    "test": "node scripts/test-onboarding-photos.cjs && node scripts/test-meet.cjs && node scripts/test-safety.cjs",
     "test:meet:local": "node scripts/qa-native-meet.mjs",
     "test:onboarding:local": "node scripts/qa-native-onboarding.mjs"
   },

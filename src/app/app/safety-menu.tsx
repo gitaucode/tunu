@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CircleCheck, ShieldCheck, X } from "lucide-react";
+import { SAFETY_REASONS } from "@/lib/safety-reasons";
 import styles from "./safety-menu.module.css";
 
 type Props = {
@@ -122,12 +123,7 @@ export default function SafetyMenu({ targetUserId, displayName, conversationId =
                 <header><div><span>SAFETY</span><h2>Report {displayName}</h2></div><button type="button" onClick={() => setReportOpen(false)} aria-label="Close"><X size={19} {...iconProps} /></button></header>
                 <label>What&apos;s the concern?
                   <select value={category} onChange={(event) => setCategory(event.target.value)}>
-                    <option value="safety_concern">Safety concern</option>
-                    <option value="harassment">Harassment</option>
-                    <option value="fake_profile">Fake or misleading profile</option>
-                    <option value="spam">Spam or solicitation</option>
-                    <option value="inappropriate_content">Inappropriate content</option>
-                    <option value="other">Something else</option>
+                    {SAFETY_REASONS.map(reason => <option key={reason.id} value={reason.id}>{reason.label}</option>)}
                   </select>
                 </label>
                 <label>Anything else we should know? <small>Optional</small>
