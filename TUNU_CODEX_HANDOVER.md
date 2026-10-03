@@ -1,6 +1,12 @@
 # TUNU current handover
 
-_Last refreshed: 2026-10-03 (local native milestone; historical production notes retained)_
+_Last refreshed: 2026-10-04 (local native milestone; historical production notes retained)_
+
+## Local core messaging milestone — 2026-10-04
+
+Core text messaging is implemented locally; see MESSAGING.md and the native repository's MESSAGING.md. Shared messaging.ts powers the existing web page/legacy routes and authenticated native conversation list/history/send/read/resolve/primary-photo routes. Matches create the same canonical conversation as before. Sender identity comes from session; live participant membership, both account restrictions and bidirectional blocks are enforced, including inside conditional writes. Existing report/paused/discovery-hidden chat semantics remain. Plain trimmed 1–2000-character text, stable tuple pagination, canonical UUID retry timestamps, safe DTOs and existing unread markers are implemented. No new schema, dependency, production config, realtime infrastructure or remote operation.
+
+Backend tests/typecheck and one-worker production build pass. Existing Better Auth prerender schema warnings remain. Local HTTP/D1/R2 verify canonical conversation for A/B, actual Android sends, private-photo denial, safe DTOs, older pages, unread clearing and duplicate replay without another row/notification. Native emulator-5554 verifies two-way A/B replies, keyboard-open sending, latest/older scrolling, unread state, offline/retry, force-stop/reopen and profile Block cleanup/stale-route denial. Both accounts are denied history/send/read/photo/resolve after the actual block; 59 historical rows remain and no blocked row is inserted. Native MESSAGING.md records the completed evidence and temporary emulator graphics recovery settings/ANR limitations. Core messaging is included in a local checkpoint; it remains unpushed. The pre-existing dev:android addition, generated next-env.d.ts development imports and untracked scripts/qa-native-connections.mjs are retained. Credentials/helpers/screenshot captures stay outside milestone files.
 
 ## Local Interests and Matches milestone — 2026-10-03
 

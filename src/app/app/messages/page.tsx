@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Inbox } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { conversationRows, messageRows } from "@/lib/services/messaging";
 import { buildConversationStarters } from "@/lib/conversation-starters";
 import { ArrowLeftIcon } from "@/components/directional-icons";
 import OfficialBadge from "@/components/official-badge";
@@ -17,18 +18,6 @@ type SearchParams = Promise<{ conversation?: string }>;
 
 const TUNU_TEAM_CONVERSATION_ID = "tunu-team";
 
-type ConversationRow = {
-  id: string;
-  last_message_at: number | null;
-  other_user_id: string;
-  display_name: string;
-  photo_id: string | null;
-  last_message: string | null;
-  unread_count: number;
-  interest_label: string | null;
-  prompt_answer: string | null;
-};
-
 type MessageRow = {
   id: string;
   sender_id: string;
@@ -42,38 +31,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
   if (!session) redirect("/login");
 
   const env = await getCloudflareEnv();
-  const rows = await env.DB.prepare(`
-    SELECT
-      c.id,
-      c.last_message_at,
-      CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END AS other_user_id,
-      p.display_name,
-      pp.id AS photo_id,
-      (SELECT i.label FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = p.user_id ORDER BY i.label ASC LIMIT 1) AS interest_label,
-      (SELECT pr.answer FROM profile_prompts pr WHERE pr.user_id = p.user_id ORDER BY pr.position ASC LIMIT 1) AS prompt_answer,
-      (
-        SELECT msg.body
-        FROM messages msg
-        WHERE msg.conversation_id = c.id AND msg.deleted_at IS NULL
-        ORDER BY msg.created_at DESC
-        LIMIT 1
-      ) AS last_message,
-      (
-        SELECT COUNT(*)
-        FROM messages unread
-        WHERE unread.conversation_id = c.id
-          AND unread.sender_id <> ?
-          AND unread.read_at IS NULL
-          AND unread.deleted_at IS NULL
-      ) AS unread_count
-    FROM conversations c
-    JOIN matches m ON m.id = c.match_id
-    JOIN profiles p ON p.user_id = CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END
-    LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-    WHERE m.unmatched_at IS NULL
-      AND (m.user_a_id = ? OR m.user_b_id = ?)
-    ORDER BY COALESCE(c.last_message_at, c.created_at) DESC
-  `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<ConversationRow>();
+  const rows = { results: (await conversationRows(env, session.user.id)).map(row => ({ ...row, other_user_id: row.recipient_id })) };
 
   const requested = (await searchParams).conversation;
   const active = requested === TUNU_TEAM_CONVERSATION_ID
@@ -95,14 +53,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
       prompt_answer: convo.prompt_answer,
     } : null;
 
-    const messageRows = await env.DB.prepare(`
-      SELECT id, sender_id, body, created_at, read_at
-      FROM messages
-      WHERE conversation_id = ? AND deleted_at IS NULL
-      ORDER BY created_at DESC
-      LIMIT 200
-    `).bind(active).all<MessageRow>();
-    messages = messageRows.results.reverse();
+    messages = await messageRows(env, session.user.id, active);
   }
 
   const conversations = [
