@@ -1,3 +1,4 @@
+import { canAccessConnection } from "@/lib/services/connections";
 import { z } from "zod";
 import type { CloudflareEnv } from "@/lib/cloudflare";
 import { getDiscoveryPool, countryName } from "@/lib/services/discovery";
@@ -28,51 +29,61 @@ export async function requireMeetViewer(env: CloudflareEnv, viewerId: string) {
   if (!viewer.profile_completed_at) throw new MeetError("ONBOARDING_REQUIRED", "Complete your profile to meet members.", 403);
   if (env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim() && !viewer.verified) throw new MeetError("EMAIL_VERIFICATION_REQUIRED", "Verify your email before meeting members.", 403);
 }
-async function poolFor(env: CloudflareEnv, viewerId: string, targetId: string | null = null) {
+async function poolFor(env: CloudflareEnv, viewerId: string, targetId: string | null = null, connection = false) {
   await requireMeetViewer(env, viewerId);
-  const pool = await getDiscoveryPool(env, viewerId, null, true, targetId);
+  const pool = await getDiscoveryPool(env, viewerId, null, true, targetId, connection);
   if (pool.appSettings.maintenanceMode) throw new MeetError("MAINTENANCE", pool.appSettings.maintenanceMessage, 503);
   // Native ships real members only; do not introduce beta/sample profiles.
   return pool.ranked.filter(member => !member.is_seeded);
 }
-async function relationship(env: CloudflareEnv, viewerId: string, memberId: string) {
-  const row = await env.DB.prepare(`SELECT
-    EXISTS(SELECT 1 FROM likes WHERE sender_id = ? AND recipient_id = ?) AS sent,
-    EXISTS(SELECT 1 FROM matches WHERE unmatched_at IS NULL AND ((user_a_id = ? AND user_b_id = ?) OR (user_a_id = ? AND user_b_id = ?))) AS matched,
-    EXISTS(SELECT 1 FROM photo_access WHERE owner_user_id = ? AND viewer_user_id = ? AND revoked_at IS NULL) AS approved`)
-    .bind(viewerId, memberId, viewerId, memberId, memberId, viewerId, memberId, viewerId).first<{ sent: number; matched: number; approved: number }>();
-  return { sent: Boolean(row?.sent), matched: Boolean(row?.matched), approved: Boolean(row?.approved) };
-}
 type Candidate = Awaited<ReturnType<typeof getDiscoveryPool>>["ranked"][number];
-async function publicMember(env: CloudflareEnv, viewerId: string, member: Candidate, full: boolean) {
-  const [state, photos, prompts, interests] = await Promise.all([
-    relationship(env, viewerId, member.user_id),
-    env.DB.prepare("SELECT id, visibility FROM profile_photos WHERE user_id = ? ORDER BY is_primary DESC, position ASC, created_at ASC LIMIT 6").bind(member.user_id).all<{ id: string; visibility: PhotoVisibility }>(),
-    env.DB.prepare("SELECT prompt_key, answer FROM profile_prompts WHERE user_id = ? ORDER BY position ASC LIMIT 3").bind(member.user_id).all<{ prompt_key: string; answer: string }>(),
-    env.DB.prepare("SELECT i.id, i.label FROM profile_interests pi JOIN interests i ON i.id = pi.interest_id WHERE pi.user_id = ? ORDER BY i.label ASC").bind(member.user_id).all<{ id: string; label: string }>(),
-  ]);
-  const visiblePhotos = photos.results.map(photo => {
-    const allowed = canSeeOriginalPhoto(photo.visibility, false, false, state.matched, state.approved);
-    return { visibility: photo.visibility, locked: !allowed, url: allowed ? `/api/v1/members/${member.user_id}/photos/${photo.id}` : null };
-  });
-  return {
-    id: member.user_id, displayName: member.display_name, age: member.age,
-    location: [member.city, countryName(member.country_code)].filter(Boolean).join(", "),
-    distance: member.show_distance && member.distance != null ? member.distance < 1 ? "Less than 1 km away" : `${Math.round(member.distance)} km away` : null,
-    bio: full ? member.bio : member.bio.slice(0, 180),
-    interests: full ? interests.results : interests.results.slice(0, 5), sharedInterests: member.sharedInterests,
-    prompts: prompts.results.slice(0, full ? 3 : 1).map(prompt => ({ question: PROFILE_PROMPT_LABELS[prompt.prompt_key] || "In my words", answer: prompt.answer })),
-    intention: member.dating_intention ? labelFor(DATING_INTENTION_OPTIONS, member.dating_intention) : null,
-    orientation: member.public_orientation?.replaceAll("_", " ") || null,
-    zodiac: member.public_zodiac ? zodiacDisplay(member.public_zodiac) : null,
-    verified: Boolean(member.is_verified), plus: Boolean(member.is_plus),
-    photos: full ? visiblePhotos : visiblePhotos.slice(0, 1),
-    interest: state.matched ? "matched" as const : state.sent ? "sent" as const : "none" as const,
-  };
+export async function publicMember(env: CloudflareEnv, viewerId: string, member: Candidate, full: boolean) {
+  return (await publicMembers(env, viewerId, [member], full))[0];
 }
+// Bounded pages hydrate in four shared queries, not a full discovery lookup per card.
+export async function publicMembers(env: CloudflareEnv, viewerId: string, members: Candidate[], full: boolean) {
+  if (!members.length) return [];
+  const ids = members.map(member => member.user_id);
+  const placeholders = ids.map(() => "?").join(",");
+  const [states, photos, prompts, interests] = await Promise.all([
+    env.DB.prepare(`WITH viewer AS (SELECT ? AS id) SELECT p.user_id,
+      EXISTS(SELECT 1 FROM likes WHERE sender_id=v.id AND recipient_id=p.user_id) AS sent,
+      EXISTS(SELECT 1 FROM matches WHERE unmatched_at IS NULL AND ((user_a_id=v.id AND user_b_id=p.user_id) OR (user_a_id=p.user_id AND user_b_id=v.id))) AS matched,
+      EXISTS(SELECT 1 FROM photo_access WHERE owner_user_id=p.user_id AND viewer_user_id=v.id AND revoked_at IS NULL) AS approved
+      FROM profiles p CROSS JOIN viewer v WHERE p.user_id IN (${placeholders})`).bind(viewerId,...ids).all<{user_id:string;sent:number;matched:number;approved:number}>(),
+    env.DB.prepare(`SELECT user_id,id,visibility FROM profile_photos WHERE user_id IN (${placeholders}) ORDER BY is_primary DESC,position ASC,created_at ASC`).bind(...ids).all<{user_id:string;id:string;visibility:PhotoVisibility}>(),
+    env.DB.prepare(`SELECT user_id,prompt_key,answer FROM profile_prompts WHERE user_id IN (${placeholders}) ORDER BY position ASC`).bind(...ids).all<{user_id:string;prompt_key:string;answer:string}>(),
+    env.DB.prepare(`SELECT pi.user_id,i.id,i.label FROM profile_interests pi JOIN interests i ON i.id=pi.interest_id WHERE pi.user_id IN (${placeholders}) ORDER BY i.label ASC`).bind(...ids).all<{user_id:string;id:string;label:string}>(),
+  ]);
+  return members.map(member => {
+    const row = states.results.find(row => row.user_id === member.user_id);
+    const state = { sent:Boolean(row?.sent), matched:Boolean(row?.matched), approved:Boolean(row?.approved) };
+    const memberInterests = interests.results.filter(interest => interest.user_id === member.user_id).map(({ id, label }) => ({ id, label }));
+    const visiblePhotos = photos.results.filter(photo => photo.user_id === member.user_id).slice(0,6).map(photo => {
+      const allowed = canSeeOriginalPhoto(photo.visibility, false, false, state.matched, state.approved);
+      return { visibility: photo.visibility, locked: !allowed, url: allowed ? `/api/v1/members/${member.user_id}/photos/${photo.id}` : null };
+    });
+    return {
+      id: member.user_id, displayName: member.display_name, age: member.age,
+      location: [member.city, countryName(member.country_code)].filter(Boolean).join(", "),
+      distance: member.show_distance && member.distance != null ? member.distance < 1 ? "Less than 1 km away" : `${Math.round(member.distance)} km away` : null,
+      bio: full ? member.bio : member.bio.slice(0, 180),
+      interests: full ? memberInterests : memberInterests.slice(0, 5), sharedInterests: member.sharedInterests,
+      prompts: prompts.results.filter(prompt => prompt.user_id === member.user_id).slice(0, full ? 3 : 1).map(prompt => ({ question: PROFILE_PROMPT_LABELS[prompt.prompt_key] || "In my words", answer: prompt.answer })),
+      intention: member.dating_intention ? labelFor(DATING_INTENTION_OPTIONS, member.dating_intention) : null,
+      orientation: member.public_orientation?.replaceAll("_", " ") || null,
+      zodiac: member.public_zodiac ? zodiacDisplay(member.public_zodiac) : null,
+      verified: Boolean(member.is_verified), plus: Boolean(member.is_plus),
+      photos: full ? visiblePhotos : visiblePhotos.slice(0, 1),
+      interest: state.matched ? "matched" as const : state.sent ? "sent" as const : "none" as const,
+    };
+  });
+}
+
 export async function requireNativeMemberAccess(env: CloudflareEnv, viewerId: string, memberId: string) {
   if (!memberIdSchema.safeParse(memberId).success || memberId === viewerId) throw new MeetError("MEMBER_UNAVAILABLE", "This profile is no longer available.", 404);
-  const member = (await poolFor(env, viewerId, memberId)).find(member => member.user_id === memberId);
+  const connection = await canAccessConnection(env, viewerId, memberId);
+  const member = (await poolFor(env, viewerId, memberId, connection)).find(member => member.user_id === memberId);
   if (!member) throw new MeetError("MEMBER_UNAVAILABLE", "This profile is no longer available.", 404);
   return member;
 }
@@ -88,6 +99,6 @@ export async function getNativeMeet(env: CloudflareEnv, viewerId: string, cursor
   const excluded = new Set(sent.results.map(row => row.recipient_id));
   const remaining = pool.slice(index + 1).filter(member => !excluded.has(member.user_id));
   const page = remaining.slice(0, limit);
-  return { members: await Promise.all(page.map(member => publicMember(env, viewerId, member, false))),
+  return { members: await publicMembers(env, viewerId, page, false),
     nextCursor: remaining.length > limit ? encodeMeetCursor(page[page.length - 1].user_id, viewerId) : null };
 }

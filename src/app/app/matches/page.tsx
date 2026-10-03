@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ChevronRight, Heart, Inbox, Send } from "lucide-react";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { getCurrentSession } from "@/lib/session";
+import { getConnectionCounts, getConnectionRows, type ConnectionRow } from "@/lib/services/connections";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import PlusMemberBadge from "@/components/plus-member-badge";
 import PlusNudge from "../plus-nudge";
@@ -16,29 +17,8 @@ import styles from "./matches.module.css";
 
 type Tab = "matches" | "likes" | "sent";
 
-type MatchRow = {
-  match_id: string;
-  conversation_id: string | null;
-  user_id: string;
-  display_name: string;
-  photo_id: string | null;
-  created_at: number;
-  has_photo_access: number;
-  last_message: string | null;
-  last_message_at: number | null;
-  is_plus: number;
-};
-
-type InterestRow = {
-  user_id: string;
-  display_name: string;
-  date_of_birth: string;
-  city: string | null;
-  photo_id: string | null;
-  visibility: "public" | "after_match" | "approval_required" | null;
-  created_at: number;
-  is_plus: number;
-};
+type MatchRow = ConnectionRow;
+type InterestRow = ConnectionRow;
 
 function getAge(dateOfBirth: string) {
   const today = new Date();
@@ -67,61 +47,6 @@ function sentLabel(createdAt: number) {
   return `Sent ${new Date(createdAt * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 }
 
-const INCOMING_LIST_SQL = `
-  SELECT l.sender_id AS user_id, p.display_name, p.date_of_birth, p.city,
-    pp.id AS photo_id, pp.visibility, l.created_at,
-    CASE WHEN EXISTS (
-      SELECT 1 FROM tunu_plus_entitlements tpe
-      WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
-    ) THEN 1 ELSE 0 END AS is_plus
-  FROM likes l
-  JOIN profiles p ON p.user_id = l.sender_id
-  JOIN users u ON u.id = l.sender_id
-  LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-  WHERE l.recipient_id = ?
-    AND u.status = 'active'
-    AND NOT EXISTS (SELECT 1 FROM likes mine WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id)
-    AND NOT EXISTS (
-      SELECT 1 FROM blocks b
-      WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
-         OR (b.blocker_id = l.sender_id AND b.blocked_id = ?)
-    )
-  ORDER BY l.created_at DESC
-`;
-
-const OUTGOING_LIST_SQL = `
-  SELECT l.recipient_id AS user_id, p.display_name, p.date_of_birth, p.city,
-    pp.id AS photo_id, pp.visibility, l.created_at,
-    CASE WHEN EXISTS (
-      SELECT 1 FROM tunu_plus_entitlements tpe
-      WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
-    ) THEN 1 ELSE 0 END AS is_plus
-  FROM likes l
-  JOIN profiles p ON p.user_id = l.recipient_id
-  JOIN users u ON u.id = l.recipient_id
-  LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-  WHERE l.sender_id = ?
-    AND u.status = 'active'
-    AND NOT EXISTS (SELECT 1 FROM likes theirs WHERE theirs.sender_id = l.recipient_id AND theirs.recipient_id = l.sender_id)
-    AND NOT EXISTS (
-      SELECT 1 FROM blocks b
-      WHERE (b.blocker_id = ? AND b.blocked_id = l.recipient_id)
-         OR (b.blocker_id = l.recipient_id AND b.blocked_id = ?)
-    )
-    AND (
-      COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
-      OR NOT EXISTS (
-        SELECT 1 FROM tunu_plus_entitlements tpe
-        WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
-      )
-      OR EXISTS (
-        SELECT 1 FROM likes incognito_like
-        WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = l.sender_id
-      )
-    )
-  ORDER BY l.created_at DESC
-`;
-
 export default async function MatchesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
@@ -130,62 +55,10 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
   const activeTab: Tab = params.tab === "likes" || params.tab === "sent" ? params.tab : "matches";
   const env = await getCloudflareEnv();
 
-  const [matchCountRow, incomingCountRow, outgoingCountRow, plusStatus] = await Promise.all([
-    env.DB.prepare(`
-      SELECT COUNT(*) AS count
-      FROM matches m
-      JOIN profiles p ON p.user_id = CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END
-      JOIN users u ON u.id = p.user_id
-      WHERE m.unmatched_at IS NULL AND u.status = 'active'
-        AND (m.user_a_id = ? OR m.user_b_id = ?)
-        AND NOT EXISTS (
-          SELECT 1 FROM blocks b
-          WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
-             OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
-        )
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
-    env.DB.prepare(`
-      SELECT COUNT(*) AS count
-      FROM likes l
-      JOIN users u ON u.id = l.sender_id
-      WHERE l.recipient_id = ? AND u.status = 'active'
-        AND NOT EXISTS (SELECT 1 FROM likes mine WHERE mine.sender_id = ? AND mine.recipient_id = l.sender_id)
-        AND NOT EXISTS (
-          SELECT 1 FROM blocks b
-          WHERE (b.blocker_id = ? AND b.blocked_id = l.sender_id)
-             OR (b.blocker_id = l.sender_id AND b.blocked_id = ?)
-        )
-    `).bind(session.user.id, session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
-    env.DB.prepare(`
-      SELECT COUNT(*) AS count
-      FROM likes l
-      JOIN users u ON u.id = l.recipient_id
-      JOIN profiles p ON p.user_id = l.recipient_id
-      WHERE l.sender_id = ? AND u.status = 'active'
-        AND NOT EXISTS (SELECT 1 FROM likes theirs WHERE theirs.sender_id = l.recipient_id AND theirs.recipient_id = l.sender_id)
-        AND NOT EXISTS (
-          SELECT 1 FROM blocks b
-          WHERE (b.blocker_id = ? AND b.blocked_id = l.recipient_id)
-             OR (b.blocker_id = l.recipient_id AND b.blocked_id = ?)
-        )
-        AND (
-          COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
-          OR NOT EXISTS (
-            SELECT 1 FROM tunu_plus_entitlements tpe
-            WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
-          )
-          OR EXISTS (
-            SELECT 1 FROM likes incognito_like
-            WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = l.sender_id
-          )
-        )
-    `).bind(session.user.id, session.user.id, session.user.id).first<{ count: number }>(),
-    getTunuPlusStatus(env, session.user.id),
-  ]);
-
-  const matchCount = Number(matchCountRow?.count || 0);
-  const incomingCount = Number(incomingCountRow?.count || 0);
-  const outgoingCount = Number(outgoingCountRow?.count || 0);
+  const [counts, plusStatus] = await Promise.all([getConnectionCounts(env, session.user.id), getTunuPlusStatus(env, session.user.id)]);
+  const matchCount = counts.matches;
+  const incomingCount = counts.received;
+  const outgoingCount = counts.sent;
 
   let matches: MatchRow[] = [];
   let people: InterestRow[] = [];
@@ -196,44 +69,20 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
     const [privatePhotoCount, matchRows] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) AS count FROM profile_photos WHERE user_id = ? AND visibility = 'approval_required'")
         .bind(session.user.id).first<{ count: number }>(),
-      env.DB.prepare(`
-        SELECT m.id AS match_id, c.id AS conversation_id, p.user_id, p.display_name,
-          pp.id AS photo_id, m.created_at,
-          CASE WHEN EXISTS (
-            SELECT 1 FROM tunu_plus_entitlements tpe
-            WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
-          ) THEN 1 ELSE 0 END AS is_plus,
-          CASE WHEN pa.viewer_user_id IS NOT NULL THEN 1 ELSE 0 END AS has_photo_access,
-          (SELECT msg.body FROM messages msg WHERE msg.conversation_id = c.id AND msg.deleted_at IS NULL ORDER BY msg.created_at DESC LIMIT 1) AS last_message,
-          (SELECT msg.created_at FROM messages msg WHERE msg.conversation_id = c.id AND msg.deleted_at IS NULL ORDER BY msg.created_at DESC LIMIT 1) AS last_message_at
-        FROM matches m
-        JOIN profiles p ON p.user_id = CASE WHEN m.user_a_id = ? THEN m.user_b_id ELSE m.user_a_id END
-        JOIN users u ON u.id = p.user_id
-        LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
-        LEFT JOIN conversations c ON c.match_id = m.id
-        LEFT JOIN photo_access pa ON pa.owner_user_id = ? AND pa.viewer_user_id = p.user_id AND pa.revoked_at IS NULL
-        WHERE m.unmatched_at IS NULL AND u.status = 'active'
-          AND (m.user_a_id = ? OR m.user_b_id = ?)
-          AND NOT EXISTS (
-            SELECT 1 FROM blocks b
-            WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
-               OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
-          )
-        ORDER BY COALESCE(c.last_message_at, m.created_at) DESC
-      `).bind(session.user.id, session.user.id, session.user.id, session.user.id, session.user.id, session.user.id).all<MatchRow>(),
+      getConnectionRows(env, session.user.id, "matches"),
     ]);
-    matches = matchRows.results;
+    matches = matchRows;
     hasApprovalPhotos = Number(privatePhotoCount?.count || 0) > 0;
   } else if (activeTab === "likes" && plusStatus.active) {
     const [peopleRows, viewerPhoto] = await Promise.all([
-      env.DB.prepare(INCOMING_LIST_SQL).bind(session.user.id, session.user.id, session.user.id, session.user.id).all<InterestRow>(),
+      getConnectionRows(env, session.user.id, "received"),
       env.DB.prepare("SELECT id FROM profile_photos WHERE user_id = ? AND is_primary = 1 LIMIT 1").bind(session.user.id).first<{ id: string }>(),
     ]);
-    people = peopleRows.results;
+    people = peopleRows;
     viewerPhotoId = viewerPhoto?.id || null;
   } else if (activeTab === "sent") {
-    const peopleRows = await env.DB.prepare(OUTGOING_LIST_SQL).bind(session.user.id, session.user.id, session.user.id).all<InterestRow>();
-    people = peopleRows.results;
+    const peopleRows = await getConnectionRows(env, session.user.id, "sent");
+    people = peopleRows;
   }
 
   const stories = matches.slice(0, 8);

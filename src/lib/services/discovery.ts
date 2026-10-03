@@ -101,7 +101,7 @@ function matchesDiscovery(candidate: RankedCandidate, key: DiscoveryKey, viewerC
 
 
 // Shared web/native pool: preserve web candidate cap, eligibility, filters and ranking.
-export async function getDiscoveryPool(env: CloudflareEnv, viewerId: string, discoveryKey: DiscoveryKey | null = null, includeInterested = false, targetId: string | null = null) {
+export async function getDiscoveryPool(env: CloudflareEnv, viewerId: string, discoveryKey: DiscoveryKey | null = null, includeInterested = false, targetId: string | null = null, connection = false, connectionIds: readonly string[] | null = null) {
   const [viewer, preferences, viewerInterests, candidates, appSettings, productSettings, plusStatus] = await Promise.all([
     env.DB.prepare(`
       SELECT p.city, p.latitude, p.longitude,
@@ -146,6 +146,7 @@ export async function getDiscoveryPool(env: CloudflareEnv, viewerId: string, dis
       LEFT JOIN profile_photos pp ON pp.user_id = p.user_id AND pp.is_primary = 1
       WHERE p.user_id <> ? AND p.profile_completed_at IS NOT NULL AND p.is_discoverable = 1 AND u.status = 'active'
         AND (? IS NULL OR p.user_id = ?)
+        ${connectionIds ? `AND p.user_id IN (${connectionIds.map(() => "?").join(",")})` : ""}
         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id) OR (b.blocker_id = p.user_id AND b.blocked_id = ?))
         AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = ? AND r.reported_user_id = p.user_id)
         AND (? = 1 OR NOT EXISTS (SELECT 1 FROM likes l WHERE l.sender_id = ? AND l.recipient_id = p.user_id))
@@ -159,6 +160,7 @@ export async function getDiscoveryPool(env: CloudflareEnv, viewerId: string, dis
             SELECT 1 FROM tunu_plus_entitlements tpe
             WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
           )
+          OR (? = 1 AND EXISTS (SELECT 1 FROM matches m WHERE m.unmatched_at IS NULL AND ((m.user_a_id = p.user_id AND m.user_b_id = ?) OR (m.user_b_id = p.user_id AND m.user_a_id = ?))))
           OR EXISTS (
             SELECT 1 FROM likes incognito_like
             WHERE incognito_like.sender_id = p.user_id AND incognito_like.recipient_id = ?
@@ -169,10 +171,14 @@ export async function getDiscoveryPool(env: CloudflareEnv, viewerId: string, dis
       viewerId,
       targetId,
       targetId,
+      ...(connectionIds || []),
       viewerId,
       viewerId,
       viewerId,
       includeInterested ? 1 : 0,
+      viewerId,
+      viewerId,
+      connection ? 1 : 0,
       viewerId,
       viewerId,
       viewerId,
@@ -202,14 +208,14 @@ export async function getDiscoveryPool(env: CloudflareEnv, viewerId: string, dis
       : null;
     const sharedInterests = candidate.interest_ids ? candidate.interest_ids.split("||").filter((id) => myInterests.has(id)).length : 0;
     return { ...candidate, age, distance, sharedInterests };
-  }).filter((candidate) => candidate.age >= minAge && candidate.age <= maxAge)
-    .filter((candidate) => showPrivatePhotoProfiles || !candidate.visibility || candidate.visibility === "public")
-    .filter((candidate) => candidate.distance == null || candidate.distance <= maxDistanceKm)
-    .filter((candidate) => !plusIntention || candidate.dating_intention === plusIntention)
-    .filter((candidate) => !plusInterestId || (candidate.interest_ids || "").split("||").includes(plusInterestId))
-    .filter((candidate) => !plusVerifiedOnly || Boolean(candidate.is_verified))
-    .filter((candidate) => !plusNewMembersOnly || (!candidate.is_seeded && Boolean(candidate.profile_completed_at && candidate.profile_completed_at >= newMemberCutoff)))
-    .filter((candidate) => !plusCompleteProfilesOnly || Number(candidate.photo_count || 0) >= 3)
+  }).filter((candidate) => connection || (candidate.age >= minAge && candidate.age <= maxAge))
+    .filter((candidate) => connection || (showPrivatePhotoProfiles || !candidate.visibility || candidate.visibility === "public"))
+    .filter((candidate) => connection || (candidate.distance == null || candidate.distance <= maxDistanceKm))
+    .filter((candidate) => connection || (!plusIntention || candidate.dating_intention === plusIntention))
+    .filter((candidate) => connection || (!plusInterestId || (candidate.interest_ids || "").split("||").includes(plusInterestId)))
+    .filter((candidate) => connection || (!plusVerifiedOnly || Boolean(candidate.is_verified)))
+    .filter((candidate) => connection || (!plusNewMembersOnly || (!candidate.is_seeded && Boolean(candidate.profile_completed_at && candidate.profile_completed_at >= newMemberCutoff))))
+    .filter((candidate) => connection || (!plusCompleteProfilesOnly || Number(candidate.photo_count || 0) >= 3))
     .filter((candidate) => !discoveryKey || matchesDiscovery(candidate, discoveryKey, viewer?.city || null))
     .sort((a, b) => {
       const aSameCity = viewer?.city && a.city?.toLowerCase() === viewer.city.toLowerCase() ? 1 : 0;

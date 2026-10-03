@@ -98,17 +98,30 @@ async function main() {
   db.prepare("DELETE FROM tunu_plus_entitlements WHERE user_id='viewer'").run();
   assert.equal((await meet.getNativeMember(env,'viewer','one')).id,'one');
   db.prepare("UPDATE dating_preferences SET min_age=40 WHERE user_id='viewer'").run();
-  await assert.rejects(meet.getNativeMember(env,'viewer','one'),e=>e.status===404);
-  console.log('PASS active-only premium filters and ordinary age preferences');
+  assert.equal((await meet.getNativeMember(env,'viewer','one')).id,'one'); // Existing connections survive discovery preference changes.
+  await assert.rejects(meet.getNativeMember(env,'viewer','incognito'),e=>e.status===404);
+  console.log('PASS active-only premium filters, ordinary discovery age preferences and preserved existing connections');
   db.prepare("UPDATE dating_preferences SET min_age=21,plus_verified_only=0 WHERE user_id='viewer'").run();
   db.prepare("UPDATE profiles SET latitude=-1.29,longitude=36.82 WHERE user_id='viewer'").run();
   db.prepare("UPDATE profiles SET latitude=0,longitude=40 WHERE user_id='one'").run();
-  await assert.rejects(meet.getNativeMember(env,'viewer','one'),e=>e.status===404);
+  assert.equal((await meet.getNativeMember(env,'viewer','one')).id,'one'); // Existing connections survive discovery preference changes.
+  assert.equal((await meet.getNativeMeet(env,'viewer',null,20)).members.some(member=>member.id==='one'),false);
   db.prepare("UPDATE profiles SET latitude=NULL,longitude=NULL WHERE user_id='one'").run();
   assert.equal((await meet.getNativeMember(env,'viewer','one')).distance,null);
   db.prepare("UPDATE profile_photos SET visibility='after_match' WHERE id='photo0'").run();
   db.prepare("UPDATE dating_preferences SET show_private_photo_profiles=0 WHERE user_id='viewer'").run();
-  await assert.rejects(meet.getNativeMember(env,'viewer','one'),e=>e.status===404);
+  assert.equal((await meet.getNativeMember(env,'viewer','one')).id,'one'); // Existing connections survive discovery preference changes.
+  db.prepare("UPDATE dating_preferences SET show_private_photo_profiles=1 WHERE user_id='viewer'").run();
+  account('search-only');
+  db.prepare("UPDATE dating_preferences SET min_age=40 WHERE user_id='viewer'").run();
+  await assert.rejects(meet.getNativeMember(env,'viewer','search-only'),e=>e.status===404);
+  db.prepare("UPDATE dating_preferences SET min_age=21 WHERE user_id='viewer'").run();
+  db.prepare("UPDATE profiles SET latitude=0,longitude=40 WHERE user_id='search-only'").run();
+  await assert.rejects(meet.getNativeMember(env,'viewer','search-only'),e=>e.status===404);
+  db.prepare("UPDATE profiles SET latitude=NULL,longitude=NULL WHERE user_id='search-only'").run();
+  db.prepare("INSERT INTO profile_photos(id,user_id,r2_key,blurred_r2_key,visibility,is_primary) VALUES('search-photo','search-only','search-original','search-blur','after_match',1)").run();
+  db.prepare("UPDATE dating_preferences SET show_private_photo_profiles=0 WHERE user_id='viewer'").run();
+  await assert.rejects(meet.getNativeMember(env,'viewer','search-only'),e=>e.status===404);
   db.prepare("UPDATE dating_preferences SET show_private_photo_profiles=1 WHERE user_id='viewer'").run();
   db.prepare("INSERT INTO likes(sender_id,recipient_id) VALUES('incognito','viewer')").run();
   assert.equal((await meet.getNativeMember(env,'viewer','incognito')).id,'incognito');
