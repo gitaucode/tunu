@@ -1,6 +1,2 @@
-/about /about.html 200
-/safety /safety.html 200
-/community /community.html 200
-/support /support.html 200
-/terms /terms.html 200
-/privacy /privacy.html 200
+# Cloudflare Pages serves .html files at clean URLs natively.
+# No explicit rewrites needed - /about serves about.html automatically.
