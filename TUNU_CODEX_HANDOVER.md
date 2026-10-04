@@ -1,5 +1,9 @@
 # TUNU current handover
 
+## Local Profile, Preferences and Privacy — 2026-10-04
+
+Implemented locally with shared existing web rules and authenticated native routes, section-based profile editing, photo management, preferences and privacy. Automated suites/typechecks/lint/Doctor and backend build pass; Android/local verification passes for edits/persistence, photos/order/main, preferences, cross-account privacy, free/active-Plus gates, hidden-chat retention and offline-save retry; see PROFILE_SETTINGS.md for evidence and limitations. Included in the local checkpoint; no schema/dependency change, push, deploy or remote migration. Backend pre-existing local files remain preserved.
+
 _Last refreshed: 2026-10-04 (local native milestone; historical production notes retained)_
 
 ## Local core messaging milestone — 2026-10-04
