@@ -1,5 +1,9 @@
 # TUNU current handover
 
+## Local photo approval management — 2026-10-04
+
+Native Photos/Privacy -> Photo access manages the existing per-member grant with eligible active matches, canonical Approve and confirmed Revoke, safe previews, refresh/pagination and failure/retry. No pending request/denial operation exists in the web product; none is invented. Shared web/native service uses existing photo_access and live match/account/safety checks. Local Android verifies approve/revoke, viewer and owner force-stop/reopen, and offline revoke/retry; local cross-account routes verify stale access denial, privacy transitions, unmatch/rematch and block. Automated suites/typechecks/lint/Doctor and backend build pass (existing prerender schema warnings remain). See PHOTO_APPROVALS.md for the audit, contracts, evidence, build result and limits. Milestone is included in the local checkpoint; no push/deploy/remote migration, schema/dependency change or notification work. Pre-existing backend changes and local QA artifacts remain outside milestone scope.
+
 ## Local Profile, Preferences and Privacy — 2026-10-04
 
 Implemented locally with shared existing web rules and authenticated native routes, section-based profile editing, photo management, preferences and privacy. Automated suites/typechecks/lint/Doctor and backend build pass; Android/local verification passes for edits/persistence, photos/order/main, preferences, cross-account privacy, free/active-Plus gates, hidden-chat retention and offline-save retry; see PROFILE_SETTINGS.md for evidence and limitations. Included in the local checkpoint; no schema/dependency change, push, deploy or remote migration. Backend pre-existing local files remain preserved.
