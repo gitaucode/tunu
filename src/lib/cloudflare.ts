@@ -17,6 +17,8 @@ export type CloudflareEnv = {
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
+  EXPO_PUSH_ENABLED?: string;
+  EXPO_ACCESS_TOKEN?: string;
   PAYSTACK_SECRET_KEY?: string;
   PAYSTACK_PLAN_KES_WEEKLY?: string;
   PAYSTACK_PLAN_KES_MONTHLY?: string;

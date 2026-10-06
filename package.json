@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:android": "next dev --hostname 0.0.0.0 --port 3000",
     "build": "next build",
     "lint": "tsc --noEmit",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
@@ -19,7 +20,7 @@
     "admin:grant": "node scripts/grant-admin.mjs",
     "admin:revoke": "node scripts/revoke-admin.mjs",
     "prebuild": "npm run clean:next && npm run cf-typegen",
-    "test": "node scripts/test-onboarding-photos.cjs && node scripts/test-meet.cjs && node scripts/test-safety.cjs && node scripts/test-connections.cjs && node scripts/test-messaging.cjs && node scripts/test-profile-settings.cjs && node scripts/test-photo-approvals.cjs",
+    "test": "node scripts/test-onboarding-photos.cjs && node scripts/test-meet.cjs && node scripts/test-safety.cjs && node scripts/test-connections.cjs && node scripts/test-messaging.cjs && node scripts/test-profile-settings.cjs && node scripts/test-photo-approvals.cjs && node scripts/test-push-notifications.cjs",
     "test:meet:local": "node scripts/qa-native-meet.mjs",
     "test:onboarding:local": "node scripts/qa-native-onboarding.mjs"
   },

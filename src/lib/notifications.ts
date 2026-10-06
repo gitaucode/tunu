@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CloudflareEnv } from "@/lib/cloudflare";
+import { sendExpoNotification, notificationEligible } from "@/lib/services/native-push";
 import { sendTunuEmail } from "@/lib/email";
 
 export type TunuNotificationType = "like" | "introduction" | "match" | "message";
@@ -244,6 +245,7 @@ function queueNotificationDelivery(
 ) {
   const task = Promise.allSettled([
     sendPushNotification(env, userId, type),
+    sendExpoNotification(env, userId, type, notificationId, payload),
     sendActivityEmail(env, userId, type, notificationId, createdAt, payload),
   ]).then((results) => {
     for (const result of results) {
@@ -261,10 +263,15 @@ function queueNotificationDelivery(
 export async function createNotification(env: CloudflareEnv, input: NotificationInput) {
   const id = crypto.randomUUID();
   const createdAt = input.createdAt ?? Math.floor(Date.now() / 1000);
-  await env.DB.prepare(`
-    INSERT INTO notifications (id, user_id, type, payload_json, created_at)
-    VALUES (?, ?, ?, ?, ?)
-  `).bind(id, input.userId, input.type, JSON.stringify(input.payload || {}), createdAt).run();
+  const payload = input.payload || {};
+  const nativeEvent = input.type === "like" || input.type === "match" || input.type === "message";
+  if (nativeEvent && !await notificationEligible(env, input.userId, input.type, payload)) return null;
+  const event = input.type === "message" ? payload.messageId : input.type === "match" ? payload.matchId : input.type === "like" ? `${payload.senderId}:${createdAt}` : null;
+  const result = await env.DB.prepare(`
+    INSERT OR IGNORE INTO notifications (id, user_id, type, payload_json, created_at, event_key)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).bind(id, input.userId, input.type, JSON.stringify(payload), createdAt, event == null ? null : String(event)).run();
+  if (!result.meta.changes) return null;
   queueNotificationDelivery(env, input.userId, input.type, id, createdAt, input.payload || {});
   return id;
 }
