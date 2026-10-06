@@ -1,211 +1,265 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#fff8ef">
-  <meta name="description" content="TUNU is a lesbian dating space built to make meeting women, matching and starting a conversation feel easy, safe and fun.">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="TUNU">
-  <title>TUNU — Lesbian dating, made easy</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="manifest" href="/manifest.json">
-  <link rel="apple-touch-icon" href="/pwa/tunu-180.png">
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fff8ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TUNU">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/pwa/tunu-180.png">
+<title>tunu — dating for women who love women</title>
+<meta name="theme-color" content="#0B0710">
+<meta name="description" content="Dating for women who love women. Verified, private until you say otherwise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="header shell">
-  <a class="wordmark" href="#" aria-label="TUNU home">tunu<span aria-hidden="true">✳</span></a>
-  <nav id="marketing-nav" aria-label="Main navigation">
-    <a href="#why-tunu">Why TUNU</a>
-    <a href="#how-it-works">How it works</a>
-    <a href="#safety">Safety</a>
-  </nav>
-  <div class="header-actions">
-    <button class="pill-button small" type="button" data-install-tunu>Install TUNU <svg class="button-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a href="/" aria-label="tunu home"><img class="nav-logo" src="images/brand/tunu-lockup-horizontal.png" alt="tunu"></a>
+    <input type="checkbox" id="nav-toggle" class="nav-toggle">
+    <label for="nav-toggle" class="nav-burger">Menu</label>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/about">About</a>
+      <a href="/safety">Safety</a>
+      <a href="/community">Community</a>
+      <a href="/support">Support</a>
+    </nav>
+    <a href="#download" class="btn btn-black btn-sm">Get the app</a>
   </div>
-  <button class="menu-button" aria-label="Open navigation" aria-expanded="false" aria-controls="marketing-nav">☰</button>
 </header>
 
-<main>
-  <section class="hero shell">
-    <div class="hero-copy">
-      <div class="kicker"><span>✳</span> LESBIAN DATING, WITHOUT THE GUESSWORK</div>
-      <h1>Meet women.<br><span>Feel the spark.</span></h1>
-      <p class="hero-lede">TUNU is a dating space made for women who love women. Discover people you actually want to know, start conversations without the awkwardness, and let something real begin.</p>
-      <div class="hero-actions">
-        <button class="pill-button" type="button" data-install-tunu>Install TUNU <svg class="button-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
-        <a href="#how-it-works" class="text-link">See how it works ↓</a>
-      </div>
-      <div class="hero-points" aria-label="TUNU benefits">
-        <span>18+ only</span><span>Built for lesbian dating</span><span>Your pace, your boundaries</span>
-      </div>
-    </div>
+<main id="main">
 
-    <div class="hero-visual" aria-label="Women connecting on TUNU">
-      <div class="hero-blob blob-one"></div>
-      <div class="hero-blob blob-two"></div>
-      <figure class="hero-main-photo">
-        <img src="assets/tunu-hero-forehead-kiss-v3.webp" alt="Two Black women sharing a tender forehead kiss" fetchpriority="high">
-        <figcaption>real connection, minus the performance</figcaption>
-      </figure>
-      <div class="match-card card-one">
-        <span class="match-label">Your kind of date</span>
-        <strong>Coffee + a long walk?</strong>
-        <span>Absolutely.</span>
-      </div>
-      <div class="match-card card-two">
-        <span class="heart">♥</span>
-        <strong>A little chemistry</strong>
-        <span>can go a long way.</span>
+<section class="hero">
+  <div class="wrap">
+    <h1 class="display"><span class="line">A place you don’t</span> <span class="line">have to <span class="hero-word" aria-hidden="true"><span class="hero-word-text">translate</span><span class="hero-word-text">explain</span><span class="hero-word-text">pretend</span><span class="hero-word-text">translate</span></span><span class="sr-only">translate</span>.</span></h1>
+    <div class="hero-row">
+      <p class="lede">Dating for women who love women. Verified, private until you say otherwise.</p>
+      <div class="ctas">
+        <a href="#download" class="btn btn-black">Get the app</a>
       </div>
     </div>
-  </section>
-
-  <section class="positioning">
-    <div class="shell positioning-inner">
-      <p class="section-kicker">MADE FOR THIS FROM DAY ONE</p>
-      <h2>Not a dating app with a lesbian filter.<br><span>A lesbian dating app, full stop.</span></h2>
-      <p>TUNU is being built around how women who love women actually want to meet: with less noise, more intention, better boundaries and enough fun to keep dating feeling like dating.</p>
-    </div>
-  </section>
-
-  <section class="easy shell" id="why-tunu">
-    <div class="easy-gallery">
-      <figure class="easy-photo tall">
-        <img src="https://images.pexels.com/photos/7446578/pexels-photo-7446578.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two Black women laughing together">
-      </figure>
-      <figure class="easy-photo small-photo">
-        <img src="assets/tunu-easy-coffee-date-v2.webp" alt="Two women smiling at each other over coffee">
-      </figure>
-      <span class="gallery-sticker">easy to start.<br>fun to keep going.</span>
-    </div>
-    <div class="easy-copy">
-      <p class="section-kicker">DATING SHOULD FEEL GOOD</p>
-      <h2>Less swiping fatigue.<br>More <span>“wait, she’s cute.”</span></h2>
-      <p>TUNU keeps the experience clear and human. Show up as yourself, discover women who catch your attention, and move from match to conversation without turning dating into a second job.</p>
-      <div class="benefit-list">
-        <div><b>01</b><span><strong>Profiles with personality</strong>Say more than a photo ever could.</span></div>
-        <div><b>02</b><span><strong>Easy discovery</strong>Find women you genuinely want to know.</span></div>
-        <div><b>03</b><span><strong>Conversations that start naturally</strong>Shared interests make the first hello easier.</span></div>
+    <div class="hero-media">
+      <video id="heroVideo" autoplay loop muted playsinline preload="metadata" poster="images/hero-poster.jpg" aria-label="Two women sharing a tender moment">
+        <source src="video/hero-video.mp4" type="video/mp4">
+      </video>
+      <div class="hero-media-overlay"></div>
+      <div class="verified-pill">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FFD166"/><path d="M7 12.4l3.2 3.2L17 8.8" fill="none" stroke="#2B0E22" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Every profile is verified
       </div>
-      <button class="pill-button light" type="button" data-install-tunu>Install TUNU <svg class="button-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
-    </div>
-  </section>
-
-  <section class="how" id="how-it-works">
-    <div class="shell">
-      <div class="section-heading">
-        <div>
-          <p class="section-kicker">FROM PROFILE TO FIRST DATE</p>
-          <h2>Three steps.<br><span>Zero mystery.</span></h2>
-        </div>
-        <div class="section-heading-aside">
-          <p>TUNU is designed to make lesbian dating feel simple from the moment you arrive.</p>
-          <figure class="how-illustration">
-            <span class="how-art-spark">✦</span>
-            <img src="assets/tunu-spark.svg" alt="Playful TUNU illustration of two women meeting around a heart and conversation spark">
-            <figcaption>say hi. see what happens.</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="step-grid">
-        <article class="step-card peach">
-          <span class="step-number">01</span>
-          <div class="step-visual"><img src="assets/step-profile.webp" alt="Illustrated TUNU profile card for an adult woman with interests and a dating prompt" loading="lazy"></div>
-          <h3>Be unmistakably you.</h3>
-          <p>Add the details that make it easier for the right woman to notice you.</p>
-        </article>
-        <article class="step-card lilac">
-          <span class="step-number">02</span>
-          <div class="step-visual"><img src="assets/step-match.webp" alt="Illustration of two adult women connecting over shared interests" loading="lazy"></div>
-          <h3>Find your kind of person.</h3>
-          <p>Explore profiles, notice the little things, and follow the feeling when someone stands out.</p>
-        </article>
-        <article class="step-card butter">
-          <span class="step-number">03</span>
-          <div class="step-visual"><img src="assets/step-chat.webp" alt="Illustration of two adult women starting a conversation on TUNU" loading="lazy"></div>
-          <h3>Say hello.</h3>
-          <p>No perfect opener required. A good conversation only needs somewhere to start.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="community shell">
-    <div class="community-copy">
-      <p class="section-kicker">MORE WAYS TO SEE YOURSELF HERE</p>
-      <h2>Different women.<br>Different stories.<br><span>Same possibility.</span></h2>
-      <p>Dating does not have one look. TUNU is for adult women across backgrounds, styles and stages of life who want a space where lesbian connection is the point, not an afterthought.</p>
-      <button class="pill-button" type="button" data-install-tunu>Install TUNU <svg class="button-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
-    </div>
-    <div class="community-collage">
-      <figure class="community-photo photo-a"><img src="https://images.pexels.com/photos/5838312/pexels-photo-5838312.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="A diverse couple sharing a tender moment"></figure>
-      <figure class="community-photo photo-b"><img src="https://images.pexels.com/photos/9049730/pexels-photo-9049730.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Two women smiling and taking a selfie together"></figure>
-      <div class="community-badge">made for women<br>who love women ✳</div>
-    </div>
-  </section>
-
-  <section class="safety" id="safety">
-    <div class="shell safety-inner">
-      <div class="safety-copy">
-        <p class="section-kicker">YOUR HEART. YOUR TERMS.</p>
-        <h2>Fun should still feel <span>safe.</span></h2>
-        <p>Good dating starts with confidence. TUNU is being designed with privacy, profile controls and clear ways to deal with unwanted behaviour from the beginning.</p>
-        <span class="dev-note">TUNU is in development. Photo privacy, blocking and reporting are available; profile verification is planned.</span>
-      </div>
-      <div class="safety-list">
-        <details open>
-          <summary><span>01</span> Choose what you share <b>+</b></summary>
-          <p>Thoughtful profile visibility and privacy controls, so you can decide how you show up and what others see.</p>
-        </details>
-        <details>
-          <summary><span>02</span> More confidence in who you meet <b>+</b></summary>
-          <p>Profile verification is planned to help members make more informed choices about who they connect with.</p>
-        </details>
-        <details>
-          <summary><span>03</span> Boundaries that are easy to enforce <b>+</b></summary>
-          <p>Blocking and reporting are built into profiles and conversations so support is never far away.</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <section class="closing shell">
-    <div class="closing-card">
-      <div>
-        <p class="section-kicker">YOUR NEXT HELLO COULD BE A GOOD ONE</p>
-        <h2>Meet someone<br><span>worth deleting the app for.</span></h2>
-        <p>Easy to join. Fun to use. Built for lesbian connection.</p>
-        <button class="pill-button dark" type="button" data-install-tunu>Install TUNU <svg class="button-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
-      </div>
-      <figure>
-        <img src="https://images.pexels.com/photos/4757887/pexels-photo-4757887.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Two women enjoying a date together">
-      </figure>
-    </div>
-  </section>
-</main>
-
-<footer class="shell">
-  <div class="footer-main">
-    <div><a class="wordmark footer-logo" href="#">tunu<span aria-hidden="true">✳</span></a><p>Lesbian dating, made to feel easy.</p></div>
-    <div class="footer-links">
-      <div><strong>TUNU</strong><a href="#why-tunu">Why TUNU</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a></div>
-      <div><strong>Help</strong><button data-dialog="guidelines">Guidelines</button><button data-dialog="support">Support</button><button data-dialog="privacy">Privacy</button></div>
-      <div><strong>Legal</strong><button data-dialog="terms">Terms</button><span>18+ only</span></div>
     </div>
   </div>
-  <div class="footer-bottom"><span>© <span id="year">2026</span> TUNU</span><span>Made for women who love women.</span></div>
+</section>
+
+<section class="promise">
+  <div class="wrap promise-grid">
+    <div class="promise-photo">
+      <img src="images/tunu-hero-forehead-kiss-v3.webp" alt="Two women sharing a forehead kiss, one holding a mug" loading="lazy">
+    </div>
+    <div>
+      <h2 class="display">Not a filter on someone else’s app.</h2>
+      <p class="lede">tunu was drawn around us from the first line — how we swipe, who sees our face, what we are allowed to want. A slow burn, a friendship, still figuring it out: say it. Nobody here is guessing.</p>
+      <a class="text-link" href="/about">Read our story</a>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <div class="wrap feature">
+    <div class="feature-copy">
+      <h2 class="display">Know her before you say hey.</h2>
+      <p class="lede">What she wants is on the profile, not buried in a bio joke. Verified, in the open, before you spend the evening finding out.</p>
+    </div>
+    <div class="scene-profile">
+      <div class="scene-photo">
+        <img src="images/grid4.png" alt="A smiling woman on a rooftop at sunset" loading="lazy">
+      </div>
+      <div class="scene-card">
+        <img src="images/phone-profile-crop.png" alt="A tunu profile card showing a verified mark and what she is looking for" loading="lazy" width="527" height="1147">
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap feature flip">
+    <div class="feature-copy">
+      <h2 class="display">When it’s mutual, start somewhere real.</h2>
+      <p class="lede">No messages until you both mean it. The first line can be a book, a city, a Sunday — not “hey.”</p>
+    </div>
+    <div class="chat" role="group" aria-label="A conversation after a match">
+      <p class="chat-meta">You matched with Kesi</p>
+      <div class="chat-message in">
+        <div class="chat-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="bubble in">Sunday market, or too keen?</div>
+      </div>
+      <div class="chat-message out">
+        <div class="chat-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="bubble out">I was hoping you’d say Sunday.</div>
+      </div>
+      <div class="chat-message in">
+        <div class="chat-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="bubble in">Ten, by the flowers. I’ll bring coffee.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap feature">
+    <div class="feature-copy">
+      <h2 class="display">Stay blurred until you’re ready.</h2>
+      <p class="lede">Photos can wait for a match, or for her, specifically. We don’t sell your place in the feed. You choose who sees you.</p>
+      <a class="text-link" href="/safety">How we keep your face yours</a>
+    </div>
+    <div class="blur-scene" tabindex="0">
+      <img src="images/grid2.png" alt="A photo that stays blurred until you hover or focus" loading="lazy">
+      <p class="blur-hint">Hover or tap to reveal</p>
+    </div>
+  </div>
+</section>
+
+<section class="letter paper">
+  <div class="wrap letter-grid">
+    <div>
+      <h2 class="display">We kept opening apps built for a different room.</h2>
+      <div class="letter-body">
+        <p>Then squinting until we fit. tunu is Swahili for a rare treasure. That is the point: a real, unhurried, joyful connection is uncommon, and worth a whole product.</p>
+        <p>We are a small team of queer women. This is the app we wanted to open.</p>
+      </div>
+      <p class="letter-sign">— The tunu team</p>
+      <a class="text-link" href="/about">More about us</a>
+    </div>
+    <div class="letter-art">
+      <img src="images/image_stack.png" alt="A collage of women on tunu" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="community">
+  <div class="wrap">
+    <div class="community-head">
+      <h2 class="display">Made for our community.</h2>
+      <p class="lede">Women and non-binary people who love women. Every profile verified. Every report read by a person, within a day.</p>
+    </div>
+  </div>
+  <ul class="community-profiles" id="community-profiles" aria-label="Community profiles. Focus to pause the automatic scroll." tabindex="0">
+    <li><img src="images/1.png" alt="Esther, 22, in Accra, Ghana. Designer and coffee lover looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
+    <li><img src="images/2.png" alt="Joy, 21, in Kampala, Uganda. Loves sunsets, road trips and R&amp;B; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
+    <li><img src="images/3.png" alt="Thando, 27, in Johannesburg, South Africa. Enjoys the gym, galleries and weekend escapes; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
+    <li><img src="images/4.png" alt="Eva, 24, in Accra, Ghana. Loves books, beaches, Afrobeat and long brunches; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
+    <li><img src="images/5.png" alt="Tasha, 25, in Nairobi, Kenya. Fashion lover and gym regular looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
+    <li><img src="images/6.png" alt="Ashley, 27, in Kigali, Rwanda. Loves art, travel and tiny cafés; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
+    <li><img src="images/7.png" alt="Sophie, 22, in Pretoria, South Africa. Loves good conversation and peaceful places; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
+  </ul>
+</section>
+
+<section class="download" id="download">
+  <div class="wrap">
+    <h2 class="display">Find her already waiting.</h2>
+    <div class="ctas">
+      <a href="/install.html" class="btn btn-white">Download for iOS</a>
+      <a href="/install.html" class="btn btn-ghost">Get it on Android</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="/" aria-label="tunu home"><img src="images/brand/tunu-lockup-stacked.png" alt="tunu"></a>
+        <p>tunu — a rare treasure.</p>
+      </div>
+      <div class="footer-cols">
+        <div>
+          <h4>Product</h4>
+          <a href="/">Overview</a>
+          <a href="/safety">Safety</a>
+          <a href="/support">Support</a>
+        </div>
+        <div>
+          <h4>Company</h4>
+          <a href="/about">About</a>
+          <a href="/community">Community</a>
+        </div>
+        <div>
+          <h4>Legal</h4>
+          <a href="/terms">Terms</a>
+          <a href="/privacy">Privacy</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-legal">© 2026 tunu.</div>
+  </div>
+  <div class="footer-mega" aria-hidden="true">TUNU</div>
 </footer>
 
-<dialog id="info-dialog" aria-labelledby="dialog-title">
-  <button class="dialog-close" aria-label="Close dialog">×</button>
-  <span class="dialog-flower" aria-hidden="true">✳</span>
-  <p class="section-kicker">TUNU IS TAKING SHAPE</p>
-  <h2 id="dialog-title"></h2>
-  <div id="dialog-content"></div>
-  <button class="pill-button dialog-done">Back to TUNU <span>↗</span></button>
-</dialog>
-<script src="app.js?v=20260915-10"></script>
+<script>
+  var v = document.getElementById("heroVideo");
+  if (v && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); }
+
+  const chat = document.querySelector(".chat");
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (chat && !prefersReducedMotion.matches && "IntersectionObserver" in window) {
+    chat.classList.add("is-pending");
+    const chatObserver = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        chat.classList.remove("is-pending");
+        chat.classList.add("is-playing");
+        chatObserver.disconnect();
+      }
+    }, { threshold: 0.35 });
+    chatObserver.observe(chat);
+  }
+
+  const profiles = document.getElementById("community-profiles");
+  if (profiles) {
+    const originalCards = Array.from(profiles.children);
+    const copies = originalCards.map((card) => {
+      const copy = card.cloneNode(true);
+      copy.setAttribute("aria-hidden", "true");
+      copy.querySelector("img").alt = "";
+      profiles.appendChild(copy);
+      return copy;
+    });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let isVisible = true;
+    let isDragging = false;
+    let resumeAt = 0;
+    let lastFrame = 0;
+
+    if ("IntersectionObserver" in window) {
+      isVisible = false;
+      new IntersectionObserver(([entry]) => { isVisible = entry.isIntersecting; }, { threshold: 0.05 }).observe(profiles);
+    }
+    profiles.addEventListener("pointerdown", () => { isDragging = true; });
+    const finishInteraction = () => {
+      if (isDragging) { isDragging = false; resumeAt = performance.now() + 1000; }
+    };
+    window.addEventListener("pointerup", finishInteraction);
+    window.addEventListener("pointercancel", finishInteraction);
+
+    const animateProfiles = (time) => {
+      const elapsed = lastFrame ? Math.min(time - lastFrame, 64) : 0;
+      lastFrame = time;
+      const isFocused = profiles.contains(document.activeElement) || profiles === document.activeElement;
+      if (isVisible && !document.hidden && !reducedMotion.matches && !isDragging && !isFocused && time >= resumeAt) {
+        const loopWidth = copies[0].offsetLeft - originalCards[0].offsetLeft;
+        if (loopWidth > 0) {
+          const next = profiles.scrollLeft + elapsed * 0.035;
+          profiles.scrollLeft = next >= loopWidth ? next - loopWidth : next;
+        }
+      }
+      requestAnimationFrame(animateProfiles);
+    };
+    requestAnimationFrame(animateProfiles);
+  }
+</script>
 </body>
 </html>

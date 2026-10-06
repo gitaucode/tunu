@@ -1,0 +1,2 @@
+# Cloudflare Pages serves .html files at clean URLs natively.
+# No explicit rewrites needed - /about serves about.html automatically.
