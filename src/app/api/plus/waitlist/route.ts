@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     }
   } else {
     const entitlement = await env.DB.prepare(
-      "SELECT plus_until FROM tunu_plus_entitlements WHERE user_id = ? LIMIT 1",
+      "SELECT plus_until FROM tunu_plus_access WHERE user_id = ? LIMIT 1",
     ).bind(session.user.id).first<{ plus_until: number }>();
     plusUntil = entitlement?.plus_until || null;
   }

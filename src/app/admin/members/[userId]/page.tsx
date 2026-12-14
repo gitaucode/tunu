@@ -73,7 +73,7 @@ export default async function AdminMemberDetailPage({
         tpe.last_source
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      LEFT JOIN tunu_plus_entitlements tpe ON tpe.user_id = u.id
+      LEFT JOIN tunu_plus_access tpe ON tpe.user_id = u.id
       WHERE u.id = ? AND u.status <> 'deleted'
       LIMIT 1
     `).bind(userId).first<{

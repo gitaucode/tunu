@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{transformSync}=require('esbuild');
+let now=0;const logs=[],moduleValue={exports:{}};
+vm.runInNewContext(transformSync(fs.readFileSync('src/lib/photo-timing.ts','utf8'),{loader:'ts',format:'cjs',target:'es2022'}).code,{module:moduleValue,exports:moduleValue.exports,performance:{now:()=>now},Headers,Number,console:{info:line=>logs.push(line)}});
+const {photoTiming}=moduleValue.exports;
+const request=enabled=>new Request('https://jointunu.com/api/v1/members/private-member/photos/private-photo?secret=hidden',{headers:{Cookie:'private-credential','X-TUNU-Photo-Timing':enabled?'1':'0'}});
+let timing=photoTiming(request(false),'original'),headers=new Headers({'Cache-Control':'private, no-store'});timing.mark('auth');timing.ready(headers,1234);assert.equal(logs.length,0);assert.equal(headers.get('server-timing'),null);assert.equal(headers.get('content-length'),null);
+timing=photoTiming(request(true),'preview');now=10;timing.mark('auth');now=50;timing.mark('member');now=70;timing.mark('photo');now=80;timing.mark('storage');now=85;timing.ready(headers,1234);
+assert.equal(headers.get('server-timing'),'auth;dur=10, member;dur=40, photo;dur=20, storage;dur=10, ready;dur=85');assert.equal(headers.get('x-tunu-photo-bytes'),'1234');assert.equal(headers.get('cache-control'),'private, no-store');assert.equal(headers.get('content-length'),null,'Diagnostics do not change stream framing');
+assert(!logs.join('').match(/private-member|private-photo|hidden|credential|Cookie|jointunu/));assert.deepEqual(Object.keys(JSON.parse(logs[0].split('] ')[1])).sort(),['auth','bytes','kind','member','photo','readyMs','storage']);
+const cachedHeaders=new Headers();photoTiming(request(true),'preview').ready(cachedHeaders,1234,'hit');assert.equal(cachedHeaders.get('x-tunu-photo-cache'),'hit');assert.equal(JSON.parse(logs.at(-1).split('] ')[1]).cache,'hit');
+const quietHeaders=new Headers();photoTiming(request(false),'original').ready(quietHeaders,1234,'bypass');assert.equal(quietHeaders.get('x-tunu-photo-cache'),null);
+console.log('PASS opt-in sanitized photo stage timings and byte metadata; no identifiers/credentials, cache-policy or stream-framing changes');

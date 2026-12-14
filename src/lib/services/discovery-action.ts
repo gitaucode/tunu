@@ -53,7 +53,7 @@ export async function performDiscoveryAction(env: CloudflareEnv, viewerId: strin
       AND (
         COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
         OR NOT EXISTS (
-          SELECT 1 FROM tunu_plus_entitlements tpe
+          SELECT 1 FROM tunu_plus_access tpe
           WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
         )
         OR EXISTS (

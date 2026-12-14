@@ -53,11 +53,16 @@ async function main() {
  let sent=await page('a','sent');assert.equal(sent.entries[0].member.id,'b');assert.equal(sent.entries[0].member.interest,'sent');assert.equal(sent.entries[0].createdAt,100);
  let incoming=await page('b','received');assert.equal(incoming.gated,true);assert.equal(incoming.counts.received,1);assert.equal(incoming.entries.length,0);assert.equal(incoming.nextCursor,null);assert.equal(JSON.stringify(incoming).includes('displayName'),false);
  assert.equal((await shared.getConnectionRows(env,'b','received')).length,0);
+ const checkAccess=async(viewer,target,expected)=>{const before=statements;assert.equal(await shared.canAccessConnection(env,viewer,target),expected);assert.equal(statements-before,1,'Relationship and current entitlement use one authoritative SQL query');};
+ await checkAccess('a','b',true);
+ await checkAccess('b','a',false);
  db.prepare("INSERT INTO tunu_plus_entitlements(user_id,plus_until,last_source) VALUES('b',unixepoch()+86400,'admin')").run();
+ await checkAccess('b','a',true);
  incoming=await page('b','received');assert.equal(incoming.gated,false);assert.equal(incoming.entries[0].member.id,'a');assert.equal(incoming.entries[0].member.interest,'none');assert.equal(incoming.entries[0].createdAt,100);
  db.prepare("UPDATE dating_preferences SET min_age=60,max_age=70 WHERE user_id='b'").run();
  assert.equal((await meet.getNativeMember(env,'b','a')).id,'a');
  db.prepare("UPDATE tunu_plus_entitlements SET plus_until=1 WHERE user_id='b'").run();assert.equal((await page('b','received')).gated,true);
+ await checkAccess('b','a',false);
  await assert.rejects(meet.getNativeMember(env,'b','a'),e=>e.status===404); // No premium relationship bypass for free viewers.
  db.prepare("UPDATE dating_preferences SET min_age=21,max_age=45 WHERE user_id='b'").run();
  db.prepare("UPDATE tunu_plus_entitlements SET plus_until=unixepoch()+86400 WHERE user_id='b'").run();

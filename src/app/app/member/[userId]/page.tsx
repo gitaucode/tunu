@@ -89,7 +89,7 @@ export default async function MemberProfilePage({ params, searchParams }: { para
              (SELECT CASE WHEN pa.orientation = 'self_describe' THEN pa.orientation_custom ELSE pa.orientation END FROM profile_attributes pa WHERE pa.user_id = p.user_id AND pa.show_orientation = 1) AS public_orientation,
              (SELECT pa.zodiac_sign FROM profile_attributes pa WHERE pa.user_id = p.user_id AND pa.show_zodiac = 1) AS public_zodiac,
              CASE WHEN EXISTS (
-               SELECT 1 FROM tunu_plus_entitlements tpe
+               SELECT 1 FROM tunu_plus_access tpe
                WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
              ) THEN 1 ELSE 0 END AS is_plus,
              COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) AS incognito_mode

@@ -18,7 +18,7 @@ const base = `WITH viewer AS (SELECT ? AS id), eligible AS (
     AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=v.id AND b.blocked_id=p.user_id) OR (b.blocker_id=p.user_id AND b.blocked_id=v.id))
     AND NOT EXISTS(SELECT 1 FROM reports r WHERE r.reporter_id=v.id AND r.reported_user_id=p.user_id)
     AND (COALESCE((SELECT incognito_mode FROM user_settings WHERE user_id=p.user_id),0)=0
-      OR NOT EXISTS(SELECT 1 FROM tunu_plus_entitlements WHERE user_id=p.user_id AND plus_until>unixepoch())
+      OR NOT EXISTS(SELECT 1 FROM tunu_plus_access WHERE user_id=p.user_id AND plus_until>unixepoch())
       OR EXISTS(SELECT 1 FROM likes WHERE sender_id=p.user_id AND recipient_id=v.id)
       OR EXISTS(SELECT 1 FROM matches WHERE unmatched_at IS NULL AND ((user_a_id=v.id AND user_b_id=p.user_id) OR (user_b_id=v.id AND user_a_id=p.user_id))))
 )`;
@@ -43,7 +43,7 @@ export async function getConnectionRows(env: CloudflareEnv, viewer: string, kind
   if (kind === "received" && !(await getTunuPlusStatus(env, viewer)).active) return [];
   const rows = await env.DB.prepare(`${base}, connections AS (${relation(kind)})
     SELECT p.user_id,p.display_name,p.date_of_birth,p.city,pp.id AS photo_id,pp.visibility,p.connection_created_at AS created_at,p.sort_at,p.match_id,p.conversation_id,
-      EXISTS(SELECT 1 FROM tunu_plus_entitlements WHERE user_id=p.user_id AND plus_until>unixepoch()) AS is_plus,
+      EXISTS(SELECT 1 FROM tunu_plus_access WHERE user_id=p.user_id AND plus_until>unixepoch()) AS is_plus,
       EXISTS(SELECT 1 FROM photo_access WHERE owner_user_id=p.viewer_id AND viewer_user_id=p.user_id AND revoked_at IS NULL) AS has_photo_access,
       (SELECT body FROM messages WHERE conversation_id=p.conversation_id AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1) AS last_message,
       (SELECT created_at FROM messages WHERE conversation_id=p.conversation_id AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1) AS last_message_at
@@ -54,10 +54,12 @@ export async function getConnectionRows(env: CloudflareEnv, viewer: string, kind
   return rows.results;
 }
 export async function canAccessConnection(env: CloudflareEnv, viewer: string, target: string) {
-  const plus = (await getTunuPlusStatus(env, viewer)).active;
+  // Read entitlement in the same authoritative query as the relationship.
+  // A separate round trip was repeated for every member/photo request.
   const row = await env.DB.prepare(`${base} SELECT 1 FROM eligible p WHERE p.user_id=? AND (
     EXISTS(SELECT 1 FROM matches WHERE unmatched_at IS NULL AND ((user_a_id=p.viewer_id AND user_b_id=p.user_id) OR (user_b_id=p.viewer_id AND user_a_id=p.user_id)))
     OR EXISTS(SELECT 1 FROM likes WHERE sender_id=p.viewer_id AND recipient_id=p.user_id)
-    OR (?=1 AND EXISTS(SELECT 1 FROM likes WHERE sender_id=p.user_id AND recipient_id=p.viewer_id)))`).bind(viewer,target,plus ? 1 : 0).first();
+    OR (EXISTS(SELECT 1 FROM tunu_plus_access WHERE user_id=p.viewer_id AND plus_until>unixepoch())
+      AND EXISTS(SELECT 1 FROM likes WHERE sender_id=p.user_id AND recipient_id=p.viewer_id)))`).bind(viewer,target).first();
   return Boolean(row);
 }
