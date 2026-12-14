@@ -5,6 +5,8 @@ import { getAppSettings } from "@/lib/app-settings";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
 import { getConnectionCounts, getConnectionRows, type ConnectionKind } from "@/lib/services/connections";
 import { memberIdSchema, MeetError, publicMembers, requireMeetViewer } from "@/lib/services/native-meet";
+import { INTRODUCTION_TEMPLATES, type IntroductionTemplateKey } from "@/lib/introductions";
+import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 const cursorSchema = z.object({ v: z.literal(1), viewer: memberIdSchema, kind: z.enum(["matches", "received", "sent"]), time: z.number().int().nonnegative(), id: memberIdSchema }).strict();
 export function decodeConnectionCursor(value: string | null, viewer: string, kind: ConnectionKind) {
   if (!value) return null;
@@ -29,7 +31,14 @@ export async function getNativeConnections(env: CloudflareEnv, viewer: string, k
   const byId = new Map(members.map(member => [member.id, member]));
   const entries = page.flatMap(row => {
     const member = byId.get(row.user_id);
-    return member ? [{ member, createdAt:row.created_at }] : [];
+    if (!member) return [];
+    // For received likes the photo or prompt is the viewer's own; for sent likes it is the member's.
+    const liked = row.liked_kind === "photo" ? { kind: "photo" as const, question: null }
+      : row.liked_kind === "prompt" && row.liked_ref ? { kind: "prompt" as const, question: PROFILE_PROMPT_LABELS[row.liked_ref] || null }
+      : null;
+    const introduction = row.intro_template && row.intro_template in INTRODUCTION_TEMPLATES
+      ? INTRODUCTION_TEMPLATES[row.intro_template as IntroductionTemplateKey] : null;
+    return [{ member, createdAt:row.created_at, liked, introduction }];
   });
   const last = page[page.length - 1];
   const nextCursor = rows.length > limit && last ? btoa(JSON.stringify({ v: 1, viewer, kind, time: last.sort_at, id: last.user_id })).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "") : null;

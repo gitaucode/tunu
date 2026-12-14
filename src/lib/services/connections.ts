@@ -8,6 +8,7 @@ export type ConnectionRow = {
   created_at: number; sort_at: number; is_plus: number;
   match_id: string | null; conversation_id: string | null; has_photo_access: number;
   last_message: string | null; last_message_at: number | null;
+  liked_kind: "photo" | "prompt" | null; liked_ref: string | null; intro_template: string | null;
 };
 // Relationships are not a discovery search: changing age/distance preferences must
 // not erase existing connections. Safety and account/profile eligibility still apply.
@@ -24,11 +25,12 @@ const base = `WITH viewer AS (SELECT ? AS id), eligible AS (
 )`;
 function relation(kind: ConnectionKind) {
   if (kind === "matches") return `SELECT p.*, m.id AS match_id,m.created_at AS connection_created_at,c.id AS conversation_id,
-    COALESCE(c.last_message_at,m.created_at) AS sort_at FROM eligible p JOIN matches m
+    COALESCE(c.last_message_at,m.created_at) AS sort_at,NULL AS liked_kind,NULL AS liked_ref,NULL AS intro_template FROM eligible p JOIN matches m
     ON ((m.user_a_id=p.viewer_id AND m.user_b_id=p.user_id) OR (m.user_b_id=p.viewer_id AND m.user_a_id=p.user_id))
     LEFT JOIN conversations c ON c.match_id=m.id WHERE m.unmatched_at IS NULL`;
   const sent = kind === "sent";
-  return `SELECT p.*,NULL AS match_id,l.created_at AS connection_created_at,NULL AS conversation_id,l.created_at AS sort_at
+  return `SELECT p.*,NULL AS match_id,l.created_at AS connection_created_at,NULL AS conversation_id,l.created_at AS sort_at,l.liked_kind,l.liked_ref,
+    (SELECT template_key FROM introductions i WHERE i.sender_id=l.sender_id AND i.recipient_id=l.recipient_id) AS intro_template
     FROM eligible p JOIN likes l ON ${sent ? "l.sender_id=p.viewer_id AND l.recipient_id=p.user_id" : "l.recipient_id=p.viewer_id AND l.sender_id=p.user_id"}
     WHERE NOT EXISTS(SELECT 1 FROM likes opposite WHERE ${sent ? "opposite.sender_id=p.user_id AND opposite.recipient_id=p.viewer_id" : "opposite.sender_id=p.viewer_id AND opposite.recipient_id=p.user_id"})
     AND NOT EXISTS(SELECT 1 FROM matches WHERE unmatched_at IS NULL AND ((user_a_id=p.viewer_id AND user_b_id=p.user_id) OR (user_b_id=p.viewer_id AND user_a_id=p.user_id)))`;
@@ -46,7 +48,8 @@ export async function getConnectionRows(env: CloudflareEnv, viewer: string, kind
       EXISTS(SELECT 1 FROM tunu_plus_access WHERE user_id=p.user_id AND plus_until>unixepoch()) AS is_plus,
       EXISTS(SELECT 1 FROM photo_access WHERE owner_user_id=p.viewer_id AND viewer_user_id=p.user_id AND revoked_at IS NULL) AS has_photo_access,
       (SELECT body FROM messages WHERE conversation_id=p.conversation_id AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1) AS last_message,
-      (SELECT created_at FROM messages WHERE conversation_id=p.conversation_id AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1) AS last_message_at
+      (SELECT created_at FROM messages WHERE conversation_id=p.conversation_id AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1) AS last_message_at,
+      p.liked_kind,p.liked_ref,p.intro_template
     FROM connections p LEFT JOIN profile_photos pp ON pp.user_id=p.user_id AND pp.is_primary=1
     ${after ? "WHERE p.sort_at < ? OR (p.sort_at = ? AND p.user_id > ?)" : ""}
     ORDER BY p.sort_at DESC,p.user_id ASC ${limit ? "LIMIT ?" : ""}`)

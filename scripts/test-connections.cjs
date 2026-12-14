@@ -128,6 +128,37 @@ async function main() {
  const response=await route.GET(new Request('http://localhost/api/v1/'+path));assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/no-store/);}
  await assert.rejects(page('missing','matches'),e=>e.status===403);
  console.log('PASS authenticated session ownership, no-store responses and malformed/duplicate/spoofed queries');
+ // Direction C: a like can point at a photo or prompt and carry a TUNU-written introduction.
+ account('e');account('f');account('g');
+ db.prepare("INSERT INTO profile_prompts(id,user_id,prompt_key,answer,position) VALUES('fp','f','ideal_first_date','Bookshops and long walks.',0)").run();
+ db.prepare("INSERT INTO profile_photos(id,user_id,r2_key,blurred_r2_key,visibility,is_primary) VALUES('gp','g','orig-g','blur-g','public',1)").run();
+ const likeRow=(from,to)=>db.prepare('SELECT liked_kind,liked_ref FROM likes WHERE sender_id=? AND recipient_id=?').get(from,to);
+ assert.equal((await meet.getNativeMember(env,'e','f')).prompts[0].key,'ideal_first_date');
+ assert.equal((await meet.getNativeMember(env,'e','g')).photos[0].id,'gp');
+ assert.equal((await meet.getNativeMember(env,'e','f')).acceptsIntroductions,false);
+ assert.equal((await action.performDiscoveryAction(env,'e',{targetUserId:'f',action:'intro',templateKey:'noticed_you',liked:{kind:'prompt',ref:'ideal_first_date'}})).status,403);
+ assert.equal(likeRow('e','f'),undefined,'A refused introduction must not record a like');
+ db.prepare("INSERT INTO user_settings(user_id,allow_introductions) VALUES('f',1)").run();
+ assert.equal((await meet.getNativeMember(env,'e','f')).acceptsIntroductions,true);
+ for (const liked of [{kind:'prompt',ref:'green_flag'},{kind:'photo',ref:'gp'},{kind:'prompt',ref:'missing'}])
+   assert.equal((await action.performDiscoveryAction(env,'e',{targetUserId:'f',action:'interest',liked})).status,400,'A like can only point at the member’s own photo or prompt');
+ assert.equal(likeRow('e','f'),undefined);
+ assert.equal((await action.performDiscoveryAction(env,'e',{targetUserId:'f',action:'intro',templateKey:'noticed_you',liked:{kind:'prompt',ref:'ideal_first_date'}})).status,200);
+ assert.deepEqual({...likeRow('e','f')},{liked_kind:'prompt',liked_ref:'ideal_first_date'});
+ assert.equal((await action.performDiscoveryAction(env,'e',{targetUserId:'g',action:'interest',liked:{kind:'photo',ref:'gp'}})).status,200);
+ assert.deepEqual({...likeRow('e','g')},{liked_kind:'photo',liked_ref:'gp'});
+ db.prepare("INSERT INTO tunu_plus_entitlements(user_id,plus_until,last_source) VALUES('f',unixepoch()+86400,'admin')").run();
+ const received=(await page('f','received')).entries.find(entry=>entry.member.id==='e');
+ assert.deepEqual({...received.liked},{kind:'prompt',question:'My ideal first date is...'});
+ assert.equal(received.introduction,'Your profile caught my attention—what should I ask you about first?');
+ const sentToG=(await page('e','sent')).entries.find(entry=>entry.member.id==='g');
+ assert.deepEqual({...sentToG.liked},{kind:'photo',question:null});assert.equal(sentToG.introduction,null);
+ const matched=await (await action.performDiscoveryAction(env,'f',{targetUserId:'e',action:'interest'})).json();
+ assert.equal(matched.matched,true);assert.equal(matched.carriedIntroduction,true);
+ const firstMessage=db.prepare('SELECT sender_id,body FROM messages WHERE conversation_id=?').get(matched.conversationId);
+ assert.equal(firstMessage.sender_id,'e');
+ assert.equal(firstMessage.body,'About your answer to “My ideal first date is...”: Your profile caught my attention—what should I ask you about first?');
+ console.log('PASS liked photo/prompt ownership, refused-introduction rollback, received/sent detail, and match message that names the liked prompt');
  db.close();
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
