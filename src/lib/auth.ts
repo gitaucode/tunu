@@ -21,9 +21,23 @@ function normalizeUrl(value: string) {
   return value.replace(/\/+$/, "");
 }
 
+// One auth instance per Worker environment. Building betterAuth sets up its
+// database adapter, plugins and every endpoint, which is too slow to repeat on
+// each request. Nothing request-specific is captured: background work looks up
+// the current request's context when it runs.
+const authInstances = new WeakMap<object, ReturnType<typeof createAuth>>();
+
 export async function getAuth() {
   const runtime = await getCloudflareContext({ async: true }) as unknown as RuntimeContext;
-  const env = runtime.env;
+  let auth = authInstances.get(runtime.env);
+  if (!auth) {
+    auth = createAuth(runtime.env);
+    authInstances.set(runtime.env, auth);
+  }
+  return auth;
+}
+
+function createAuth(env: CloudflareEnv) {
   const resendApiKey = env.RESEND_API_KEY?.trim();
   const tunuEmailFrom = env.TUNU_EMAIL_FROM?.trim();
   const emailDeliveryEnabled = Boolean(resendApiKey && tunuEmailFrom);
@@ -41,8 +55,13 @@ export async function getAuth() {
     const task = promise.catch((error) => {
       console.error("TUNU auth email failed", error);
     });
-    if (runtime.ctx?.waitUntil) runtime.ctx.waitUntil(task);
-    else void task;
+    // Keep the current request alive until the email is sent.
+    void getCloudflareContext({ async: true })
+      .then((current) => {
+        const waitUntil = (current as unknown as RuntimeContext).ctx?.waitUntil;
+        if (waitUntil) waitUntil.call((current as unknown as RuntimeContext).ctx, task);
+      })
+      .catch(() => { /* No request context: the task still runs. */ });
   }
 
   return betterAuth({

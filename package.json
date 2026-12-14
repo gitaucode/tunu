@@ -19,7 +19,7 @@
     "admin:grant": "node scripts/grant-admin.mjs",
     "admin:revoke": "node scripts/revoke-admin.mjs",
     "prebuild": "npm run clean:next && npm run cf-typegen",
-    "test": "node scripts/test-onboarding-photos.cjs && node scripts/test-meet.cjs && node scripts/test-safety.cjs && node scripts/test-connections.cjs && node scripts/test-messaging.cjs && node scripts/test-profile-settings.cjs && node scripts/test-photo-approvals.cjs && node scripts/test-photo-timing.cjs && node scripts/test-native-photo-cache.cjs && node scripts/test-account-deletion.cjs && node scripts/test-google-play.cjs",
+    "test": "node scripts/test-onboarding-photos.cjs && node scripts/test-meet.cjs && node scripts/test-safety.cjs && node scripts/test-connections.cjs && node scripts/test-messaging.cjs && node scripts/test-profile-settings.cjs && node scripts/test-photo-approvals.cjs && node scripts/test-photo-timing.cjs && node scripts/test-native-photo-cache.cjs && node scripts/test-account-deletion.cjs && node scripts/test-google-play.cjs && node scripts/test-auth-instance.cjs",
     "test:meet:local": "node scripts/qa-native-meet.mjs",
     "test:onboarding:local": "node scripts/qa-native-onboarding.mjs"
   },
