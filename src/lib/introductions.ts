@@ -8,3 +8,13 @@ export const INTRODUCTION_TEMPLATES = {
 export type IntroductionTemplateKey = keyof typeof INTRODUCTION_TEMPLATES;
 
 export const INTRODUCTION_TEMPLATE_KEYS = Object.keys(INTRODUCTION_TEMPLATES) as IntroductionTemplateKey[];
+
+export type LikedDetail = { kind: "photo" } | { kind: "prompt"; question: string };
+
+/** The introduction text, prefixed with the photo or prompt it was sent about. */
+export function introductionMessage(templateKey: IntroductionTemplateKey, liked: LikedDetail | null) {
+  const text = INTRODUCTION_TEMPLATES[templateKey];
+  if (liked?.kind === "prompt") return `About your answer to “${liked.question}”: ${text}`;
+  if (liked?.kind === "photo") return `About your photo: ${text}`;
+  return text;
+}

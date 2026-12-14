@@ -62,7 +62,7 @@ export async function publicMembers(env: CloudflareEnv, viewerId: string, member
     const memberInterests = interests.results.filter(interest => interest.user_id === member.user_id).map(({ id, label }) => ({ id, label }));
     const visiblePhotos = photos.results.filter(photo => photo.user_id === member.user_id).slice(0,6).map(photo => {
       const allowed = canSeeOriginalPhoto(photo.visibility, false, false, state.matched, state.approved);
-      return { visibility: photo.visibility, locked: !allowed, url: allowed ? `/api/v1/members/${member.user_id}/photos/${photo.id}` : null,
+      return { id: photo.id, visibility: photo.visibility, locked: !allowed, url: allowed ? `/api/v1/members/${member.user_id}/photos/${photo.id}` : null,
         previewUrl: !allowed ? `/api/v1/members/${member.user_id}/photos/${photo.id}/preview` : null };
     });
     return {
@@ -71,11 +71,12 @@ export async function publicMembers(env: CloudflareEnv, viewerId: string, member
       distance: member.show_distance && member.distance != null ? member.distance < 1 ? "Less than 1 km away" : `${Math.round(member.distance)} km away` : null,
       bio: full ? member.bio : member.bio.slice(0, 180),
       interests: full ? memberInterests : memberInterests.slice(0, 5), sharedInterests: member.sharedInterests,
-      prompts: prompts.results.filter(prompt => prompt.user_id === member.user_id).slice(0, full ? 3 : 1).map(prompt => ({ question: PROFILE_PROMPT_LABELS[prompt.prompt_key] || "In my words", answer: prompt.answer })),
+      prompts: prompts.results.filter(prompt => prompt.user_id === member.user_id).slice(0, full ? 3 : 1).map(prompt => ({ key: prompt.prompt_key, question: PROFILE_PROMPT_LABELS[prompt.prompt_key] || "In my words", answer: prompt.answer })),
       intention: member.dating_intention ? labelFor(DATING_INTENTION_OPTIONS, member.dating_intention) : null,
       orientation: member.public_orientation?.replaceAll("_", " ") || null,
       zodiac: member.public_zodiac ? zodiacDisplay(member.public_zodiac) : null,
       verified: Boolean(member.is_verified), plus: Boolean(member.is_plus),
+      acceptsIntroductions: Boolean(member.allow_introductions),
       photos: full ? visiblePhotos : visiblePhotos.slice(0, 1),
       interest: state.matched ? "matched" as const : state.sent ? "sent" as const : "none" as const,
     };

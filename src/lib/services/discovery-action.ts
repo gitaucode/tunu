@@ -3,7 +3,8 @@ import { tryTrackEvent } from "@/lib/analytics";
 import { getAppSettings } from "@/lib/app-settings";
 import type { CloudflareEnv } from "@/lib/cloudflare";
 import { getProductSettings } from "@/lib/product-settings";
-import { INTRODUCTION_TEMPLATES, INTRODUCTION_TEMPLATE_KEYS, type IntroductionTemplateKey } from "@/lib/introductions";
+import { INTRODUCTION_TEMPLATE_KEYS, introductionMessage, type IntroductionTemplateKey, type LikedDetail } from "@/lib/introductions";
+import { PROFILE_PROMPT_LABELS } from "@/lib/profile-prompts";
 import { tryCreateNotification } from "@/lib/notifications";
 import { rejectRestrictedAccount } from "@/lib/request-security";
 import { getTunuPlusStatus } from "@/lib/tunu-plus";
@@ -12,7 +13,9 @@ const INTRO_KEYS = new Set<string>(INTRODUCTION_TEMPLATE_KEYS);
 
 type DiscoveryAction = "interest" | "like" | "pass" | "intro";
 
-export async function performDiscoveryAction(env: CloudflareEnv, viewerId: string, body: { targetUserId?: string; action?: DiscoveryAction; templateKey?: IntroductionTemplateKey }) {
+export type LikedTarget = { kind: "photo" | "prompt"; ref: string };
+
+export async function performDiscoveryAction(env: CloudflareEnv, viewerId: string, body: { targetUserId?: string; action?: DiscoveryAction; templateKey?: IntroductionTemplateKey; liked?: LikedTarget }) {
   const restricted = await rejectRestrictedAccount(env.DB, viewerId);
   if (restricted) return restricted;
   const [appSettings, productSettings, plusStatus] = await Promise.all([
@@ -147,6 +150,15 @@ export async function performDiscoveryAction(env: CloudflareEnv, viewerId: strin
     return NextResponse.json({ ok: true, matched: false });
   }
 
+  // A like can point at one of the member's own photos or prompts.
+  const liked = body.liked ?? null;
+  if (liked) {
+    const exists = liked.kind === "photo"
+      ? await env.DB.prepare("SELECT 1 FROM profile_photos WHERE user_id = ? AND id = ? LIMIT 1").bind(targetUserId, liked.ref).first()
+      : await env.DB.prepare("SELECT 1 FROM profile_prompts WHERE user_id = ? AND prompt_key = ? LIMIT 1").bind(targetUserId, liked.ref).first();
+    if (!exists) return NextResponse.json({ error: "That part of the profile has changed. Refresh and try again." }, { status: 400 });
+  }
+
   let introduced = false;
   let introductionTemplateKey: string | null = null;
   if (action === "intro") {
@@ -173,9 +185,9 @@ export async function performDiscoveryAction(env: CloudflareEnv, viewerId: strin
   `).bind(viewerId, targetUserId).run();
 
   const likeInsert = await env.DB.prepare(`
-    INSERT OR IGNORE INTO likes (sender_id, recipient_id, created_at)
-    VALUES (?, ?, ?)
-  `).bind(viewerId, targetUserId, now).run();
+    INSERT OR IGNORE INTO likes (sender_id, recipient_id, created_at, liked_kind, liked_ref)
+    VALUES (?, ?, ?, ?, ?)
+  `).bind(viewerId, targetUserId, now, liked?.kind ?? null, liked?.ref ?? null).run();
   const interestCreated = Boolean(likeInsert.meta.changes);
 
   if (action === "interest") {
@@ -197,8 +209,8 @@ export async function performDiscoveryAction(env: CloudflareEnv, viewerId: strin
         userId: targetUserId,
         type: introduced ? "introduction" : "like",
         payload: introduced
-          ? { senderId: viewerId, templateKey: introductionTemplateKey }
-          : { senderId: viewerId },
+          ? { senderId: viewerId, templateKey: introductionTemplateKey, likedKind: liked?.kind ?? null }
+          : { senderId: viewerId, likedKind: liked?.kind ?? null },
         createdAt: now,
       });
     }
@@ -242,20 +254,28 @@ export async function performDiscoveryAction(env: CloudflareEnv, viewerId: strin
   let carriedIntroduction = false;
   if (createdNewMatch) {
     const earlierIntroduction = await env.DB.prepare(`
-      SELECT sender_id, template_key, created_at
-      FROM introductions
-      WHERE (sender_id = ? AND recipient_id = ?)
-         OR (sender_id = ? AND recipient_id = ?)
-      ORDER BY created_at ASC
+      SELECT i.sender_id, i.template_key, i.created_at, l.liked_kind, l.liked_ref
+      FROM introductions i
+      LEFT JOIN likes l ON l.sender_id = i.sender_id AND l.recipient_id = i.recipient_id
+      WHERE (i.sender_id = ? AND i.recipient_id = ?)
+         OR (i.sender_id = ? AND i.recipient_id = ?)
+      ORDER BY i.created_at ASC
       LIMIT 1
     `).bind(viewerId, targetUserId, targetUserId, viewerId).first<{
       sender_id: string;
       template_key: string;
       created_at: number;
+      liked_kind: "photo" | "prompt" | null;
+      liked_ref: string | null;
     }>();
 
     if (earlierIntroduction && INTRO_KEYS.has(earlierIntroduction.template_key)) {
-      const introductionBody = INTRODUCTION_TEMPLATES[earlierIntroduction.template_key as IntroductionTemplateKey];
+      const likedDetail: LikedDetail | null = earlierIntroduction.liked_kind === "photo"
+        ? { kind: "photo" }
+        : earlierIntroduction.liked_kind === "prompt" && earlierIntroduction.liked_ref
+          ? { kind: "prompt", question: PROFILE_PROMPT_LABELS[earlierIntroduction.liked_ref] || "your prompt" }
+          : null;
+      const introductionBody = introductionMessage(earlierIntroduction.template_key as IntroductionTemplateKey, likedDetail);
       const introductionInsert = await env.DB.prepare(`
         INSERT INTO messages (id, conversation_id, sender_id, body, created_at)
         SELECT ?, ?, ?, ?, ?
