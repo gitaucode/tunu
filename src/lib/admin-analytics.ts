@@ -159,7 +159,7 @@ export async function getAdminAnalytics(env: CloudflareEnv, rangeDays: Analytics
         COUNT(*) AS active_members
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      LEFT JOIN tunu_plus_entitlements tpe ON tpe.user_id = u.id
+      LEFT JOIN tunu_plus_access tpe ON tpe.user_id = u.id
       WHERE u.status = 'active'
         AND COALESCE(p.is_seeded, 0) = 0
     `).bind(now).first<{ plus_members: number; active_members: number }>(),

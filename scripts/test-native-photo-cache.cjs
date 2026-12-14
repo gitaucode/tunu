@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{transformSync}=require('esbuild');
+function harness(){
+ let now=1000,reads=0,matches=0,puts=0,mode='',size=8;const entries=new Map(),tasks=[],keys=[];
+ const named={async match(key){matches++;if(mode==='match-fail')throw Error('cache unavailable');return entries.get(key.url)?.clone();},async put(key,response){puts++;if(mode==='put-fail')throw Error('cache unavailable');const bytes=await response.arrayBuffer();entries.set(key.url,new Response(bytes,{headers:response.headers}));}};
+ const storage={async open(name){assert.equal(name,'tunu-authorized-photo-bytes-v1');if(mode==='open-fail')throw Error('cache unavailable');return named;},get default(){throw Error('Public CDN/default cache must never be used');}};
+ const env={PROFILE_PHOTOS:{async get(key){reads++;keys.push(key);if(mode==='missing')return null;return{body:new Response('contents').body,size,writeHttpMetadata(h){h.set('Content-Type','image/webp');h.set('Cache-Control','private, no-store');}};}}};
+ const module={exports:{}};
+ vm.runInNewContext(transformSync(fs.readFileSync('src/lib/native-photo-cache.ts','utf8'),{loader:'ts',format:'cjs',target:'es2022'}).code,{module,exports:module.exports,caches:storage,crypto,TextEncoder,Response,Request,Headers,Date:{now:()=>now},require(name){assert.equal(name,'@opennextjs/cloudflare');return{getCloudflareContext:async()=>{if(mode==='context-fail')throw Error('No runtime');return{ctx:mode==='no-context'?null:{waitUntil:task=>{tasks.push(task);}}};}};}});
+ return{read:(key='profiles/private-owner/immutable-id.jpg',variant='public')=>module.exports.getNativePhotoObject(env,key,variant),flush:async()=>{for(let i=0;i<8;i++)await Promise.resolve();await Promise.all(tasks.splice(0));},counts:()=>({reads,matches,puts}),entries,keys,mode:value=>mode=value,size:value=>size=value,advance:ms=>now+=ms};
+}
+(async()=>{
+ let h=harness(),a=await h.read();assert.equal(a.cacheStatus,'miss');assert.equal(await new Response(a.body).text(),'contents');await h.flush();
+ assert.equal(h.entries.size,1);const [cacheKey,cached]=[...h.entries][0];assert.match(cacheKey,/^https:\/\/jointunu.com\/__internal-photo-bytes\/v1\/[0-9a-f]{64}$/);assert(!cacheKey.includes('private-owner'));assert.equal(cached.headers.get('cache-control'),'public, max-age=300');assert.equal(cached.headers.has('set-cookie'),false);
+ a=await h.read();assert.equal(a.cacheStatus,'hit');assert.equal(await new Response(a.body).text(),'contents');assert.equal(h.counts().reads,1);const headers=new Headers();a.writeHttpMetadata(headers);assert.equal(headers.get('content-type'),'image/webp');assert.equal(headers.has('x-tunu-object-size'),false);assert.equal(headers.has('cache-control'),false,'Internal public TTL never becomes client response metadata');
+ await h.read('profiles/private-owner/replacement-id.jpg');await h.flush();assert.equal(h.counts().reads,2,'Replacement UUID selects new bytes');
+ a=await h.read('profiles/private-owner/immutable-id.jpg','preview');assert.equal(a.cacheStatus,'miss');await h.flush();assert.equal(h.counts().reads,3,'Preview and original namespaces cannot collide');
+ const before=h.counts();for(let i=0;i<2;i++){a=await h.read(undefined,'private');assert.equal(a.cacheStatus,'bypass');assert.equal(await new Response(a.body).text(),'contents');}assert.equal(h.counts().matches,before.matches);assert.equal(h.counts().puts,before.puts);assert.equal(h.counts().reads,before.reads+2,'Private originals always read origin');
+ h.advance(300001);a=await h.read();assert.equal(a.cacheStatus,'miss','TTL checked even if a cache adapter returns an expired entry');await h.flush();
+ for(const mode of ['open-fail','match-fail','context-fail','no-context']){h=harness();h.mode(mode);a=await h.read();assert.equal(a.cacheStatus,'bypass');assert.equal(await new Response(a.body).text(),'contents');assert.equal(h.counts().reads,1);}
+ h=harness();h.mode('put-fail');a=await h.read();assert.equal(await new Response(a.body).text(),'contents');await h.flush();assert.equal(h.entries.size,0,'Failed cache fill never fails the authorized response');
+ h=harness();h.size(1024*1024+1);a=await h.read();assert.equal(a.cacheStatus,'bypass');assert.equal(h.counts().puts,0);assert.equal(await new Response(a.body).text(),'contents');
+ h=harness();h.mode('missing');assert.equal(await h.read(),null);assert.equal(h.counts().puts,0,'Missing objects are not cached');
+ h=harness();await h.read();await h.flush();const key=[...h.entries.keys()][0];h.entries.set(key,new Response('bad',{headers:{'X-TUNU-Object-Size':'invalid','X-TUNU-Object-Expires':'999999'}}));a=await h.read();assert.equal(a.cacheStatus,'miss');assert.equal(await new Response(a.body).text(),'contents');await h.flush();
+ console.log('PASS internal named byte cache: streamed miss/hit, hashed immutable key, preview separation, TTL/size bounds, private bypass, safe metadata and cache failure fallback');
+})().catch(error=>{console.error(error);process.exitCode=1;});

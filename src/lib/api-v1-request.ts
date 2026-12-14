@@ -62,6 +62,8 @@ export async function authenticateApiV1Request(request: Request) {
     "SELECT status FROM users WHERE id = ? LIMIT 1",
   ).bind(session.user.id).first<{ status: string }>();
 
+  if (!account) return { ok: false as const, response: apiV1Error('UNAUTHORIZED', 'Please log in again.', 401) };
+
   if (account?.status && RESTRICTED_STATUSES.has(account.status)) {
     return {
       ok: false as const,

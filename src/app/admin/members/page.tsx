@@ -82,7 +82,7 @@ export default async function AdminMembersPage({
       COUNT(DISTINCT pi.interest_id) AS interest_count
     FROM users u
     LEFT JOIN profiles p ON p.user_id = u.id
-    LEFT JOIN tunu_plus_entitlements tpe ON tpe.user_id = u.id
+    LEFT JOIN tunu_plus_access tpe ON tpe.user_id = u.id
     LEFT JOIN reports r ON r.reported_user_id = u.id
     LEFT JOIN blocks b ON b.blocked_id = u.id
     LEFT JOIN profile_photos pp ON pp.user_id = u.id

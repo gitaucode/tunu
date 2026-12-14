@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CloudflareEnv } from "@/lib/cloudflare";
 import { sendTunuEmail } from "@/lib/email";
+import { sendNativePush } from '@/lib/native-push';
 
 export type TunuNotificationType = "like" | "introduction" | "match" | "message";
 
@@ -243,6 +244,7 @@ function queueNotificationDelivery(
   payload: Record<string, unknown>,
 ) {
   const task = Promise.allSettled([
+    type === 'message' ? pushAllowed(env, userId, type).then(allowed => allowed ? sendNativePush(env, userId, typeof payload.conversationId === 'string' ? payload.conversationId : undefined) : undefined) : Promise.resolve(),
     sendPushNotification(env, userId, type),
     sendActivityEmail(env, userId, type, notificationId, createdAt, payload),
   ]).then((results) => {

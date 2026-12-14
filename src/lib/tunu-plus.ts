@@ -32,7 +32,7 @@ export function formatTunuPlusPrice(countryCode: string | null | undefined) {
 
 export async function getTunuPlusStatus(env: CloudflareEnv, userId: string) {
   const row = await env.DB.prepare(
-    "SELECT plus_until, last_source FROM tunu_plus_entitlements WHERE user_id = ? LIMIT 1",
+    "SELECT plus_until, last_source FROM tunu_plus_access WHERE user_id = ? LIMIT 1",
   ).bind(userId).first<{ plus_until: number; last_source: "referral" | "paid" | "promo" | "admin" }>();
   const now = Math.floor(Date.now() / 1000);
   return {

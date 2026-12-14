@@ -19,3 +19,10 @@ GOOGLE_CLIENT_SECRET=
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:support@jointunu.com
+
+# Native Google Play verification (server only); keep sales off until configured.
+GOOGLE_PLAY_BILLING_ENABLED=false
+GOOGLE_PLAY_SERVICE_ACCOUNT_JSON=
+GOOGLE_PLAY_PUBSUB_EMAIL=
+# Required only if Expo enhanced push security is enabled.
+EXPO_ACCESS_TOKEN=

@@ -131,7 +131,7 @@ export async function getDiscoveryPool(env: CloudflareEnv, viewerId: string, dis
         (SELECT CASE WHEN pa.orientation = 'self_describe' THEN pa.orientation_custom ELSE pa.orientation END FROM profile_attributes pa WHERE pa.user_id = p.user_id AND pa.show_orientation = 1) AS public_orientation,
         (SELECT pa.zodiac_sign FROM profile_attributes pa WHERE pa.user_id = p.user_id AND pa.show_zodiac = 1) AS public_zodiac,
         CASE WHEN EXISTS (
-          SELECT 1 FROM tunu_plus_entitlements tpe
+          SELECT 1 FROM tunu_plus_access tpe
           WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
         ) THEN 1 ELSE 0 END AS is_plus,
         COALESCE((SELECT us.allow_introductions FROM user_settings us WHERE us.user_id = p.user_id),0) AS allow_introductions,
@@ -157,7 +157,7 @@ export async function getDiscoveryPool(env: CloudflareEnv, viewerId: string, dis
         AND (
           COALESCE((SELECT us.incognito_mode FROM user_settings us WHERE us.user_id = p.user_id), 0) = 0
           OR NOT EXISTS (
-            SELECT 1 FROM tunu_plus_entitlements tpe
+            SELECT 1 FROM tunu_plus_access tpe
             WHERE tpe.user_id = p.user_id AND tpe.plus_until > unixepoch()
           )
           OR (? = 1 AND EXISTS (SELECT 1 FROM matches m WHERE m.unmatched_at IS NULL AND ((m.user_a_id = p.user_id AND m.user_b_id = ?) OR (m.user_b_id = p.user_id AND m.user_a_id = ?))))

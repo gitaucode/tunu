@@ -29,9 +29,10 @@ export async function requireMeetViewer(env: CloudflareEnv, viewerId: string) {
   if (!viewer.profile_completed_at) throw new MeetError("ONBOARDING_REQUIRED", "Complete your profile to meet members.", 403);
   if (env.RESEND_API_KEY?.trim() && env.TUNU_EMAIL_FROM?.trim() && !viewer.verified) throw new MeetError("EMAIL_VERIFICATION_REQUIRED", "Verify your email before meeting members.", 403);
 }
-async function poolFor(env: CloudflareEnv, viewerId: string, targetId: string | null = null, connection = false) {
-  await requireMeetViewer(env, viewerId);
-  const pool = await getDiscoveryPool(env, viewerId, null, true, targetId, connection);
+async function poolFor(env: CloudflareEnv, viewerId: string, targetId: string | null = null, connection: boolean | Promise<boolean> = false) {
+  // Both reads must succeed before any discovery data can be returned.
+  const [, allowedConnection] = await Promise.all([requireMeetViewer(env, viewerId), connection]);
+  const pool = await getDiscoveryPool(env, viewerId, null, true, targetId, allowedConnection);
   if (pool.appSettings.maintenanceMode) throw new MeetError("MAINTENANCE", pool.appSettings.maintenanceMessage, 503);
   // Native ships real members only; do not introduce beta/sample profiles.
   return pool.ranked.filter(member => !member.is_seeded);
@@ -61,7 +62,8 @@ export async function publicMembers(env: CloudflareEnv, viewerId: string, member
     const memberInterests = interests.results.filter(interest => interest.user_id === member.user_id).map(({ id, label }) => ({ id, label }));
     const visiblePhotos = photos.results.filter(photo => photo.user_id === member.user_id).slice(0,6).map(photo => {
       const allowed = canSeeOriginalPhoto(photo.visibility, false, false, state.matched, state.approved);
-      return { visibility: photo.visibility, locked: !allowed, url: allowed ? `/api/v1/members/${member.user_id}/photos/${photo.id}` : null };
+      return { visibility: photo.visibility, locked: !allowed, url: allowed ? `/api/v1/members/${member.user_id}/photos/${photo.id}` : null,
+        previewUrl: !allowed ? `/api/v1/members/${member.user_id}/photos/${photo.id}/preview` : null };
     });
     return {
       id: member.user_id, displayName: member.display_name, age: member.age,
@@ -82,7 +84,7 @@ export async function publicMembers(env: CloudflareEnv, viewerId: string, member
 
 export async function requireNativeMemberAccess(env: CloudflareEnv, viewerId: string, memberId: string) {
   if (!memberIdSchema.safeParse(memberId).success || memberId === viewerId) throw new MeetError("MEMBER_UNAVAILABLE", "This profile is no longer available.", 404);
-  const connection = await canAccessConnection(env, viewerId, memberId);
+  const connection = canAccessConnection(env, viewerId, memberId);
   const member = (await poolFor(env, viewerId, memberId, connection)).find(member => member.user_id === memberId);
   if (!member) throw new MeetError("MEMBER_UNAVAILABLE", "This profile is no longer available.", 404);
   return member;
