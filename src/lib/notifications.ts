@@ -235,6 +235,30 @@ async function sendActivityEmail(
   });
 }
 
+// Likes and introductions can arrive in bursts: at most one phone push per type every 30 minutes.
+// Matches and messages always push.
+const NATIVE_PUSH_THROTTLE_SECONDS: Partial<Record<TunuNotificationType, number>> = { like: 30 * 60, introduction: 30 * 60 };
+
+async function sendNativeActivityPush(
+  env: CloudflareEnv,
+  userId: string,
+  type: TunuNotificationType,
+  notificationId: string,
+  createdAt: number,
+  payload: Record<string, unknown>,
+) {
+  if (!(await pushAllowed(env, userId, type))) return;
+  const throttleSeconds = NATIVE_PUSH_THROTTLE_SECONDS[type];
+  if (throttleSeconds) {
+    const recent = await env.DB.prepare(
+      "SELECT 1 FROM notifications WHERE user_id = ? AND type = ? AND id <> ? AND created_at >= ? LIMIT 1",
+    ).bind(userId, type, notificationId, createdAt - throttleSeconds).first();
+    if (recent) return;
+  }
+  const conversationId = typeof payload.conversationId === "string" ? payload.conversationId : undefined;
+  await sendNativePush(env, userId, type === "message" || type === "match" ? conversationId : undefined, type);
+}
+
 function queueNotificationDelivery(
   env: CloudflareEnv,
   userId: string,
@@ -244,7 +268,7 @@ function queueNotificationDelivery(
   payload: Record<string, unknown>,
 ) {
   const task = Promise.allSettled([
-    type === 'message' ? pushAllowed(env, userId, type).then(allowed => allowed ? sendNativePush(env, userId, typeof payload.conversationId === 'string' ? payload.conversationId : undefined) : undefined) : Promise.resolve(),
+    sendNativeActivityPush(env, userId, type, notificationId, createdAt, payload),
     sendPushNotification(env, userId, type),
     sendActivityEmail(env, userId, type, notificationId, createdAt, payload),
   ]).then((results) => {
