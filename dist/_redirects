@@ -7,3 +7,6 @@
 /support.html     /help                  301
 /about            /                      301
 /about.html       /                      301
+# The install-to-Home-Screen page was retired in December 2026 (TUNU is coming to Google Play)
+/install          /#download             301
+/install.html     /#download             301
