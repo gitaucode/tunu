@@ -1,2 +1,9 @@
-# Cloudflare Pages serves .html files at clean URLs natively.
-# No explicit rewrites needed - /about serves about.html automatically.
+# Cloudflare Pages serves .html files at clean URLs natively (/privacy serves privacy.html).
+# Pages that moved in the December 2026 redesign, so existing links keep working
+# (the mobile app links to /community):
+/community        /community-guidelines  301
+/community.html   /community-guidelines  301
+/support          /help                  301
+/support.html     /help                  301
+/about            /                      301
+/about.html       /                      301

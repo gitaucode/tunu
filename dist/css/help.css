@@ -1,0 +1,321 @@
+/* Help center. Loads after pages.css, which holds the shared tokens, nav, contents list, bands and footer. */
+
+/* ---------- Hero: search set like the app's message box ---------- */
+.help-hero h1 {
+  max-width: 12ch;
+}
+
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 680px;
+  margin-top: 8px;
+  padding: 8px 8px 8px 26px;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  box-shadow: 0 18px 44px rgba(110, 18, 24, 0.22);
+}
+
+.ask:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.ask input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 18px;
+  color: var(--ink);
+  outline: none;
+}
+
+.ask input::placeholder {
+  color: #6B6363;
+}
+
+.ask button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #FFFFFF;
+  transition: background-color 0.16s ease;
+}
+
+.ask button:hover {
+  background: var(--rose-ink);
+}
+
+/* suggested questions, like quick replies in a chat */
+.quick-replies {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.quick-replies a {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.quick-replies a:hover {
+  background: var(--ink);
+  color: #FFFFFF;
+}
+
+.page-hero :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* ---------- Answers ---------- */
+.answers {
+  max-width: 760px;
+}
+
+.search-status {
+  margin: 0 0 28px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--rose-ink);
+}
+
+.no-results {
+  padding: clamp(24px, 3.4vw, 40px);
+  border-radius: 28px;
+  background: var(--blush);
+}
+
+.no-results h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.35rem, 2.2vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.no-results p {
+  margin: 0;
+  color: #4A3A3B;
+}
+
+.faq-topic,
+.faq {
+  scroll-margin-top: 24px;
+}
+
+.faq-topic + .faq-topic {
+  margin-top: clamp(48px, 6vw, 72px);
+}
+
+.faq-topic h2 {
+  margin: 0 0 14px;
+  font-size: clamp(1.6rem, 2.8vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.faq-list {
+  border-top: 1px solid var(--border);
+}
+
+.faq {
+  border-bottom: 1px solid var(--border);
+}
+
+.faq[hidden],
+.faq-topic[hidden],
+.toc li[hidden] {
+  display: none;
+}
+
+.faq summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* plus that turns into a close cross */
+.faq summary::after {
+  content: "";
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--blush) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / 14px no-repeat;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.faq summary:hover {
+  color: var(--rose-ink);
+}
+
+.faq[open] summary::after {
+  transform: rotate(45deg);
+  background-color: var(--coral);
+}
+
+.faq-a {
+  padding: 0 56px 24px 0;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.faq-a p,
+.faq-a ul,
+.faq-a ol {
+  margin: 0 0 12px;
+}
+
+.faq-a > :last-child {
+  margin-bottom: 0;
+}
+
+.faq-a ul,
+.faq-a ol {
+  padding-left: 22px;
+}
+
+.faq-a li + li {
+  margin-top: 6px;
+}
+
+.faq-a strong {
+  color: var(--ink);
+}
+
+.faq-a a {
+  color: var(--rose-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.faq-a a:hover {
+  color: var(--ink);
+}
+
+/* ---------- Still need help ---------- */
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(36px, 6vw, 88px);
+  align-items: start;
+}
+
+.contact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.contact-list li {
+  padding: 24px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.contact-list h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.contact-list p {
+  margin: 0;
+  max-width: 52ch;
+  color: #E0DADA;
+}
+
+.contact-list .contact-email {
+  margin-top: 12px;
+}
+
+.contact-list a {
+  display: inline-block;
+  margin-top: 10px;
+  padding-block: 4px;
+  color: #FF9EA1;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.contact-list a:hover {
+  color: #FFFFFF;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .ask {
+    padding-left: 20px;
+  }
+
+  .ask input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .ask button {
+    width: 46px;
+    height: 46px;
+  }
+
+  .quick-replies a {
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .faq summary {
+    font-size: 17px;
+  }
+
+  .faq-a {
+    padding-right: 0;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq summary::after {
+    transition: none;
+  }
+}

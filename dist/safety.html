@@ -1,144 +1,346 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
+<!-- Before launch: fill in the [highlighted] safety email, and confirm every organization's details
+     with the organization itself. Contacts were read from their own websites on 14 December 2026. -->
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#fff8ef">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="TUNU">
-<link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/pwa/tunu-180.png">
-<title>tunu — safety</title>
-<meta name="theme-color" content="#0B0710">
-<meta name="description" content="Verification before you match. Photos private until you open them. A person on every report.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Safety center — TUNU</title>
+  <meta name="description" content="How to date safely on TUNU, spot red flags, respond to threats and find support near you.">
+  <meta name="theme-color" content="#FF5A5F">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/brand/kit/svg/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/safety.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <button type="button" class="quick-exit" id="quickExit">Quick exit</button>
 
-<header class="nav">
-  <div class="nav-inner">
-    <a href="/" aria-label="tunu home"><img class="nav-logo" src="images/brand/tunu-lockup-horizontal.png" alt="tunu"></a>
-    <input type="checkbox" id="nav-toggle" class="nav-toggle">
-    <label for="nav-toggle" class="nav-burger">Menu</label>
-    <nav class="nav-links" aria-label="Main">
-      <a href="/about">About</a>
-      <a href="/safety" aria-current="page">Safety</a>
-      <a href="/community">Community</a>
-      <a href="/support">Support</a>
-    </nav>
-    <a href="/#download" class="btn btn-black btn-sm">Get the app</a>
-  </div>
-</header>
+  <header class="page-hero safety-hero">
+    <div class="wrap">
+      <div class="nav-bar">
+        <a href="index.html" class="brand-link" aria-label="TUNU home">
+          <svg class="brand-logo" viewBox="0 0 451.4 100" role="img" aria-label="TUNU">
+            <svg x="0" y="0" width="127.6" height="100" viewBox="110 202 804 630"><path fill="#FFFFFF" d="M512 352 386 226C354 194 302 194 270 226L136 360C102 394 102 448 136 482L467 813C492 838 532 838 557 813L888 482C922 448 922 394 888 360L754 226C722 194 670 194 638 226Z"/></svg>
+            <g transform="translate(157.6 14.0) scale(0.72)"><g fill="none" stroke="#191919" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M25 18H87M56 18V82"/><path d="M116 18V55C116 91 180 91 180 55V18"/><path d="M220 82V18L280 82V18"/><path d="M318 18V55C318 91 382 91 382 55V18"/></g></g>
+          </svg>
+        </a>
+        <nav class="nav-pill" aria-label="Primary">
+          <a href="index.html#mission">Mission</a>
+          <a href="index.html#privacy">Privacy</a>
+          <a href="index.html#conversation">Meet</a>
+          <a href="index.html#stories">Stories</a>
+          <a href="index.html#download">Download</a>
+        </nav>
+        <a href="index.html#download" class="btn btn-dark btn-sm">Get the app</a>
+      </div>
 
-<main id="main">
-
-<section class="page-hero">
-  <div class="wrap">
-    <p class="kicker">Safety</p>
-    <h1 class="display">Your face, your terms.</h1>
-    <p class="lede">Verification before you match. Photos private until you open them. A person on the other end of every report.</p>
-  </div>
-</section>
-
-<section class="wrap split">
-  <div class="split-photo">
-    <img src="images/grid1.png" alt="Two women embracing on a sofa" loading="lazy">
-  </div>
-  <div class="essays">
-    <article>
-      <h3 class="display">Honesty is the product.</h3>
-      <p>Every profile is verified before it is live. If she is here, she is who she says she is.</p>
-    </article>
-    <article>
-      <h3 class="display">You choose who sees you.</h3>
-      <p>Blur by default. Reveal after a match, or one person at a time. We do not rank you behind a paywall.</p>
-    </article>
-    <article>
-      <h3 class="display">We read every report.</h3>
-      <p>One tap. A human, within 24 hours. Harassment, hate, and anyone under 18 are a permanent no.</p>
-    </article>
-  </div>
-</section>
-
-<section class="band">
-  <div class="wrap split">
-    <div>
-      <p class="kicker">Verification</p>
-      <h2 class="display">Real people only.</h2>
-      <div class="steps">
-        <div class="step">
-          <span class="step-num" aria-hidden="true">1</span>
-          <div>
-            <h3>A secure ID check</h3>
-            <p>Handled by a partner. We do not keep the document.</p>
-          </div>
+      <div class="safety-hero-grid">
+        <div>
+          <h1>Safe to fall for someone.</h1>
+          <p class="page-intro">Dating should give you butterflies, not knots in your stomach. Here’s how to look after yourself, and where to turn if something goes wrong.</p>
+          <a href="#help" class="btn btn-dark">I need help now</a>
         </div>
-        <div class="step">
-          <span class="step-num" aria-hidden="true">2</span>
-          <div>
-            <h3>A selfie so the face matches</h3>
-            <p>Takes under a minute. Confirms you are the person on the ID.</p>
+
+        <div class="thread" role="img" aria-label="A chat with a friend, Esther. You tell her you’re meeting Kesi at the flower market on Sunday at 10 and share your location. At 12:04 she checks in, and you reply that the date is going well.">
+          <div class="thread-head">
+            <img src="assets/ring-esther.jpg" alt="">
+            <div>Esther<small>Your best friend</small></div>
           </div>
-        </div>
-        <div class="step">
-          <span class="step-num" aria-hidden="true">3</span>
-          <div>
-            <h3>The tunu mark</h3>
-            <p>The gold check on your profile. Other people know you are real.</p>
+          <div class="thread-body">
+            <p class="thread-time">Sunday 09:40</p>
+            <p class="msg msg-out">Meeting Kesi at the flower market at 10. I’ll text you by 12.</p>
+            <p class="msg-location"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.400"/></svg>Sharing location for 2 hours</p>
+            <p class="msg msg-in">Got you. Go have the best time.</p>
+            <p class="thread-time">12:04</p>
+            <p class="msg msg-in">Well??</p>
+            <p class="msg msg-out">She brought coffee. I’m never leaving.</p>
           </div>
         </div>
       </div>
     </div>
-    <div class="verify-phone">
-      <img src="images/user-info-cards.png" alt="A verified tunu profile" loading="lazy">
-    </div>
-  </div>
-</section>
+  </header>
 
-<section class="download">
-  <div class="wrap">
-    <h2 class="display">Read the house rules.</h2>
-    <div class="ctas">
-      <a href="/community" class="btn btn-white">Community guidelines</a>
-    </div>
-  </div>
-</section>
-
-</main>
-
-<footer class="footer">
-  <div class="wrap">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <a href="/" aria-label="tunu home"><img src="images/brand/tunu-lockup-stacked.png" alt="tunu"></a>
-        <p>tunu — a rare treasure.</p>
+  <main id="content">
+    <section class="band" id="first-date">
+      <div class="wrap">
+        <h2>Have the date. Tell a friend.</h2>
+        <p class="lede">A few small habits take the worry out of meeting someone new, so you can enjoy her.</p>
+        <ol class="moments">
+          <li class="moment">
+            <h3>Before you meet</h3>
+            <ul>
+              <li><strong>Video call first.</strong> Two minutes is enough to know she’s real.</li>
+              <li><strong>Pick somewhere public.</strong> A busy café or market you already know.</li>
+              <li><strong>Tell a friend.</strong> Who you’re meeting, where, and when you’ll check in.</li>
+            </ul>
+          </li>
+          <li class="moment">
+            <h3>On the date</h3>
+            <ul>
+              <li><strong>Get there yourself.</strong> Your own ride means you can leave whenever you like.</li>
+              <li><strong>Keep your drink and phone with you.</strong> Even when it’s going really well.</li>
+              <li><strong>Leave if it feels off.</strong> You don’t owe anyone an explanation.</li>
+            </ul>
+          </li>
+          <li class="moment">
+            <h3>Afterwards</h3>
+            <ul>
+              <li><strong>Check in.</strong> Text your friend that you’re home. She’ll want the details anyway.</li>
+              <li><strong>Take your time.</strong> Your address, your workplace and your family can wait.</li>
+              <li><strong>Tell us if something felt wrong.</strong> You can report her after the date too.</li>
+            </ul>
+          </li>
+        </ol>
       </div>
-      <div class="footer-cols">
+    </section>
+
+    <section class="band band-dark" id="red-flags">
+      <div class="wrap">
+        <h2>Slow down if you hear this.</h2>
+        <p class="lede">Most women here are exactly who they say they are. The few who aren’t tend to use the same lines.</p>
+        <ul class="flags">
+          <li class="flag">
+            <p class="flag-line">“My camera’s broken, so I can’t video call.”</p>
+            <h3>She’s never free to video call</h3>
+            <p>A real match can spare two minutes on camera. If there’s always an excuse, stop there.</p>
+          </li>
+          <li class="flag">
+            <p class="flag-line">“Can you send me some airtime? I’ll pay you back Friday.”</p>
+            <h3>She asks for money</h3>
+            <p>Airtime, bus fare, a hospital bill. Never send money to someone you haven’t met.</p>
+          </li>
+          <li class="flag">
+            <p class="flag-line">“Come to my place, it’s more private.”</p>
+            <h3>She wants to meet somewhere private</h3>
+            <p>First dates belong in public. Someone worth meeting will be happy with that.</p>
+          </li>
+          <li class="flag">
+            <p class="flag-line">“Which office do you work at again?”</p>
+            <h3>She digs for details</h3>
+            <p>Your workplace, surname and home area can be used to pressure you. Share them later, or not at all.</p>
+          </li>
+          <li class="flag">
+            <p class="flag-line">“This app is slow. What’s your number?”</p>
+            <h3>She rushes you off TUNU</h3>
+            <p>Here, your number stays private and we can act on what you report. Move when you’re ready.</p>
+          </li>
+          <li class="flag">
+            <p class="flag-line">“Send me a pic, just for me.”</p>
+            <h3>She pushes for intimate photos</h3>
+            <p>Once it’s sent, you can’t take it back. You don’t owe anyone a photo.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band band-blush" id="threats">
+      <div class="wrap threat-grid">
         <div>
-          <h4>Product</h4>
-          <a href="/">Overview</a>
-          <a href="/safety">Safety</a>
-          <a href="/support">Support</a>
+          <h2>If someone threatens to out you</h2>
+          <p class="lede">This is blackmail. It isn’t your fault, and you’re not the only one it’s happened to. Take a breath, then take it one step at a time.</p>
+          <a href="#help" class="btn btn-dark">Find help near you</a>
         </div>
         <div>
-          <h4>Company</h4>
-          <a href="/about">About</a>
-          <a href="/community">Community</a>
+          <ol class="threat-steps">
+            <li><strong>Don’t pay.</strong> Paying usually leads to more demands.</li>
+            <li><strong>Keep the evidence.</strong> Screenshot the threats, the profile, and any phone numbers or payment details.</li>
+            <li><strong>Stop replying.</strong> You don’t have to explain, apologize or negotiate.</li>
+            <li><strong>Report, then block.</strong> Report from the chat first, so we can see what happened. Then block. The other person isn’t notified.</li>
+            <li><strong>Tell someone you trust, and get help.</strong> The organizations below can help you work out what to do next.</li>
+          </ol>
+          <p class="aside"><strong>Thinking about the police?</strong> Blackmail is a crime in most places, but reporting it isn’t safe for everyone. If you’re not sure, speak to a support organization first.</p>
         </div>
+      </div>
+    </section>
+
+    <section class="band" id="check-up">
+      <div class="wrap check-grid">
         <div>
-          <h4>Legal</h4>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
+          <h2>A two-minute privacy check-up</h2>
+          <p class="lede">Six quick things that keep you in charge of who knows what. Tick them off as you go.</p>
+          <p class="check-progress" id="checkProgress" aria-live="polite">0 of 6 done</p>
+          <div class="check-track" aria-hidden="true"><div class="check-fill" id="checkFill"></div></div>
+          <p class="check-private">Nothing you tick here is saved.</p>
+        </div>
+        <ul class="checks">
+            <li><label class="check"><input type="checkbox"><span><strong>Choose who sees each photo</strong> <span>Keep photos of your face for matches only, or approve people one by one.</span></span></label></li>
+            <li><label class="check"><input type="checkbox"><span><strong>Hide your distance</strong> <span>Especially if you live somewhere small.</span></span></label></li>
+            <li><label class="check"><input type="checkbox"><span><strong>Turn on Incognito</strong> <span>With TUNU+, only women you’ve liked can discover you.</span></span></label></li>
+            <li><label class="check"><input type="checkbox"><span><strong>Hide message previews</strong> <span>In your phone’s notification settings, so nothing shows on your lock screen.</span></span></label></li>
+            <li><label class="check"><input type="checkbox"><span><strong>Lock your phone</strong> <span>A PIN or fingerprint keeps TUNU private if someone picks it up.</span></span></label></li>
+            <li><label class="check"><input type="checkbox"><span><strong>Check your photos for clues</strong> <span>Work badges, uniforms, house numbers and street signs can show where you live or work.</span></span></label></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band band-coral" id="help">
+      <div class="wrap">
+        <h2>Get help near you</h2>
+        <p class="lede">In immediate danger, call the emergency number. For legal help or someone to talk to, choose your country below.</p>
+
+        <div class="country-pills" id="countryPills" role="tablist" aria-label="Choose your country" hidden>
+          <button type="button" role="tab" id="tab-kenya" aria-controls="kenya" aria-selected="false">Kenya</button>
+          <button type="button" role="tab" id="tab-uganda" aria-controls="uganda" aria-selected="false">Uganda</button>
+          <button type="button" role="tab" id="tab-ghana" aria-controls="ghana" aria-selected="false">Ghana</button>
+          <button type="button" role="tab" id="tab-rwanda" aria-controls="rwanda" aria-selected="false">Rwanda</button>
+          <button type="button" role="tab" id="tab-south-africa" aria-controls="south-africa" aria-selected="false">South Africa</button>
+        </div>
+        <div class="country" role="tabpanel" id="kenya" aria-labelledby="tab-kenya">
+          <div>
+            <h3>Emergency in Kenya</h3>
+            <a class="emergency-number" href="tel:999">999</a>
+            <p>You can also dial 112.</p>
+          </div>
+          <ul class="orgs">
+            <li>
+              <h3>NGLHRC</h3>
+              <p>Free, confidential legal support for LGBTIQ+ people in Kenya.</p>
+              <div class="org-links"><a href="tel:+254700010637">Call +254 700 010 637</a><a href="https://nglhrc.com/contact" target="_blank" rel="noopener noreferrer">Visit nglhrc.com</a></div>
+            </li>
+            <li>
+              <h3>galck+</h3>
+              <p>A network of LGBQ+ organizations, with an affirming therapy service.</p>
+              <div class="org-links"><a href="mailto:info@galck.org">Email info@galck.org</a><a href="https://www.galck.org/" target="_blank" rel="noopener noreferrer">Visit galck.org</a></div>
+            </li>
+          </ul>
+        </div>
+        <div class="country" role="tabpanel" id="uganda" aria-labelledby="tab-uganda">
+          <div>
+            <h3>Emergency in Uganda</h3>
+            <a class="emergency-number" href="tel:999">999</a>
+            <p>From a mobile, you can also dial 112.</p>
+          </div>
+          <ul class="orgs">
+            <li>
+              <h3>HRAPF</h3>
+              <p>Works for access to justice for marginalized groups in Uganda.</p>
+              <div class="org-links"><a href="tel:+256800130683">Call 0800 130 683, toll-free</a><a href="mailto:info@hrapf.org">Email info@hrapf.org</a><a href="https://hrapf.org/contact-us/" target="_blank" rel="noopener noreferrer">Visit hrapf.org</a></div>
+            </li>
+          </ul>
+        </div>
+        <div class="country" role="tabpanel" id="ghana" aria-labelledby="tab-ghana">
+          <div>
+            <h3>Emergency in Ghana</h3>
+            <a class="emergency-number" href="tel:112">112</a>
+            <p>For police only, dial 191.</p>
+          </div>
+          <ul class="orgs">
+            <li>
+              <h3>Rightify Ghana</h3>
+              <p>Takes anonymous case reports, and helps with shelter, medical care and practical support.</p>
+              <div class="org-links"><a href="mailto:info@rightifyghana.org">Email info@rightifyghana.org</a><a href="https://rightifyghana.org/" target="_blank" rel="noopener noreferrer">Visit rightifyghana.org</a></div>
+            </li>
+          </ul>
+        </div>
+        <div class="country" role="tabpanel" id="rwanda" aria-labelledby="tab-rwanda">
+          <div>
+            <h3>Emergency in Rwanda</h3>
+            <a class="emergency-number" href="tel:112">112</a>
+            <p>The national emergency line.</p>
+          </div>
+          <ul class="orgs">
+            <li>
+              <h3>Health Development Initiative</h3>
+              <p>Counseling and health information by phone, 8am to 10pm every day.</p>
+              <div class="org-links"><a href="tel:3530">Call 3530, toll-free</a><a href="mailto:info@hdirwanda.org">Email info@hdirwanda.org</a><a href="https://www.hdirwanda.org/" target="_blank" rel="noopener noreferrer">Visit hdirwanda.org</a></div>
+            </li>
+          </ul>
+        </div>
+        <div class="country" role="tabpanel" id="south-africa" aria-labelledby="tab-south-africa">
+          <div>
+            <h3>Emergency in South Africa</h3>
+            <a class="emergency-number" href="tel:10111">10111</a>
+            <p>From a mobile, you can also dial 112.</p>
+          </div>
+          <ul class="orgs">
+            <li>
+              <h3>Triangle Project</h3>
+              <p>LGBTQ+ helpline, 1pm to 9pm, plus counseling and court support for survivors of hate crimes.</p>
+              <div class="org-links"><a href="tel:+27217126699">Call 021 712 6699</a><a href="https://triangle.org.za/contact/" target="_blank" rel="noopener noreferrer">Visit triangle.org.za</a></div>
+            </li>
+            <li>
+              <h3>OUT LGBT Well-being</h3>
+              <p>National LGBTQ+ human rights services, based in Pretoria.</p>
+              <div class="org-links"><a href="tel:+27124303272">Call 012 430 3272</a><a href="mailto:hello@out.org.za">Email hello@out.org.za</a><a href="https://out.org.za/" target="_blank" rel="noopener noreferrer">Visit out.org.za</a></div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="help-notes">
+          <div>
+            <h3>Tell TUNU</h3>
+            <p>Tap Report on her profile or in your chat, or email <span class="ph">[safety email]</span>. A real person reads every report within a day.</p>
+          </div>
+          <div>
+            <h3>Not sure about the police?</h3>
+            <p>If calling them could put you at risk, call someone you trust or a support organization first.</p>
+          </div>
+          <div>
+            <h3>Sharing a phone?</h3>
+            <p>Quick exit takes you off this page fast. It can’t clear your browser history, so do that too.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="index.html" aria-label="TUNU home">
+            <img class="footer-logo" src="assets/brand/kit/svg/tunu-lockup-horizontal.svg" alt="TUNU">
+          </a>
+          <p class="footer-tagline">Dating for women who love women. Born in Nairobi, open to the world.</p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="index.html#privacy">Private photos</a></li>
+            <li><a href="index.html#conversation">Meet</a></li>
+            <li><a href="safety.html" aria-current="page">Safety center</a></li>
+            <li><a href="index.html#download">Get the app</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Company</h3>
+          <ul>
+            <li><a href="index.html#why">About TUNU</a></li>
+            <li><a href="index.html#stories">Stories</a></li>
+            <li><a href="https://jointunu.com/community" target="_blank" rel="noopener">Community</a></li>
+            <li><a href="help.html">Help center</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Legal</h3>
+          <ul>
+            <li><a href="privacy.html">Privacy policy</a></li>
+            <li><a href="terms.html">Terms of service</a></li>
+            <li><a href="community-guidelines.html">Community guidelines</a></li>
+            <li><a href="child-safety.html">Child safety</a></li>
+            <li><a href="delete-account.html">Delete your account</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 TUNU. For women aged 18 and over.</span>
+        <div class="footer-social">
+          <a href="#" aria-label="TUNU on Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg></a>
+          <a href="#" aria-label="TUNU on TikTok"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.5 5 4.8"/></svg></a>
         </div>
       </div>
     </div>
-    <div class="footer-legal">© 2026 tunu.</div>
-  </div>
-  <div class="footer-mega" aria-hidden="true">TUNU</div>
-</footer>
+  </footer>
+
+  <script src="js/safety.js"></script>
 </body>
 </html>

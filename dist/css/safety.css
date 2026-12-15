@@ -1,0 +1,558 @@
+/* Safety center. Loads after pages.css, which holds the shared tokens, nav, buttons and footer. */
+
+/* ---------- Hero: the promise on the left, the best safety tip acted out on the right ---------- */
+.safety-hero {
+  padding-bottom: clamp(56px, 7vw, 96px);
+}
+
+.safety-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(36px, 5vw, 72px);
+  align-items: center;
+  padding-top: clamp(36px, 5vw, 64px);
+}
+
+.page-hero.safety-hero h1 {
+  margin: 0 0 20px;
+  max-width: 9ch;
+  font-size: clamp(2.75rem, 7vw, 5.75rem);
+  line-height: 0.97;
+}
+
+.safety-hero .page-intro {
+  max-width: 40ch;
+  margin-bottom: 28px;
+}
+
+.thread {
+  justify-self: center;
+  width: 100%;
+  max-width: 400px;
+  padding: 18px 18px 24px;
+  border-radius: 32px;
+  background: #FFFFFF;
+  box-shadow: 0 30px 70px rgba(110, 18, 24, 0.28);
+}
+
+.thread-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 14px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.thread-head img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.thread-head small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.thread-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 2px 0;
+}
+
+.thread-time {
+  margin: 6px 0 2px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6B6363;
+}
+
+.msg {
+  max-width: 84%;
+  margin: 0;
+  padding: 11px 15px;
+  border-radius: 20px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.msg-in {
+  align-self: flex-start;
+  background: #F4F1F1;
+  border-bottom-left-radius: 6px;
+}
+
+.msg-out {
+  align-self: flex-end;
+  background: var(--coral);
+  font-weight: 500;
+  border-bottom-right-radius: 6px;
+}
+
+.msg-location {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--blush);
+  color: var(--rose-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- First date: three moments on one line ---------- */
+.moments {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 56px);
+  margin: clamp(40px, 5vw, 64px) 0 0;
+  padding: 0;
+}
+
+.moment {
+  position: relative;
+}
+
+/* the line that joins the three moments */
+.moment::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: 0;
+  right: calc(clamp(28px, 4vw, 56px) * -1);
+  height: 2px;
+  background: var(--border);
+}
+
+.moment:last-child::before {
+  right: 0;
+}
+
+.moment h3 {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 24px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 0 0 8px #FFFFFF;
+}
+
+.moment ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.moment li {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.moment strong {
+  display: block;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+/* ---------- Red flags, shown as the messages they arrive in ---------- */
+.flags {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(36px, 4.5vw, 56px) clamp(32px, 6vw, 88px);
+  margin: clamp(40px, 5vw, 64px) 0 0;
+  padding: 0;
+}
+
+.flag-line {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0 16px;
+  padding: 14px 20px;
+  border-radius: 24px 24px 24px 6px;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.flag h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #FF9EA1;
+}
+
+.flag p:last-child {
+  margin: 0;
+  max-width: 44ch;
+  color: #E0DADA;
+}
+
+/* ---------- If someone threatens to out you ---------- */
+.threat-grid,
+.check-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(36px, 6vw, 88px);
+  align-items: start;
+}
+
+.threat-grid .btn {
+  margin-top: 28px;
+}
+
+.threat-steps {
+  list-style: none;
+  counter-reset: threat;
+  margin: 0;
+  padding: clamp(24px, 3.4vw, 40px);
+  border-radius: 28px;
+  background: #FFFFFF;
+}
+
+.threat-steps li {
+  counter-increment: threat;
+  position: relative;
+  padding: 0 0 22px 56px;
+  color: var(--muted);
+}
+
+.threat-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.threat-steps li::before {
+  content: counter(threat);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--coral);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.threat-steps strong {
+  display: block;
+  padding-top: 4px;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.aside {
+  margin: 20px 0 0;
+  padding-inline: clamp(4px, 3.4vw, 40px);
+  color: #4A3A3B;
+}
+
+/* ---------- Privacy check-up ---------- */
+.check-progress {
+  margin: 28px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.check-track {
+  height: 10px;
+  max-width: 320px;
+  margin-top: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.check-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--coral);
+  transition: width 0.28s ease;
+}
+
+.check-private {
+  margin: 14px 0 0;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.checks li {
+  border-bottom: 1px solid var(--border);
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 4px;
+  cursor: pointer;
+}
+
+.check input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border: 2px solid #8C8383;
+  border-radius: 50%;
+  background: #FFFFFF center / 16px no-repeat;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.check:hover input {
+  border-color: var(--coral);
+}
+
+.check input:checked {
+  border-color: var(--coral);
+  background-color: var(--coral);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+
+.check strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.check span span {
+  color: var(--muted);
+}
+
+/* ---------- Get help near you ---------- */
+.country-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 32px 0 20px;
+}
+
+.country-pills button {
+  padding: 12px 20px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.country-pills button:hover {
+  background: rgba(20, 20, 20, 0.1);
+}
+
+.country-pills button[aria-selected="true"] {
+  background: var(--ink);
+  color: #FFFFFF;
+}
+
+.band-coral :focus-visible,
+.page-hero :focus-visible {
+  outline-color: var(--ink);
+}
+
+.country {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: clamp(28px, 5vw, 72px);
+  padding: clamp(26px, 4vw, 48px);
+  border-radius: 28px;
+  background: #FFFFFF;
+}
+
+.country + .country {
+  margin-top: 16px;
+}
+
+.country[hidden] {
+  display: none;
+}
+
+.country h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.country p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.emergency-number {
+  display: inline-block;
+  margin: 4px 0 8px;
+  font-size: clamp(3rem, 6vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.emergency-number:hover {
+  color: var(--rose-ink);
+}
+
+.orgs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 26px;
+}
+
+.org-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 8px;
+}
+
+.org-links a {
+  padding-block: 4px;
+  color: var(--rose-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.org-links a:hover {
+  color: var(--ink);
+}
+
+.help-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 48px);
+  margin-top: clamp(32px, 4vw, 48px);
+}
+
+.help-notes h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.help-notes p {
+  margin: 0;
+  color: #1F1516;
+}
+
+/* ---------- Quick exit: always within reach ---------- */
+.quick-exit {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 50;
+  padding: 14px 20px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 10px 28px rgba(20, 20, 20, 0.22);
+}
+
+.quick-exit:hover {
+  background: var(--ink);
+  color: #FFFFFF;
+}
+
+/* the footer's social icons sit in the same corner */
+.footer {
+  padding-bottom: 96px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .safety-hero-grid,
+  .threat-grid,
+  .check-grid,
+  .country,
+  .help-notes {
+    grid-template-columns: 1fr;
+  }
+
+  .thread {
+    justify-self: start;
+  }
+
+  /* the joining line turns vertical */
+  .moments {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .moment {
+    padding: 0 0 40px 28px;
+  }
+
+  .moment::before,
+  .moment:last-child::before {
+    top: 8px;
+    bottom: 0;
+    left: 4px;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .moment:last-child {
+    padding-bottom: 0;
+  }
+
+  .moment h3 {
+    margin: 0 0 18px -28px;
+    box-shadow: 0 0 0 6px #FFFFFF;
+  }
+}
+
+@media (max-width: 600px) {
+  .flags {
+    grid-template-columns: 1fr;
+  }
+
+  .threat-steps li {
+    padding-left: 50px;
+  }
+
+  .quick-exit {
+    padding: 11px 16px;
+    font-size: 14px;
+  }
+}
