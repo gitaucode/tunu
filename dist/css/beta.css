@@ -1,0 +1,322 @@
+/* Android beta page. Loads after pages.css, which holds the shared tokens, nav, buttons, bands and footer. */
+
+/* ---------- Hero: the download on the left, a scan card for computer visitors on the right ---------- */
+.beta-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: clamp(36px, 5vw, 72px);
+  align-items: center;
+  padding-top: clamp(36px, 5vw, 64px);
+}
+
+.page-hero.beta-hero h1 {
+  margin: 0 0 20px;
+  max-width: 11ch;
+  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  line-height: 0.97;
+}
+
+.beta-hero .page-intro {
+  max-width: 40ch;
+  margin-bottom: 28px;
+}
+
+.btn-download {
+  padding: 18px 30px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.beta-meta {
+  margin: 14px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: #2B1517;
+}
+
+.beta-meta + .beta-meta {
+  margin-top: 4px;
+}
+
+.scan-card {
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 280px;
+  padding: 26px 24px 22px;
+  border-radius: 28px;
+  background: #FFFFFF;
+  box-shadow: 0 30px 70px rgba(110, 18, 24, 0.28);
+  text-align: center;
+}
+
+.scan-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.scan-card strong {
+  color: var(--ink);
+}
+
+/* ---------- Install steps: each step shows the Android prompt it describes ---------- */
+#install h2 {
+  margin: 0 0 12px;
+}
+
+#install .lede {
+  max-width: 52ch;
+}
+
+.install-steps {
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 36px);
+  margin: clamp(32px, 4vw, 48px) 0 0;
+  padding: 0;
+}
+
+.install-steps li {
+  counter-increment: step;
+}
+
+.install-steps h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 8px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.install-steps h3::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--coral);
+  font-size: 15px;
+}
+
+.install-steps p {
+  margin: 0;
+  max-width: 38ch;
+  color: var(--muted);
+}
+
+.mock {
+  display: grid;
+  place-items: center;
+  min-height: 210px;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--surface-alt);
+}
+
+.mock-sheet {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 270px;
+  padding: 18px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 0 14px 34px rgba(20, 10, 12, 0.12);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.mock-file,
+.mock-title,
+.mock-app {
+  font-weight: 700;
+}
+
+.mock-title {
+  font-size: 16px;
+}
+
+.mock-app {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+}
+
+.mock-app img {
+  border-radius: 10px;
+}
+
+.mock-text {
+  color: var(--muted);
+}
+
+.mock-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 18px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.mock-actions .is-tap {
+  padding: 6px 12px;
+  margin: -6px -8px -6px 0;
+  border-radius: var(--radius-pill);
+  background: var(--blush);
+  color: var(--rose-ink);
+}
+
+.mock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--blush);
+  font-weight: 600;
+}
+
+.mock-switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--coral);
+}
+
+.mock-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+}
+
+.install-after {
+  margin: clamp(28px, 4vw, 40px) 0 0;
+  max-width: 60ch;
+  font-weight: 500;
+}
+
+/* ---------- What to expect ---------- */
+.expect-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px clamp(32px, 5vw, 72px);
+  margin: clamp(28px, 4vw, 44px) 0 0;
+  padding: 0;
+}
+
+.expect-grid h3 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.expect-grid p {
+  margin: 0;
+  max-width: 46ch;
+  color: #4A3B3C;
+}
+
+.expect-grid a {
+  color: var(--rose-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Feedback (same list style as the Help center) ---------- */
+.feedback-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(36px, 6vw, 88px);
+  align-items: start;
+}
+
+.contact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.contact-list li {
+  padding: 24px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.contact-list h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.contact-list p {
+  margin: 0;
+  max-width: 52ch;
+  color: #E0DADA;
+}
+
+.contact-list a {
+  display: inline-block;
+  margin-top: 10px;
+  padding-block: 4px;
+  color: #FF9EA1;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.contact-list a:hover {
+  color: #FFFFFF;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .install-steps {
+    grid-template-columns: 1fr;
+    max-width: 520px;
+  }
+
+  .feedback-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .beta-hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* On a phone you're already on the device that installs it */
+  .scan-card {
+    display: none;
+  }
+
+  .btn-download {
+    width: 100%;
+  }
+
+  .expect-grid {
+    grid-template-columns: 1fr;
+  }
+}
