@@ -1,265 +1,3168 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#fff8ef">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="TUNU">
-<link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/pwa/tunu-180.png">
-<title>tunu — dating for women who love women</title>
-<meta name="theme-color" content="#0B0710">
-<meta name="description" content="Dating for women who love women. Verified, private until you say otherwise.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TUNU — Dating for women who love women</title>
+  <meta name="description" content="Find something precious. TUNU is the privacy-first dating app for women who love women, born in Nairobi.">
+  <meta name="theme-color" content="#FF5A5F">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/brand/kit/svg/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/brand/kit/png/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/brand/kit/png/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="icon" href="assets/brand/kit/png/app-icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/brand/kit/png/app-icon-180.png">
+  <meta property="og:title" content="TUNU — Dating for women who love women">
+  <meta property="og:description" content="Find something precious. The privacy-first dating app for women who love women.">
+  <meta property="og:image" content="https://jointunu.com/assets/brand/kit/png/social-avatar-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --coral: #FF5A5F;
+      --coral-deep: #E04449;
+      --blush: #FFF1F1;
+      --blush-mid: #FFE3E4;
+      --rose-ink: #963438;
+      --ink: #141414;
+      --ink-soft: #262626;
+      --muted: #595959;
+      --surface: #FFFFFF;
+      --surface-alt: #F7F5F5;
+      --border: #E8E4E4;
+      --radius-sm: 12px;
+      --radius-md: 22px;
+      --radius-lg: 32px;
+      --radius-pill: 999px;
+      --max-w: 1180px;
+      --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Light only, like the app: the page's rhythm of white, coral and black bands is the design */
+    :root {
+      color-scheme: light;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--coral);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -999px;
+      top: 12px;
+      background: #141414;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      z-index: 999;
+      font-weight: 600;
+    }
+
+    .skip-link:focus {
+      left: 16px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: var(--max-w);
+      margin-inline: auto;
+      padding-inline: clamp(20px, 4vw, 44px);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 26px;
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 1;
+      transition: transform 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-dark {
+      background: #141414;
+      color: #FFFFFF;
+    }
+
+    .btn-dark:hover {
+      background: #2B2B2B;
+    }
+
+    .btn-sm {
+      padding: 11px 20px;
+      font-size: 14px;
+    }
+
+    /* ==================== HERO (BUMBLE-STYLE FULL-BLEED CORAL) ==================== */
+    .hero {
+      background: var(--coral);
+      color: #141414;
+      position: relative;
+      overflow: hidden;
+      padding-bottom: clamp(48px, 6vw, 76px);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: max(20px, env(safe-area-inset-top));
+      padding-bottom: 12px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-logo-hero {
+      height: 30px;
+      width: calc(30px * 4.514);
+      display: block;
+    }
+
+    .nav-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #FFFFFF;
+      color: #141414;
+      padding: 6px 8px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 8px 24px rgba(20, 20, 20, 0.08);
+    }
+
+    .nav-pill a {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 600;
+      color: #141414;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-pill a:hover {
+      background: #FFF1F1;
+      color: #963438;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hero .btn-dark {
+      background: #141414;
+      color: #FFFFFF;
+    }
+
+    .hero .btn-dark:hover {
+      background: #292929;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-pill);
+      background: #FFFFFF;
+      color: #141414;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Hero: one big headline, then a slowly turning ring of portraits rising from the bottom edge.
+       The brand name lives in the nav only, so the headline is the biggest thing on the page. */
+    /* The hero always fills the screen: whatever height is left after the headline goes to the
+       ring, which shows more of its arc on taller screens instead of leaving a white strip */
+    .hero {
+      padding-bottom: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero > .wrap,
+    .hero-ring {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero-wheel {
+      flex: 1 0 auto;
+    }
+
+    .hero-wheel {
+      --R: clamp(520px, 62vw, 960px);
+      --s: calc(var(--R) * 0.17);
+      position: relative;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      height: max(calc(var(--R) * 0.42), 300px);
+      overflow: hidden;
+    }
+
+    .wheel {
+      position: absolute;
+      left: 50%;
+      top: calc(18px + var(--s) / 2 + var(--R));
+      width: 0;
+      height: 0;
+      animation: wheelSpin 240s linear infinite;
+    }
+
+    .slot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--s);
+      height: var(--s);
+      margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+      transform: rotate(var(--a)) translateY(calc(var(--R) * -1)) rotate(calc(var(--a) * -1));
+    }
+
+    .slot-in {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #3A2A2C;
+      box-shadow: 0 14px 32px rgba(60, 10, 20, 0.28), 0 0 0 5px rgba(255, 255, 255, 0.92);
+      animation: wheelUnspin 240s linear infinite;
+    }
+
+    .slot-in img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    @keyframes wheelSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes wheelUnspin {
+      to { transform: rotate(-360deg); }
+    }
+
+    .hero.is-paused .wheel,
+    .hero.is-paused .slot-in,
+    .hero-wheel:hover .wheel,
+    .hero-wheel:hover .slot-in {
+      animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wheel,
+      .slot-in {
+        animation: none !important;
+      }
+    }
+
+    .hero-ring {
+      position: relative;
+      margin-top: clamp(18px, 3vh, 34px);
+    }
+
+    .hero-pause {
+      position: absolute;
+      z-index: 7;
+      right: clamp(16px, 3vw, 40px);
+      bottom: 16px;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      color: #141414;
+      box-shadow: 0 6px 16px rgba(60, 10, 20, 0.2);
+    }
+
+    .hero-pause svg { fill: currentColor; }
+    .hero-pause .ic-play { display: none; }
+    .hero.is-paused .hero-pause .ic-pause { display: none; }
+    .hero.is-paused .hero-pause .ic-play { display: block; }
+
+    .hero-trust {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(20, 20, 20, 0.78);
+    }
+
+    /* Hero Bottom Copy */
+    .hero-footer {
+      position: relative;
+      z-index: 6;
+      text-align: center;
+      margin-top: clamp(28px, 5vh, 64px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      margin-inline: auto;
+    }
+
+    /* Biggest type on the page: sized to sit above every section heading (h2 tops out at 3.45rem) */
+    .hero-tagline {
+      margin: 0;
+      color: #141414;
+      font-weight: 800;
+      font-size: clamp(2.5rem, min(1rem + 7vw, 11.5vh), 7rem);
+      letter-spacing: -0.045em;
+      line-height: 0.95;
+      text-wrap: balance;
+    }
+
+    .hero-sub {
+      margin: 6px 0 0;
+      color: #141414;
+      font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.35;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* ==================== SECTIONS ==================== */
+    .section {
+      padding-block: clamp(64px, 8vw, 112px);
+    }
+
+    .h2-display {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2.1rem, 4.4vw, 3.45rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin: 0 0 18px;
+      max-width: 16ch;
+      text-wrap: balance;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--blush);
+      color: var(--rose-ink);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 18px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 22px;
+    }
+
+    .btn-coral {
+      background: var(--coral);
+      color: #141414;
+      font-weight: 700;
+    }
+
+    .btn-coral:hover {
+      background: #FF7378;
+    }
+
+    .lede {
+      font-size: clamp(1rem, 1.5vw, 1.15rem);
+      color: var(--muted);
+      margin: 0 0 28px;
+      max-width: 46ch;
+      line-height: 1.6;
+    }
+
+    /* ==================== SECTION 2: MISSION + STACKED INTEREST DECK ==================== */
+    /* Three parts so phones can show the photo stack right after the intro,
+       next to the pills that control it: intro / deck / pick */
+    .mission-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      grid-template-areas:
+        "intro deck"
+        "pick deck";
+      column-gap: clamp(36px, 6vw, 72px);
+    }
+
+    .mission-intro { grid-area: intro; align-self: end; }
+    .mission-deck { grid-area: deck; align-self: center; }
+    .mission-pick { grid-area: pick; align-self: start; }
+
+    .mission-grid .h2-display {
+      max-width: 18ch;
+    }
+
+    .interest-deck {
+      position: relative;
+      height: clamp(340px, 42vw, 440px);
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      max-width: 520px;
+      width: 100%;
+      margin-inline: auto;
+    }
+
+    .deck-card {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 68%;
+      height: 100%;
+      border-radius: 28px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 18px 40px rgba(20, 12, 12, 0.14);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), z-index 0.1s ease, filter 0.3s ease;
+      padding: 0;
+      text-align: left;
+      background: #1C1818;
+    }
+
+    .deck-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .deck-card[data-pos="0"] {
+      transform: translate(0, -50%) scale(1) rotate(0deg);
+      z-index: 3;
+      filter: brightness(1);
+    }
+
+    .deck-card[data-pos="1"] {
+      transform: translate(26%, calc(-50% - 16px)) scale(0.94) rotate(4deg);
+      z-index: 2;
+      filter: brightness(0.92);
+    }
+
+    .deck-card[data-pos="2"] {
+      transform: translate(48%, calc(-50% - 30px)) scale(0.88) rotate(8deg);
+      z-index: 1;
+      filter: brightness(0.86);
+    }
+
+    .deck-tag {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      z-index: 2;
+      background: #FFFFFF;
+      color: #141414;
+      font-weight: 700;
+      font-size: 14.5px;
+      padding: 9px 15px;
+      border-radius: var(--radius-pill);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .deck-card[data-pos="0"] .deck-tag {
+      opacity: 1;
+    }
+
+    .deck-card::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 34%;
+      background: linear-gradient(to top, rgba(16, 10, 12, 0.5), transparent);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .deck-card[data-pos="0"]::after {
+      opacity: 1;
+    }
+
+    .deck-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 0 28px;
+    }
+
+    .deck-pill {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 15px;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .deck-pill[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    /* ==================== SECTION 3: INTERACTIVE PRIVACY CARD (ROUNDED PANEL) ==================== */
+    /* Full-width blush band, edge to edge like the hero */
+    .privacy-band {
+      background: var(--blush);
+    }
+
+    /* Three parts so phones read the heading before the demo: intro / demo / details */
+    .feature-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+      grid-template-areas:
+        "demo intro"
+        "demo details";
+      column-gap: clamp(32px, 5vw, 68px);
+    }
+
+    .feature-demo { grid-area: demo; align-self: center; }
+    .feature-intro { grid-area: intro; align-self: end; }
+    .feature-details { grid-area: details; align-self: start; }
+
+    /* On the blush panel the label pill needs its own white fill to show up */
+    .feature-panel .eyebrow {
+      background: #FFFFFF;
+    }
+
+    /* Interactive TUNU App Card */
+    .feature-demo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .demo-hint {
+      margin: 0;
+      background: #FFFFFF;
+      color: #963438;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 4px 14px rgba(150, 52, 56, 0.12);
+      text-align: center;
+    }
+
+    /* Mima's profile card, drawn in the app's own design (photo, name, intention, Pass / Interested) */
+    .mima-card {
+      width: 100%;
+      max-width: 340px;
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 12px 12px 16px;
+      box-shadow: 0 28px 64px rgba(150, 52, 56, 0.18), 0 0 0 1px rgba(20, 20, 20, 0.06);
+    }
+
+    .mima-photo {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #F2C9A8;
+    }
+
+    .mima-photo img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: 50% 20%;
+      user-select: none;
+      filter: blur(26px) saturate(1.05);
+      transform: scale(1.18);
+      transition: filter 0.6s ease, transform 0.6s ease;
+    }
+
+    .mima-card.is-unlocked .mima-photo img {
+      filter: none;
+      transform: none;
+    }
+
+    .tunu-photo-veil {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: opacity 0.3s ease;
+    }
+
+    .mima-card.is-unlocked .tunu-photo-veil {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tunu-lock-pill {
+      background: #FFFFFF;
+      color: #141414;
+      padding: 9px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      max-width: calc(100% - 16px);
+    }
+
+    /* The app's "like this photo" heart; it steps aside for the match badge once unlocked */
+    .mima-photo-like {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      transition: opacity 0.3s ease, transform 0.16s ease;
+    }
+
+    .mima-photo-like:hover {
+      transform: scale(1.06);
+    }
+
+    .mima-card.is-unlocked .mima-photo-like {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tunu-unlocked-badge {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: #FFFFFF;
+      color: #141414;
+      padding: 9px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.4s ease 0.2s, transform 0.4s ease 0.2s;
+    }
+
+    .mima-card.is-unlocked .tunu-unlocked-badge {
+      opacity: 1;
+      transform: none;
+    }
+
+    .mima-meta {
+      padding: 16px 6px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .mima-name {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #141414;
+    }
+
+    .mima-name svg {
+      color: #8A8A8A;
+    }
+
+    .mima-place {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: #6B6B6B;
+    }
+
+    .mima-intent {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      background: #FFF0F0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #141414;
+    }
+
+    .mima-actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .mima-pass,
+    .mima-like {
+      height: 48px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .mima-pass {
+      border: 1.5px solid #E2E2E2;
+      color: #141414;
+    }
+
+    .mima-pass:hover {
+      border-color: #141414;
+    }
+
+    .mima-like {
+      background: #141414;
+      color: #FFFFFF;
+    }
+
+    .mima-like:hover {
+      transform: translateY(-1px);
+    }
+
+    .mima-pass:focus-visible,
+    .mima-like:focus-visible,
+    .mima-photo-like:focus-visible,
+    .tunu-photo-veil:focus-visible {
+      outline: 3px solid var(--coral);
+      outline-offset: 2px;
+    }
+
+    /* "Lock again" sits inside the hint pill once the photo is unlocked */
+    .demo-relock {
+      margin-left: 4px;
+      padding: 0;
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .check-list {
+      list-style: none;
+      margin: 0 0 28px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.4;
+      text-wrap: pretty;
+    }
+
+    .check-list .tick {
+      flex: 0 0 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+    }
+
+    /* ==================== SAFETY APPROACH CAROUSEL (TINDER-INSPIRED) ==================== */
+    /* White, so it doesn't sit tinted-on-tinted under the blush privacy band */
+    .safety-band {
+      background: var(--surface);
+      /* Short bottom: the next section is white too, so its own top padding does the separating */
+      padding-block: clamp(56px, 7vw, 96px) clamp(8px, 2vw, 24px);
+      overflow: hidden;
+    }
+
+    .safety-head {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: clamp(20px, 4vw, 56px);
+      align-items: start;
+      margin-bottom: clamp(32px, 4.5vw, 48px);
+    }
+
+    .safety-head-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2.1rem, 4.4vw, 3.45rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .safety-head-right {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .safety-head-copy {
+      margin: 0;
+      font-size: clamp(1rem, 1.5vw, 1.15rem);
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 52ch;
+    }
+
+    .safety-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .safety-scroller {
+      display: flex;
+      gap: 22px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding-inline: max(clamp(20px, 4vw, 44px), calc((100vw - var(--max-w)) / 2 + clamp(20px, 4vw, 44px)));
+      scroll-padding-inline: max(clamp(20px, 4vw, 44px), calc((100vw - var(--max-w)) / 2 + clamp(20px, 4vw, 44px)));
+      padding-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .safety-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    .safety-card {
+      flex: 0 0 clamp(290px, 31vw, 375px);
+      scroll-snap-align: start;
+      /* Soft grey card on the white band (was white on grey) */
+      background: #F7F5F5;
+      color: #141414;
+      border-radius: 28px;
+      padding: clamp(28px, 3.2vw, 38px) clamp(24px, 2.8vw, 34px) 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 470px;
+    }
+
+    .safety-card-label {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #963438;
+      margin-bottom: 10px;
+    }
+
+    .safety-card-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.65rem, 2.4vw, 2.1rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 14px;
+      color: #141414;
+    }
+
+    .safety-card-copy {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.56;
+      color: #525252;
+    }
+
+    .safety-card-art {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 176px;
+    }
+
+    .safety-card-art svg {
+      width: 168px;
+      height: 168px;
+      overflow: visible;
+      filter: drop-shadow(0 18px 24px rgba(196, 43, 52, 0.22));
+    }
+
+    @media (max-width: 960px) {
+      .safety-head {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .safety-card {
+        flex: 0 0 min(82vw, 340px);
+        min-height: 430px;
+      }
+    }
+
+    /* ==================== SECTION 4B: REAL CONVERSATION SPREAD ==================== */
+    /* Full-width dark band, edge to edge like the hero and the privacy band */
+    .convo-band {
+      background: #141414;
+      color: #FFFFFF;
+    }
+
+    .convo-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: clamp(32px, 5vw, 64px);
+      align-items: center;
+    }
+
+    .convo-panel .h2-display {
+      color: #FFFFFF;
+      max-width: 18ch;
+    }
+
+    .convo-panel .lede {
+      color: #E0DADA;
+    }
+
+    .chat-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      width: 100%;
+    }
+
+    .chat-preview {
+      background: #FFFFFF;
+      color: #141414;
+      border-radius: 28px;
+      padding: 20px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 17px;
+      font-weight: 800;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #E8E4E4;
+    }
+
+    .chat-lock {
+      background: #FFF1F1;
+      color: #963438;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .bubble {
+      font-size: 16px;
+      line-height: 1.4;
+      padding: 12px 16px;
+      border-radius: 20px;
+      max-width: 80%;
+    }
+
+    .bubble.in {
+      background: #F4F1F1;
+      color: #141414;
+      align-self: flex-start;
+      border-bottom-left-radius: 6px;
+    }
+
+    .bubble.out {
+      background: var(--coral);
+      color: #141414;
+      font-weight: 600;
+      align-self: flex-end;
+      border-bottom-right-radius: 6px;
+    }
+
+    /* Live chat playback */
+    .chat-preview {
+      gap: 0;
+      padding: 18px 18px 14px;
+    }
+
+    .chat-header {
+      margin-bottom: 4px;
+    }
+
+    .chat-who {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .chat-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .chat-who-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .chat-status {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #595959;
+      min-height: 15px;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .chat-status.is-typing {
+      color: #963438;
+    }
+
+    /* Fixed height so the card never grows or shrinks; messages fill from the top
+       and the window scrolls once they reach the bottom. */
+    .chat-body {
+      position: relative;
+      height: 350px;
+      overflow-y: auto;
+      scrollbar-width: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 14px 2px 10px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-body.is-scrolled {
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 28px);
+    }
+
+    .chat-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chat-body .bubble {
+      animation: bubbleIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      flex-shrink: 0;
+    }
+
+    .bubble.out + .bubble.out,
+    .bubble.in + .bubble.in {
+      margin-top: -4px;
+    }
+
+    @keyframes bubbleIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .bubble.typing {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      padding: 14px 16px;
+    }
+
+    .bubble.typing span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #8C8484;
+      animation: typingDot 1.1s ease-in-out infinite;
+    }
+
+    .bubble.typing span:nth-child(2) { animation-delay: 0.15s; }
+    .bubble.typing span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes typingDot {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    .chat-plan {
+      align-self: center;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      background: #FFF1F1;
+      color: #963438;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      animation: bubbleIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* How every TUNU chat opens: she liked one of your prompt answers, then you matched.
+       Always on screen, so the chat is never an empty box. */
+    .chat-like {
+      align-self: flex-start;
+      flex-shrink: 0;
+      max-width: 84%;
+      background: #FFF1F1;
+      border-radius: 18px;
+      border-bottom-left-radius: 6px;
+      padding: 12px 15px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chat-like-who {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #963438;
+    }
+
+    .chat-like-prompt {
+      font-size: 12.5px;
+      color: #6B6B6B;
+      margin-top: 4px;
+    }
+
+    .chat-like-answer {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #141414;
+    }
+
+    .chat-match {
+      align-self: center;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin: 4px 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #8A8A8A;
+    }
+
+    .chat-match::before,
+    .chat-match::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #ECE7E7;
+    }
+
+    /* Message box: always one line high; long text scrolls sideways so the card never resizes */
+    .chat-composer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      padding-top: 12px;
+      border-top: 1px solid #E8E4E4;
+    }
+
+    .chat-field {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      padding: 11px 16px;
+      border-radius: var(--radius-pill);
+      background: #F4F1F1;
+      font-size: 15px;
+      line-height: 20px;
+      color: #141414;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .chat-field-placeholder {
+      color: #8C8484;
+    }
+
+    .chat-caret {
+      display: inline-block;
+      width: 2px;
+      height: 18px;
+      margin-left: 1px;
+      vertical-align: text-bottom;
+      background: var(--coral);
+      animation: caretBlink 1s steps(1) infinite;
+    }
+
+    .chat-field.is-idle .chat-caret {
+      display: none;
+    }
+
+    @keyframes caretBlink {
+      50% { opacity: 0; }
+    }
+
+    .chat-send {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #E8E4E4;
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .chat-send.is-ready {
+      background: var(--coral);
+      color: #141414;
+    }
+
+    .chat-send.is-pressed {
+      transform: scale(0.88);
+    }
+
+    .chat-replay {
+      align-self: center;
+      margin-top: 10px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      color: #963438;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chat-replay:hover {
+      background: #FFF1F1;
+    }
+
+    /* Keeps its space while hidden so the card doesn't jump when it appears */
+    .chat-replay[hidden] {
+      visibility: hidden;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 600px) {
+      .chat-body {
+        height: 330px;
+      }
+    }
+
+    /* ==================== SECTION 5: EDITORIAL STORY / TESTIMONIAL ==================== */
+    .story-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: clamp(32px, 5vw, 72px);
+      align-items: center;
+    }
+
+    .quote-mark {
+      display: block;
+      margin-bottom: 20px;
+    }
+
+    .story-quote {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+      margin: 0 0 18px;
+      max-width: 24ch;
+      text-wrap: balance;
+    }
+
+    .story-author {
+      font-size: 17px;
+      color: var(--ink);
+      margin: 0 0 24px;
+      font-weight: 700;
+    }
+
+    .story-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .story-arrow {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+    }
+
+    .story-arrow.is-next {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .story-count {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Story media: the first story plays the short film at close to its native size,
+       the others show a photo. Both layers sit in the same 3:2 frame and cross-fade. */
+    .story-photo {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      aspect-ratio: 3 / 2;
+      max-width: 640px;
+      width: 100%;
+      justify-self: center;
+      background: #2A1C1A;
+    }
+
+    .story-media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .story-media.is-active {
+      opacity: 1;
+    }
+
+    .film-pause {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      z-index: 3;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      color: #141414;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      transition: transform 0.16s ease, background-color 0.16s ease;
+    }
+
+    .film-pause:hover {
+      background: #FFFFFF;
+      transform: scale(1.05);
+    }
+
+    .film-pause .ic-play {
+      display: none;
+    }
+
+    .film-pause[aria-pressed="true"] .ic-pause {
+      display: none;
+    }
+
+    .film-pause[aria-pressed="true"] .ic-play {
+      display: block;
+    }
+
+    .film-pause[hidden] {
+      display: none;
+    }
+
+    /* ==================== DARK "WHY WE BUILT TUNU" BAND ==================== */
+    /* Full-width, in the same black as the conversation band */
+    .why-band {
+      background: #141414;
+      color: #FFFFFF;
+    }
+
+    .why-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: clamp(28px, 4.5vw, 56px);
+      align-items: center;
+    }
+
+    /* Same pill as .eyebrow, on the dark band */
+    .why-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #FF9EA1;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 18px;
+    }
+
+    .why-panel .h2-display {
+      color: #FFFFFF;
+      max-width: 15ch;
+      margin-bottom: 20px;
+    }
+
+    .why-body {
+      color: rgba(255, 255, 255, 0.8);
+      font-size: clamp(1rem, 1.5vw, 1.15rem);
+      line-height: 1.6;
+      margin: 0 0 16px;
+      max-width: 44ch;
+    }
+
+    .why-sign {
+      margin: 24px 0 0;
+      font-weight: 700;
+      font-size: 15.5px;
+      color: #FFFFFF;
+    }
+
+    .why-collage {
+      width: 100%;
+    }
+
+    /* The collage is drawn on pure black; "lighten" lets its black show as the band's #141414 */
+    .why-collage img {
+      width: 100%;
+      height: auto;
+      display: block;
+      mix-blend-mode: lighten;
+    }
+
+    /* ==================== SECTION 6: GET THE APP CORAL BANNER ==================== */
+    /* Full-width coral band, bookending the coral hero; the phones rise from its bottom edge */
+    .download-band {
+      background: var(--coral);
+      color: #141414;
+      padding-bottom: 0;
+    }
+
+    .download-banner {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: clamp(28px, 4vw, 48px);
+      align-items: end;
+      overflow: hidden;
+    }
+
+    .download-copy {
+      padding-bottom: clamp(32px, 5vw, 56px);
+    }
+
+    .download-copy h2 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2.1rem, 4.4vw, 3.45rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin: 0 0 14px;
+      color: #141414;
+    }
+
+    .download-copy p {
+      margin: 0 0 24px;
+      color: #1F1516;
+      font-size: clamp(1rem, 1.5vw, 1.15rem);
+      line-height: 1.6;
+      font-weight: 500;
+      max-width: 40ch;
+      text-wrap: pretty;
+    }
+
+    .qr-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .qr-box {
+      background: #FFFFFF;
+      padding: 12px;
+      border-radius: 20px;
+      width: 128px;
+      height: 128px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 12px 28px rgba(20, 10, 12, 0.16);
+      flex-shrink: 0;
+    }
+
+    .web-app-link {
+      flex-basis: 100%;
+      margin: 4px 0 0;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .web-app-link a {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .store-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .download-banner .btn-dark {
+      background: #141414;
+      color: #FFFFFF;
+    }
+
+    .download-banner .btn-dark:hover {
+      background: #2A2A2A;
+    }
+
+    /* One large phone showing the real Meet screen (photo locked), rising from the band's
+       bottom edge, with two floating cards: a message that became a date, and Incognito on */
+    .download-visual {
+      position: relative;
+      height: 470px;
+    }
+
+    .device {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      aspect-ratio: 853 / 1844;
+      padding: 11px;
+      background: #141414;
+      border-radius: 54px;
+      box-shadow:
+        inset 0 0 0 2px #2E2E2E,
+        0 40px 90px rgba(110, 18, 24, 0.35);
+    }
+
+    /* Status-bar strip on top (the screenshot starts at the "Meet" title), with a camera notch */
+    .device-screen {
+      position: relative;
+      height: 100%;
+      border-radius: 44px;
+      overflow: hidden;
+      background: #FFFFFF;
+      padding-top: 34px;
+    }
+
+    .device-screen::before {
+      content: "";
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 82px;
+      height: 22px;
+      border-radius: var(--radius-pill);
+      background: #141414;
+    }
+
+    .device-shot {
+      position: relative;
+    }
+
+    .device-shot img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* A blurred copy of Mima's photo, cut to the exact edges and corners of the photo in the
+       screenshot (measured: x 44-807, y 120-1023 of 853x1844, ~50px corners), so no sharp
+       strip of the original shows at the sides */
+    .device-veil {
+      position: absolute;
+      left: 5.16%;
+      top: 6.51%;
+      width: 89.57%;
+      height: 49.02%;
+      border-radius: 6.5% / 5.5%;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: #C9A27E;
+    }
+
+    .device-shot .device-veil img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: blur(18px) saturate(1.1);
+      transform: scale(1.25);
+    }
+
+    .device-veil .tunu-lock-pill {
+      position: relative;
+    }
+
+    .float-card {
+      position: absolute;
+      z-index: 2;
+      background: #FFFFFF;
+      color: #141414;
+      box-shadow: 0 20px 44px rgba(110, 18, 24, 0.24);
+    }
+
+    .float-chat {
+      top: 236px;
+      left: calc(50% - 320px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 270px;
+      padding: 12px 18px 12px 12px;
+      border-radius: 22px;
+    }
+
+    .float-chat img {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .float-chat strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .float-chat span {
+      display: block;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .float-toggle {
+      top: 104px;
+      left: calc(50% + 96px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px 12px 20px;
+      border-radius: var(--radius-pill);
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .float-switch {
+      position: relative;
+      width: 42px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      background: var(--coral);
+      flex-shrink: 0;
+    }
+
+    .float-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+    }
+
+    /* Phones only: no QR code (you're already on the phone), and copy to match */
+    .dl-mobile {
+      display: none;
+    }
+
+    /* ==================== FOOTER ==================== */
+    /* The coral band ends the page decisively, so no white gap or hairline before the footer */
+    .footer {
+      padding-block: clamp(56px, 7vw, 88px) clamp(32px, 4vw, 48px);
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) repeat(3, minmax(0, 0.65fr));
+      gap: clamp(28px, 4vw, 48px);
+      padding-bottom: 44px;
+    }
+
+    .footer-logo {
+      height: 34px;
+      width: auto;
+      margin-bottom: 14px;
+    }
+
+    .footer-tagline {
+      color: var(--muted);
+      font-size: 14.5px;
+      margin: 0;
+      max-width: 30ch;
+      text-wrap: pretty;
+    }
+
+    .footer-col h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .footer-col ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer-col a,
+    .footer-col button {
+      padding: 0;
+      font-size: 14.5px;
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+      transition: color 0.16s ease;
+    }
+
+    .footer-col a:hover,
+    .footer-col button:hover {
+      color: var(--coral);
+    }
+
+    .footer-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .footer-social {
+      display: flex;
+      gap: 10px;
+    }
+
+    .footer-social a {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      transition: color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .footer-social a:hover {
+      color: var(--coral);
+      border-color: var(--coral);
+    }
+
+    /* ==================== MODAL ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 14, 0.62);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 28px;
+      max-width: 440px;
+      width: 100%;
+      padding: 30px;
+      position: relative;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--blush);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 26px;
+      margin: 0 0 8px;
+    }
+
+    .modal-sub {
+      color: var(--muted);
+      font-size: 15px;
+      margin: 0 0 22px;
+    }
+
+    .modal-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .modal-input {
+      flex: 1;
+      padding: 13px 16px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14.5px;
+      min-width: 0;
+    }
+
+    .modal-status {
+      margin-top: 12px;
+      font-size: 13.5px;
+      color: var(--rose-ink);
+      font-weight: 600;
+      min-height: 20px;
+    }
+
+    /* Mobile Drawer */
+    .mobile-drawer {
+      display: none;
+      background: #FFFFFF;
+      color: #141414;
+      border-radius: 22px;
+      padding: 16px;
+      margin-top: 10px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.16);
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mobile-drawer.is-open {
+      display: flex;
+    }
+
+    .mobile-drawer a {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .mobile-drawer a:hover {
+      background: #FFF1F1;
+    }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 960px) {
+      .nav-pill {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .mission-grid,
+      .feature-panel,
+      .convo-panel,
+      .story-grid,
+      .why-panel,
+      .download-banner {
+        grid-template-columns: 1fr;
+      }
+      .mission-grid {
+        grid-template-areas:
+          "intro"
+          "deck"
+          "pick";
+        row-gap: 32px;
+      }
+      .feature-panel {
+        grid-template-areas:
+          "intro"
+          "demo"
+          "details";
+        row-gap: 28px;
+      }
+      .download-visual {
+        height: 420px;
+      }
+      .footer-top {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      /* Tighter, shallower ring on phones so the faces fill the band instead of floating in empty coral */
+      .hero-wheel {
+        --R: 420px;
+        --s: 88px;
+        height: 200px;
+        flex-grow: 0;
+      }
+      /* The ring's sides run off a narrow screen, so a taller ring would only add empty coral.
+         Instead the ring sits on the bottom edge and the spare height is split above and below the
+         headline block, which centres it in the space that's left */
+      .hero-ring {
+        flex: 0 0 auto;
+        margin-top: auto;
+        padding-top: 20px;
+      }
+      .hero-footer {
+        margin-top: auto;
+        padding-top: 28px;
+      }
+      .interest-deck {
+        height: 310px;
+      }
+      .chat-stage {
+        flex-direction: column;
+      }
+      .chat-preview {
+        width: 100%;
+      }
+      .tunu-lock-pill {
+        font-size: 13.5px;
+        padding: 10px 14px;
+      }
+      /* Keep the profile card compact now that the band has no inner padding */
+      .mima-card {
+        max-width: 300px;
+      }
+      /* Let safety cards size to their content; the row still evens them out */
+      .safety-card {
+        min-height: 0;
+      }
+      /* Phone visual: a little smaller, cards tucked in so nothing runs off the edge */
+      .download-visual {
+        height: 380px;
+      }
+      .device {
+        width: 236px;
+        padding: 9px;
+        border-radius: 44px;
+      }
+      .device-screen {
+        border-radius: 36px;
+        padding-top: 28px;
+      }
+      .device-screen::before {
+        top: 8px;
+        width: 64px;
+        height: 18px;
+      }
+      .device-veil .tunu-lock-pill {
+        font-size: 12px;
+        padding: 7px 12px;
+        gap: 5px;
+      }
+      .float-chat {
+        top: 252px;
+        left: 0;
+        max-width: 216px;
+        padding: 10px 14px 10px 10px;
+      }
+      .float-chat img {
+        width: 36px;
+        height: 36px;
+      }
+      .float-chat span {
+        font-size: 13.5px;
+      }
+      .float-toggle {
+        top: 78px;
+        left: auto;
+        right: 0;
+        font-size: 13.5px;
+        padding: 10px 12px 10px 16px;
+      }
+      .qr-box,
+      .dl-desktop {
+        display: none;
+      }
+      .dl-mobile {
+        display: inline;
+      }
+      .footer-top {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 36px;
+      }
+      .footer-brand {
+        grid-column: 1 / -1;
+      }
+      .modal-form {
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="nav">
-  <div class="nav-inner">
-    <a href="/" aria-label="tunu home"><img class="nav-logo" src="images/brand/tunu-lockup-horizontal.png" alt="tunu"></a>
-    <input type="checkbox" id="nav-toggle" class="nav-toggle">
-    <label for="nav-toggle" class="nav-burger">Menu</label>
-    <nav class="nav-links" aria-label="Main">
-      <a href="/about">About</a>
-      <a href="/safety">Safety</a>
-      <a href="/community">Community</a>
-      <a href="/support">Support</a>
-    </nav>
-    <a href="#download" class="btn btn-black btn-sm">Get the app</a>
-  </div>
-</header>
+  <!-- ==================== HERO ==================== -->
+  <header class="hero">
+    <div class="wrap">
+      <div class="nav-bar">
+        <a href="#" class="brand-link" aria-label="TUNU home">
+          <!-- Horizontal lockup from assets/brand/kit: white heart on coral (per kit rules), ink lettering -->
+          <svg class="brand-logo-hero" viewBox="0 0 451.4 100" role="img" aria-label="TUNU">
+            <svg x="0" y="0" width="127.6" height="100" viewBox="110 202 804 630"><path fill="#FFFFFF" d="M512 352 386 226C354 194 302 194 270 226L136 360C102 394 102 448 136 482L467 813C492 838 532 838 557 813L888 482C922 448 922 394 888 360L754 226C722 194 670 194 638 226Z"/></svg>
+            <g transform="translate(157.6 14.0) scale(0.72)"><g fill="none" stroke="#191919" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M25 18H87M56 18V82"/><path d="M116 18V55C116 91 180 91 180 55V18"/><path d="M220 82V18L280 82V18"/><path d="M318 18V55C318 91 382 91 382 55V18"/></g></g>
+          </svg>
+        </a>
 
-<main id="main">
+        <nav class="nav-pill" aria-label="Primary">
+          <a href="#mission">Mission</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#conversation">Meet</a>
+          <a href="#stories">Stories</a>
+          <a href="#download">Download</a>
+        </nav>
 
-<section class="hero">
-  <div class="wrap">
-    <h1 class="display"><span class="line">A place you don’t</span> <span class="line">have to <span class="hero-word" aria-hidden="true"><span class="hero-word-text">translate</span><span class="hero-word-text">explain</span><span class="hero-word-text">pretend</span><span class="hero-word-text">translate</span></span><span class="sr-only">translate</span>.</span></h1>
-    <div class="hero-row">
-      <p class="lede">Dating for women who love women. Verified, private until you say otherwise.</p>
-      <div class="ctas">
-        <a href="#download" class="btn btn-black">Get the app</a>
-      </div>
-    </div>
-    <div class="hero-media">
-      <video id="heroVideo" autoplay loop muted playsinline preload="metadata" poster="images/hero-poster.jpg" aria-label="Two women sharing a tender moment">
-        <source src="video/hero-video.mp4" type="video/mp4">
-      </video>
-      <div class="hero-media-overlay"></div>
-      <div class="verified-pill">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FFD166"/><path d="M7 12.4l3.2 3.2L17 8.8" fill="none" stroke="#2B0E22" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Every profile is verified
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="promise">
-  <div class="wrap promise-grid">
-    <div class="promise-photo">
-      <img src="images/tunu-hero-forehead-kiss-v3.webp" alt="Two women sharing a forehead kiss, one holding a mug" loading="lazy">
-    </div>
-    <div>
-      <h2 class="display">Not a filter on someone else’s app.</h2>
-      <p class="lede">tunu was drawn around us from the first line — how we swipe, who sees our face, what we are allowed to want. A slow burn, a friendship, still figuring it out: say it. Nobody here is guessing.</p>
-      <a class="text-link" href="/about">Read our story</a>
-    </div>
-  </div>
-</section>
-
-<section class="features">
-  <div class="wrap feature">
-    <div class="feature-copy">
-      <h2 class="display">Know her before you say hey.</h2>
-      <p class="lede">What she wants is on the profile, not buried in a bio joke. Verified, in the open, before you spend the evening finding out.</p>
-    </div>
-    <div class="scene-profile">
-      <div class="scene-photo">
-        <img src="images/grid4.png" alt="A smiling woman on a rooftop at sunset" loading="lazy">
-      </div>
-      <div class="scene-card">
-        <img src="images/phone-profile-crop.png" alt="A tunu profile card showing a verified mark and what she is looking for" loading="lazy" width="527" height="1147">
-      </div>
-    </div>
-  </div>
-
-  <div class="wrap feature flip">
-    <div class="feature-copy">
-      <h2 class="display">When it’s mutual, start somewhere real.</h2>
-      <p class="lede">No messages until you both mean it. The first line can be a book, a city, a Sunday — not “hey.”</p>
-    </div>
-    <div class="chat" role="group" aria-label="A conversation after a match">
-      <p class="chat-meta">You matched with Kesi</p>
-      <div class="chat-message in">
-        <div class="chat-typing" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="bubble in">Sunday market, or too keen?</div>
-      </div>
-      <div class="chat-message out">
-        <div class="chat-typing" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="bubble out">I was hoping you’d say Sunday.</div>
-      </div>
-      <div class="chat-message in">
-        <div class="chat-typing" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="bubble in">Ten, by the flowers. I’ll bring coffee.</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="wrap feature">
-    <div class="feature-copy">
-      <h2 class="display">Stay blurred until you’re ready.</h2>
-      <p class="lede">Photos can wait for a match, or for her, specifically. We don’t sell your place in the feed. You choose who sees you.</p>
-      <a class="text-link" href="/safety">How we keep your face yours</a>
-    </div>
-    <div class="blur-scene" tabindex="0">
-      <img src="images/grid2.png" alt="A photo that stays blurred until you hover or focus" loading="lazy">
-      <p class="blur-hint">Hover or tap to reveal</p>
-    </div>
-  </div>
-</section>
-
-<section class="letter paper">
-  <div class="wrap letter-grid">
-    <div>
-      <h2 class="display">We kept opening apps built for a different room.</h2>
-      <div class="letter-body">
-        <p>Then squinting until we fit. tunu is Swahili for a rare treasure. That is the point: a real, unhurried, joyful connection is uncommon, and worth a whole product.</p>
-        <p>We are a small team of queer women. This is the app we wanted to open.</p>
-      </div>
-      <p class="letter-sign">— The tunu team</p>
-      <a class="text-link" href="/about">More about us</a>
-    </div>
-    <div class="letter-art">
-      <img src="images/image_stack.png" alt="A collage of women on tunu" loading="lazy">
-    </div>
-  </div>
-</section>
-
-<section class="community">
-  <div class="wrap">
-    <div class="community-head">
-      <h2 class="display">Made for our community.</h2>
-      <p class="lede">Women and non-binary people who love women. Every profile verified. Every report read by a person, within a day.</p>
-    </div>
-  </div>
-  <ul class="community-profiles" id="community-profiles" aria-label="Community profiles. Focus to pause the automatic scroll." tabindex="0">
-    <li><img src="images/1.png" alt="Esther, 22, in Accra, Ghana. Designer and coffee lover looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
-    <li><img src="images/2.png" alt="Joy, 21, in Kampala, Uganda. Loves sunsets, road trips and R&amp;B; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
-    <li><img src="images/3.png" alt="Thando, 27, in Johannesburg, South Africa. Enjoys the gym, galleries and weekend escapes; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
-    <li><img src="images/4.png" alt="Eva, 24, in Accra, Ghana. Loves books, beaches, Afrobeat and long brunches; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
-    <li><img src="images/5.png" alt="Tasha, 25, in Nairobi, Kenya. Fashion lover and gym regular looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
-    <li><img src="images/6.png" alt="Ashley, 27, in Kigali, Rwanda. Loves art, travel and tiny cafés; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
-    <li><img src="images/7.png" alt="Sophie, 22, in Pretoria, South Africa. Loves good conversation and peaceful places; looking for a long-term relationship." loading="lazy" width="1254" height="1254"></li>
-  </ul>
-</section>
-
-<section class="download" id="download">
-  <div class="wrap">
-    <h2 class="display">Find her already waiting.</h2>
-    <div class="ctas">
-      <a href="/install.html" class="btn btn-white">Download for iOS</a>
-      <a href="/install.html" class="btn btn-ghost">Get it on Android</a>
-    </div>
-  </div>
-</section>
-
-</main>
-
-<footer class="footer">
-  <div class="wrap">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <a href="/" aria-label="tunu home"><img src="images/brand/tunu-lockup-stacked.png" alt="tunu"></a>
-        <p>tunu — a rare treasure.</p>
-      </div>
-      <div class="footer-cols">
-        <div>
-          <h4>Product</h4>
-          <a href="/">Overview</a>
-          <a href="/safety">Safety</a>
-          <a href="/support">Support</a>
-        </div>
-        <div>
-          <h4>Company</h4>
-          <a href="/about">About</a>
-          <a href="/community">Community</a>
-        </div>
-        <div>
-          <h4>Legal</h4>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
+        <div class="nav-actions">
+          <a href="https://jointunu.com/install.html" class="btn btn-dark btn-sm">Get the app</a>
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-label="Toggle menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
         </div>
       </div>
+
+      <nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile menu">
+        <a href="#mission">Mission</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#conversation">Meet</a>
+        <a href="#stories">Stories</a>
+        <a href="#download">Download</a>
+      </nav>
+
+      <div class="hero-footer">
+        <h1 class="hero-tagline">Find something precious.</h1>
+        <p class="hero-sub">Dating for women who love women.</p>
+        <div class="hero-ctas">
+          <a href="https://jointunu.com/install.html" class="btn btn-dark">Get the app</a>
+        </div>
+        <p class="hero-trust">Verified. Private until you say otherwise.</p>
+      </div>
+
+        <div class="hero-ring">
+          <button type="button" class="hero-pause" id="heroPauseBtn" aria-pressed="false" aria-label="Pause animation"><svg class="ic-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1"/><rect x="8.5" y="1" width="3.5" height="12" rx="1"/></svg><svg class="ic-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"/></svg></button>
+        <div class="hero-wheel" aria-hidden="true">
+          <div class="wheel">
+            <div class="slot" style="--a:0.000deg"><div class="slot-in"><img src="assets/ring-maya.jpg" alt=""></div></div>
+            <div class="slot" style="--a:13.846deg"><div class="slot-in"><img src="assets/ring-esther.jpg" alt=""></div></div>
+            <div class="slot" style="--a:27.692deg"><div class="slot-in"><img src="assets/ring-coffee.jpg" alt=""></div></div>
+            <div class="slot" style="--a:41.538deg"><div class="slot-in"><img src="assets/ring-sophie.jpg" alt=""></div></div>
+            <div class="slot" style="--a:55.385deg"><div class="slot-in"><img src="assets/ring-kiss.jpg" alt=""></div></div>
+            <div class="slot" style="--a:69.231deg"><div class="slot-in"><img src="assets/ring-thando.jpg" alt=""></div></div>
+            <div class="slot" style="--a:83.077deg"><div class="slot-in"><img src="assets/ring-zuri.jpg" alt=""></div></div>
+            <div class="slot" style="--a:96.923deg"><div class="slot-in"><img src="assets/ring-joy.jpg" alt=""></div></div>
+            <div class="slot" style="--a:110.769deg"><div class="slot-in"><img src="assets/ring-couch.jpg" alt=""></div></div>
+            <div class="slot" style="--a:124.615deg"><div class="slot-in"><img src="assets/ring-ashley.jpg" alt=""></div></div>
+            <div class="slot" style="--a:138.462deg"><div class="slot-in"><img src="assets/ring-laugh.jpg" alt=""></div></div>
+            <div class="slot" style="--a:152.308deg"><div class="slot-in"><img src="assets/ring-eva.jpg" alt=""></div></div>
+            <div class="slot" style="--a:166.154deg"><div class="slot-in"><img src="assets/ring-tasha.jpg" alt=""></div></div>
+            <div class="slot" style="--a:180.000deg"><div class="slot-in"><img src="assets/ring-maya.jpg" alt=""></div></div>
+            <div class="slot" style="--a:193.846deg"><div class="slot-in"><img src="assets/ring-esther.jpg" alt=""></div></div>
+            <div class="slot" style="--a:207.692deg"><div class="slot-in"><img src="assets/ring-coffee.jpg" alt=""></div></div>
+            <div class="slot" style="--a:221.538deg"><div class="slot-in"><img src="assets/ring-sophie.jpg" alt=""></div></div>
+            <div class="slot" style="--a:235.385deg"><div class="slot-in"><img src="assets/ring-kiss.jpg" alt=""></div></div>
+            <div class="slot" style="--a:249.231deg"><div class="slot-in"><img src="assets/ring-thando.jpg" alt=""></div></div>
+            <div class="slot" style="--a:263.077deg"><div class="slot-in"><img src="assets/ring-zuri.jpg" alt=""></div></div>
+            <div class="slot" style="--a:276.923deg"><div class="slot-in"><img src="assets/ring-joy.jpg" alt=""></div></div>
+            <div class="slot" style="--a:290.769deg"><div class="slot-in"><img src="assets/ring-couch.jpg" alt=""></div></div>
+            <div class="slot" style="--a:304.615deg"><div class="slot-in"><img src="assets/ring-ashley.jpg" alt=""></div></div>
+            <div class="slot" style="--a:318.462deg"><div class="slot-in"><img src="assets/ring-laugh.jpg" alt=""></div></div>
+            <div class="slot" style="--a:332.308deg"><div class="slot-in"><img src="assets/ring-eva.jpg" alt=""></div></div>
+            <div class="slot" style="--a:346.154deg"><div class="slot-in"><img src="assets/ring-tasha.jpg" alt=""></div></div>
+          </div>
+        </div>
+        </div>
     </div>
-    <div class="footer-legal">© 2026 tunu.</div>
+  </header>
+
+  <main id="main">
+
+    <!-- ==================== MISSION + STACKED INTEREST DECK ==================== -->
+    <section class="section" id="mission">
+      <div class="wrap mission-grid">
+        <div class="mission-intro">
+          <span class="eyebrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-5-3.6-8-6.6-8-10.2A4.3 4.3 0 0 1 12 8.5a4.3 4.3 0 0 1 8 2.3c0 3.6-3 6.6-8 10.2z"/></svg>Our mission</span>
+          <h2 class="h2-display">Finally, a place that’s ours.</h2>
+          <p class="lede">TUNU is Swahili for a rare treasure. We’re building it around how we actually want to meet: who sees our face, who we tell, and what we’re allowed to want. A slow burn, a life partner, still figuring it out? Say it out loud here, from Nairobi to Accra, Kigali and Johannesburg.</p>
+        </div>
+
+        <div class="mission-pick">
+          <div class="deck-pills" role="group" aria-label="Find women by what you’re into">
+            <button type="button" class="deck-pill" data-deck-index="0" aria-pressed="true">Coffee dates</button>
+            <button type="button" class="deck-pill" data-deck-index="1" aria-pressed="false">Long-term</button>
+            <button type="button" class="deck-pill" data-deck-index="2" aria-pressed="false">Travel</button>
+          </div>
+          <div class="cta-row">
+            <a href="#stories" class="btn btn-dark">Read our stories</a>
+          </div>
+        </div>
+
+        <div class="mission-deck">
+          <div class="interest-deck" id="interestDeck" aria-label="Interactive lifestyle photo stack">
+            <button type="button" class="deck-card" data-pos="0" aria-label="Bring Coffee dates card to front">
+              <img src="assets/coffee-date.png" alt="Two women smiling across a coffee table" loading="lazy">
+              <span class="deck-tag">Coffee dates</span>
+            </button>
+            <button type="button" class="deck-card" data-pos="1" aria-label="Bring Long-term card to front">
+              <img src="assets/cozy-couch.png" alt="Two women curled up together on a couch, one holding a mug" loading="lazy">
+              <span class="deck-tag">Long-term</span>
+            </button>
+            <button type="button" class="deck-card" data-pos="2" aria-label="Bring Travel card to front">
+              <img src="assets/hero-3.png" alt="Two women embracing on a sunny terrace" loading="lazy">
+              <span class="deck-tag">Travel</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE PRIVACY CARD ==================== -->
+    <section class="section privacy-band" id="privacy">
+      <div class="wrap">
+        <div class="feature-panel">
+          <div class="feature-demo">
+            <p class="demo-hint"><span id="demoHelperNote" aria-live="polite">Try it: tap Interested.</span><button type="button" class="demo-relock" id="demoToggleBtn" hidden>Lock again</button></p>
+            <div class="mima-card" id="tunuCardScreen" aria-label="Example TUNU profile">
+              <div class="mima-photo">
+                <img src="assets/mima-photo.jpg" alt="Mima’s profile photo, shown once you match" width="730" height="743">
+                <button type="button" class="tunu-photo-veil" id="photoVeilBtn" aria-label="Unlock Mima’s photo">
+                  <span class="tunu-lock-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Photos unlock on match</span>
+                </button>
+                <button type="button" class="mima-photo-like" id="photoLikeBtn" aria-label="Like Mima’s photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="#FF5A5F" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
+                <div class="tunu-unlocked-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="#FF5A5F" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>It’s a match</div>
+              </div>
+              <div class="mima-meta">
+                <p class="mima-name">Mima, 26<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></p>
+                <p class="mima-place"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Mombasa, Kenya</p>
+                <span class="mima-intent"><svg width="14" height="14" viewBox="0 0 24 24" fill="#FF5A5F" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Looking for life partner</span>
+              </div>
+              <div class="mima-actions">
+                <button type="button" class="mima-pass" id="btnPass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Pass</button>
+                <button type="button" class="mima-like" id="btnInterested" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="#FF5A5F" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Interested</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-intro">
+            <span class="eyebrow"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Your face, your call</span>
+            <h2 class="h2-display">Stay private until it’s mutual.</h2>
+            <p class="lede">On TUNU, your face isn’t a public billboard. Lead with your prompts, music and intentions. Keep your photos locked until you both match, or share them only with her.</p>
+          </div>
+
+          <div class="feature-details">
+            <ul class="check-list">
+              <li><span class="tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Every photo has its own setting: everyone, matches only, or only who you approve</li>
+              <li><span class="tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Share a photo with just one person, and take it back any time</li>
+              <li><span class="tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Locked means locked: she sees a blur, never the original</li>
+            </ul>
+            <div class="cta-row"><button type="button" class="btn btn-dark" data-open-modal="safety">How safety works</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OUR APPROACH TO SAFETY (GLOSSY 3D CARD CAROUSEL) ==================== -->
+    <section class="safety-band" id="safety-approach" aria-labelledby="safetyApproachTitle">
+      <div class="wrap">
+        <div class="safety-head">
+          <h2 class="safety-head-title" id="safetyApproachTitle">Safe to be yourself.</h2>
+          <div class="safety-head-right">
+            <p class="safety-head-copy">The fun part should be the only thing on your mind. Here’s what TUNU takes care of in the background.</p>
+            <div class="safety-nav">
+              <button type="button" class="story-arrow" id="safetyPrev" aria-label="Scroll safety cards left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <button type="button" class="story-arrow is-next" id="safetyNext" aria-label="Scroll safety cards right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="safety-scroller" id="safetyScroller" tabindex="0" aria-label="Safety features carousel">
+        <!-- Verification (gem-heart seal art) -->
+        <article class="safety-card">
+          <div>
+            <span class="safety-card-label">Verification</span>
+            <h3 class="safety-card-title">Real women, verified.</h3>
+            <p class="safety-card-copy">Every profile goes through photo verification, so there’s a real woman behind every prompt.</p>
+          </div>
+          <div class="safety-card-art" aria-hidden="true">
+            <svg viewBox="0 0 180 180" fill="none">
+              <defs>
+                <radialGradient id="gemSeal" cx="35%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#FFACB0"/>
+                  <stop offset="46%" stop-color="#FF5A5F"/>
+                  <stop offset="100%" stop-color="#B51F2A"/>
+                </radialGradient>
+                <linearGradient id="gemFacet" x1="32" y1="24" x2="144" y2="152" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+                  <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+                  <stop offset="100%" stop-color="#780B13" stop-opacity="0.28"/>
+                </linearGradient>
+              </defs>
+              <!-- Scalloped Jewel Seal -->
+              <path d="M90 18L109 30L132 28L142 49L161 61L157 84L166 105L150 122L147 145L124 150L109 167L90 158L71 167L56 150L33 145L30 122L14 105L23 84L19 61L38 49L48 28L71 30L90 18Z" fill="url(#gemSeal)"/>
+              <path d="M90 28L106 38L125 36L134 54L150 64L147 84L154 102L140 116L138 136L118 140L106 155L90 147L74 155L62 140L42 136L40 116L26 102L33 84L30 64L46 54L55 36L74 38L90 28Z" fill="url(#gemFacet)"/>
+              <!-- Glossy Specular Edge -->
+              <path d="M52 46C62 36 77 32 92 33" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+              <!-- Crisp White Checkmark -->
+              <path d="M62 93L82 113L122 69" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Respect: mutual-only messages (twin cherries art) -->
+        <article class="safety-card">
+          <div>
+            <span class="safety-card-label">Respect</span>
+            <h3 class="safety-card-title">Mutual from the start.</h3>
+            <p class="safety-card-copy">No messages until you both tap Interested. Start from her favorite prompt or a song you both love, never an unwanted DM.</p>
+          </div>
+          <div class="safety-card-art" aria-hidden="true">
+            <svg viewBox="0 0 180 180" fill="none">
+              <defs>
+                <linearGradient id="cherryStem" x1="70" y1="22" x2="128" y2="108" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFE3A3"/>
+                  <stop offset="55%" stop-color="#DFA54D"/>
+                  <stop offset="100%" stop-color="#A66A1E"/>
+                </linearGradient>
+                <radialGradient id="cherryL" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#FFA4A8"/>
+                  <stop offset="45%" stop-color="#FF5A5F"/>
+                  <stop offset="100%" stop-color="#B31D28"/>
+                </radialGradient>
+                <radialGradient id="cherryR" cx="35%" cy="28%" r="70%">
+                  <stop offset="0%" stop-color="#FF9EA3"/>
+                  <stop offset="48%" stop-color="#F2434A"/>
+                  <stop offset="100%" stop-color="#9E1520"/>
+                </radialGradient>
+                <linearGradient id="blushLeaf" x1="94" y1="24" x2="146" y2="54" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFD1D3"/>
+                  <stop offset="100%" stop-color="#FF7B80"/>
+                </linearGradient>
+              </defs>
+              <!-- Leaf -->
+              <path d="M98 34C116 20 142 24 148 38C136 52 112 52 98 34Z" fill="url(#blushLeaf)"/>
+              <!-- Stems -->
+              <path d="M97 31C80 54 68 78 65 104" stroke="url(#cherryStem)" stroke-width="7.5" stroke-linecap="round"/>
+              <path d="M98 32C112 54 122 76 124 102" stroke="url(#cherryStem)" stroke-width="7.5" stroke-linecap="round"/>
+              <!-- Back Right Cherry -->
+              <circle cx="122" cy="122" r="36" fill="url(#cherryR)"/>
+              <ellipse cx="110" cy="108" rx="10" ry="6" transform="rotate(-32 110 108)" fill="#FFFFFF" opacity="0.65"/>
+              <!-- Front Left Cherry -->
+              <circle cx="66" cy="126" r="38" fill="url(#cherryL)"/>
+              <ellipse cx="52" cy="110" rx="12" ry="6.5" transform="rotate(-34 52 110)" fill="#FFFFFF" opacity="0.78"/>
+              <circle cx="46" cy="123" r="3.5" fill="#FFFFFF" opacity="0.55"/>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Discretion: Incognito and hidden distance (heart padlock art) -->
+        <article class="safety-card">
+          <div>
+            <span class="safety-card-label">Discretion</span>
+            <h3 class="safety-card-title">Seen by who you choose.</h3>
+            <p class="safety-card-copy">Turn on Incognito and only women you like can discover you. Hide your distance too, so no one can work out where you are.</p>
+          </div>
+          <div class="safety-card-art" aria-hidden="true">
+            <svg viewBox="0 0 180 180" fill="none">
+              <defs>
+                <linearGradient id="goldShackle" x1="55" y1="16" x2="125" y2="80" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFE6B0"/>
+                  <stop offset="50%" stop-color="#E5AE58"/>
+                  <stop offset="100%" stop-color="#B07222"/>
+                </linearGradient>
+                <radialGradient id="jellyCoral1" cx="38%" cy="32%" r="68%">
+                  <stop offset="0%" stop-color="#FFA3A7"/>
+                  <stop offset="48%" stop-color="#FF5A5F"/>
+                  <stop offset="100%" stop-color="#C12530"/>
+                </radialGradient>
+                <linearGradient id="glossArc" x1="40" y1="58" x2="86" y2="108" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.78"/>
+                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <!-- Shackle -->
+              <path d="M62 76V52C62 34.5 74.5 22 90 22C105.5 22 118 34.5 118 52V76" stroke="url(#goldShackle)" stroke-width="15" stroke-linecap="round"/>
+              <path d="M66 52C66 37 76.5 26.5 90 26.5" stroke="#FFF4D6" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+              <!-- Heart Lock Body -->
+              <path d="M90 156C90 156 34 122 34 84C34 64.5 49.5 50 68 50C78.5 50 86.2 55.2 90 62C93.8 55.2 101.5 50 112 50C130.5 50 146 64.5 146 84C146 122 90 156 90 156Z" fill="url(#jellyCoral1)"/>
+              <!-- Glass Specular Highlight -->
+              <path d="M48 82C48 69 57.5 60 69.5 60C74.5 60 79 62 82.5 65.5" stroke="url(#glossArc)" stroke-width="9" stroke-linecap="round"/>
+              <ellipse cx="122" cy="74" rx="8" ry="4.5" transform="rotate(28 122 74)" fill="#FFFFFF" opacity="0.35"/>
+              <!-- Gold Keyhole -->
+              <circle cx="90" cy="94" r="10.5" fill="url(#goldShackle)"/>
+              <path d="M85.5 101L83.5 120C83.3 122 84.8 123.5 86.8 123.5H93.2C95.2 123.5 96.7 122 96.5 120L94.5 101H85.5Z" fill="url(#goldShackle)"/>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Human care: block, unmatch, report (shield art) -->
+        <article class="safety-card">
+          <div>
+            <span class="safety-card-label">Human care</span>
+            <h3 class="safety-card-title">Always in control.</h3>
+            <p class="safety-card-copy">Vibe off? Block, unmatch or report in two taps. She’s never notified, and a real person reads every report within a day.</p>
+          </div>
+          <div class="safety-card-art" aria-hidden="true">
+            <svg viewBox="0 0 180 180" fill="none">
+              <defs>
+                <radialGradient id="shieldJelly" cx="35%" cy="25%" r="75%">
+                  <stop offset="0%" stop-color="#FFA6AA"/>
+                  <stop offset="48%" stop-color="#FF5A5F"/>
+                  <stop offset="100%" stop-color="#B01D28"/>
+                </radialGradient>
+                <linearGradient id="shieldSheen" x1="36" y1="26" x2="112" y2="128" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52"/>
+                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="goldStar" x1="72" y1="62" x2="108" y2="114" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFF2CC"/>
+                  <stop offset="50%" stop-color="#F5C062"/>
+                  <stop offset="100%" stop-color="#C98324"/>
+                </linearGradient>
+              </defs>
+              <!-- Shield Body -->
+              <path d="M90 22L144 43C144 96 124 134 90 158C56 134 36 96 36 43L90 22Z" fill="url(#shieldJelly)"/>
+              <!-- Glass Sheen Half -->
+              <path d="M90 28L42 46.5C42.5 89 58 122 86 146L90 28Z" fill="url(#shieldSheen)"/>
+              <!-- Highlight Rim -->
+              <path d="M48 53L86 38" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" opacity="0.65"/>
+              <!-- Gold 4-Point Sparkle -->
+              <path d="M90 58C92.5 76 99 82.5 117 85C99 87.5 92.5 94 90 112C87.5 94 81 87.5 63 85C81 82.5 87.5 76 90 58Z" fill="url(#goldStar)"/>
+            </svg>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== REAL CONVERSATION SPREAD ==================== -->
+    <section class="section convo-band" id="conversation">
+      <div class="wrap">
+        <div class="convo-panel">
+          <div>
+            <h2 class="h2-display">Real conversation, not “hey.”</h2>
+            <p class="lede">Like her answer, not just her photo. Your first message picks up from what she wrote, so there’s always something real to say.</p>
+            <a href="https://jointunu.com/install.html" class="btn btn-coral">Get the app</a>
+          </div>
+
+          <div class="chat-stage">
+            <div class="chat-preview" id="chatPreview">
+              <div class="chat-header">
+                <div class="chat-who">
+                  <img class="chat-avatar" src="assets/chat-avatar-kesi.jpg" alt="">
+                  <div class="chat-who-text">
+                    <span>Kesi</span>
+                    <span class="chat-status" id="chatStatus">Matched today</span>
+                  </div>
+                </div>
+                <span class="chat-lock"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Mutual only</span>
+              </div>
+
+              <!-- Full transcript for screen readers; the animated version below is hidden from them -->
+              <ol class="sr-only" id="chatTranscript" aria-label="Sample conversation between you and Kesi after matching"></ol>
+
+              <div class="chat-body" id="chatBody" aria-hidden="true"></div>
+
+              <div class="chat-composer" aria-hidden="true">
+                <div class="chat-field is-idle" id="chatField"><span class="chat-field-placeholder" id="chatFieldText">Message Kesi…</span><span class="chat-caret"></span></div>
+                <span class="chat-send" id="chatSend"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              </div>
+
+              <button type="button" class="chat-replay" id="chatReplay" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay conversation</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MEMBER STORIES ==================== -->
+    <section class="section" id="stories">
+      <div class="wrap story-grid">
+        <div>
+          <svg class="quote-mark" width="48" height="40" viewBox="0 0 48 40" aria-hidden="true"><path d="M0 40V22C0 9 7 2 20 0v8c-6 1.4-9 5-9 11h9v21H0zm26 0V22C26 9 33 2 46 0v8c-6 1.4-9 5-9 11h9v21H26z" fill="#FF5A5F"/></svg>
+          <blockquote class="story-quote" id="storyQuote">We matched over her controversial food opinion and argued about it for a week. By our first date, it already felt like home.</blockquote>
+          <p class="story-author" id="storyAuthor">Amara &amp; Wanjiru, matched in Nairobi</p>
+          <div class="story-controls">
+            <button type="button" class="story-arrow" id="prevStoryBtn" aria-label="Previous story"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button type="button" class="story-arrow is-next" id="nextStoryBtn" aria-label="Next story"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <span class="story-count" id="storyCount" aria-live="polite">1 of 3</span>
+          </div>
+        </div>
+
+        <div class="story-photo">
+          <video id="filmVideo" class="story-media is-active" loop muted playsinline preload="none" poster="assets/story-film-poster.jpg" aria-label="Amara and Wanjiru sharing a slow, tender morning kiss">
+            <source src="assets/story-film.mp4" type="video/mp4">
+          </video>
+          <img id="storyImg" class="story-media" src="assets/story-film-poster.jpg" alt="" loading="lazy">
+          <button type="button" class="film-pause" id="filmPauseBtn" aria-pressed="false" aria-label="Pause video">
+            <svg class="ic-pause" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1"/><rect x="8.5" y="1" width="3.5" height="12" rx="1"/></svg>
+            <svg class="ic-play" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WHY WE BUILT TUNU (DARK BAND) ==================== -->
+    <section class="section why-band" id="why">
+      <div class="wrap">
+        <div class="why-panel">
+          <div>
+            <span class="why-eyebrow">Why we built TUNU</span>
+            <h2 class="h2-display">We kept opening apps built for a different room.</h2>
+            <p class="why-body">Then squinting until we fit. A real, unhurried, joyful connection is rare, and worth a whole product.</p>
+            <p class="why-body">We are a small team of queer women. This is the app we wanted to open.</p>
+            <p class="why-sign">— The TUNU team</p>
+          </div>
+
+          <div class="why-collage">
+            <img src="assets/tunu-collage.jpg" alt="A collage of portraits: three women, and a couple sharing a kiss" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GET THE APP BANNER ==================== -->
+    <section class="section download-band" id="download">
+      <div class="wrap">
+        <div class="download-banner">
+          <div class="download-copy">
+            <h2>Get the app</h2>
+            <p><span class="dl-desktop">Scan the code with your phone, or download TUNU directly.</span><span class="dl-mobile">Download TUNU and find something precious.</span></p>
+            <div class="qr-row">
+              <div class="qr-box">
+                <!-- Real QR code for https://jointunu.com/install.html, made with the Python qrcode library (error correction H, so the heart in the middle still scans) -->
+                <svg viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="QR code: scan with your phone to install TUNU">
+                  <rect width="100" height="100" fill="#FFFFFF"/>
+                  <g fill="#141414"><rect x="5.405" y="5.405" width="18.939" height="2.723"/><rect x="27.027" y="5.405" width="8.128" height="2.723"/><rect x="37.838" y="5.405" width="8.128" height="2.723"/><rect x="54.054" y="5.405" width="5.425" height="2.723"/><rect x="67.568" y="5.405" width="5.425" height="2.723"/><rect x="75.676" y="5.405" width="18.939" height="2.723"/><rect x="5.405" y="8.108" width="2.723" height="2.723"/><rect x="21.622" y="8.108" width="2.723" height="2.723"/><rect x="27.027" y="8.108" width="5.425" height="2.723"/><rect x="35.135" y="8.108" width="2.723" height="2.723"/><rect x="40.541" y="8.108" width="2.723" height="2.723"/><rect x="45.946" y="8.108" width="13.534" height="2.723"/><rect x="64.865" y="8.108" width="2.723" height="2.723"/><rect x="70.270" y="8.108" width="2.723" height="2.723"/><rect x="75.676" y="8.108" width="2.723" height="2.723"/><rect x="91.892" y="8.108" width="2.723" height="2.723"/><rect x="5.405" y="10.811" width="2.723" height="2.723"/><rect x="10.811" y="10.811" width="8.128" height="2.723"/><rect x="21.622" y="10.811" width="2.723" height="2.723"/><rect x="27.027" y="10.811" width="8.128" height="2.723"/><rect x="37.838" y="10.811" width="2.723" height="2.723"/><rect x="43.243" y="10.811" width="2.723" height="2.723"/><rect x="54.054" y="10.811" width="2.723" height="2.723"/><rect x="59.459" y="10.811" width="5.425" height="2.723"/><rect x="67.568" y="10.811" width="5.425" height="2.723"/><rect x="75.676" y="10.811" width="2.723" height="2.723"/><rect x="81.081" y="10.811" width="8.128" height="2.723"/><rect x="91.892" y="10.811" width="2.723" height="2.723"/><rect x="5.405" y="13.514" width="2.723" height="2.723"/><rect x="10.811" y="13.514" width="8.128" height="2.723"/><rect x="21.622" y="13.514" width="2.723" height="2.723"/><rect x="29.730" y="13.514" width="5.425" height="2.723"/><rect x="37.838" y="13.514" width="2.723" height="2.723"/><rect x="48.649" y="13.514" width="2.723" height="2.723"/><rect x="56.757" y="13.514" width="5.425" height="2.723"/><rect x="64.865" y="13.514" width="8.128" height="2.723"/><rect x="75.676" y="13.514" width="2.723" height="2.723"/><rect x="81.081" y="13.514" width="8.128" height="2.723"/><rect x="91.892" y="13.514" width="2.723" height="2.723"/><rect x="5.405" y="16.216" width="2.723" height="2.723"/><rect x="10.811" y="16.216" width="8.128" height="2.723"/><rect x="21.622" y="16.216" width="2.723" height="2.723"/><rect x="32.432" y="16.216" width="2.723" height="2.723"/><rect x="48.649" y="16.216" width="8.128" height="2.723"/><rect x="59.459" y="16.216" width="10.831" height="2.723"/><rect x="75.676" y="16.216" width="2.723" height="2.723"/><rect x="81.081" y="16.216" width="8.128" height="2.723"/><rect x="91.892" y="16.216" width="2.723" height="2.723"/><rect x="5.405" y="18.919" width="2.723" height="2.723"/><rect x="21.622" y="18.919" width="2.723" height="2.723"/><rect x="27.027" y="18.919" width="10.831" height="2.723"/><rect x="43.243" y="18.919" width="5.425" height="2.723"/><rect x="51.351" y="18.919" width="10.831" height="2.723"/><rect x="75.676" y="18.919" width="2.723" height="2.723"/><rect x="91.892" y="18.919" width="2.723" height="2.723"/><rect x="5.405" y="21.622" width="18.939" height="2.723"/><rect x="27.027" y="21.622" width="2.723" height="2.723"/><rect x="32.432" y="21.622" width="2.723" height="2.723"/><rect x="37.838" y="21.622" width="2.723" height="2.723"/><rect x="43.243" y="21.622" width="2.723" height="2.723"/><rect x="48.649" y="21.622" width="2.723" height="2.723"/><rect x="54.054" y="21.622" width="2.723" height="2.723"/><rect x="59.459" y="21.622" width="2.723" height="2.723"/><rect x="64.865" y="21.622" width="2.723" height="2.723"/><rect x="70.270" y="21.622" width="2.723" height="2.723"/><rect x="75.676" y="21.622" width="18.939" height="2.723"/><rect x="27.027" y="24.324" width="13.534" height="2.723"/><rect x="43.243" y="24.324" width="2.723" height="2.723"/><rect x="48.649" y="24.324" width="2.723" height="2.723"/><rect x="54.054" y="24.324" width="2.723" height="2.723"/><rect x="59.459" y="24.324" width="8.128" height="2.723"/><rect x="10.811" y="27.027" width="8.128" height="2.723"/><rect x="21.622" y="27.027" width="2.723" height="2.723"/><rect x="27.027" y="27.027" width="2.723" height="2.723"/><rect x="32.432" y="27.027" width="8.128" height="2.723"/><rect x="51.351" y="27.027" width="5.425" height="2.723"/><rect x="59.459" y="27.027" width="2.723" height="2.723"/><rect x="64.865" y="27.027" width="5.425" height="2.723"/><rect x="72.973" y="27.027" width="8.128" height="2.723"/><rect x="86.486" y="27.027" width="8.128" height="2.723"/><rect x="8.108" y="29.730" width="2.723" height="2.723"/><rect x="13.514" y="29.730" width="2.723" height="2.723"/><rect x="24.324" y="29.730" width="5.425" height="2.723"/><rect x="32.432" y="29.730" width="10.831" height="2.723"/><rect x="45.946" y="29.730" width="5.425" height="2.723"/><rect x="54.054" y="29.730" width="2.723" height="2.723"/><rect x="64.865" y="29.730" width="5.425" height="2.723"/><rect x="72.973" y="29.730" width="5.425" height="2.723"/><rect x="86.486" y="29.730" width="2.723" height="2.723"/><rect x="91.892" y="29.730" width="2.723" height="2.723"/><rect x="8.108" y="32.432" width="16.236" height="2.723"/><rect x="35.135" y="32.432" width="5.425" height="2.723"/><rect x="43.243" y="32.432" width="5.425" height="2.723"/><rect x="51.351" y="32.432" width="8.128" height="2.723"/><rect x="62.162" y="32.432" width="5.425" height="2.723"/><rect x="70.270" y="32.432" width="10.831" height="2.723"/><rect x="83.784" y="32.432" width="2.723" height="2.723"/><rect x="89.189" y="32.432" width="2.723" height="2.723"/><rect x="8.108" y="35.135" width="2.723" height="2.723"/><rect x="24.324" y="35.135" width="2.723" height="2.723"/><rect x="32.432" y="35.135" width="2.723" height="2.723"/><rect x="40.541" y="35.135" width="2.723" height="2.723"/><rect x="45.946" y="35.135" width="10.831" height="2.723"/><rect x="62.162" y="35.135" width="2.723" height="2.723"/><rect x="67.568" y="35.135" width="2.723" height="2.723"/><rect x="75.676" y="35.135" width="2.723" height="2.723"/><rect x="83.784" y="35.135" width="5.425" height="2.723"/><rect x="91.892" y="35.135" width="2.723" height="2.723"/><rect x="8.108" y="37.838" width="16.236" height="2.723"/><rect x="29.730" y="37.838" width="5.425" height="2.723"/><rect x="37.838" y="37.838" width="2.723" height="2.723"/><rect x="43.243" y="37.838" width="5.425" height="2.723"/><rect x="51.351" y="37.838" width="5.425" height="2.723"/><rect x="59.459" y="37.838" width="5.425" height="2.723"/><rect x="67.568" y="37.838" width="8.128" height="2.723"/><rect x="78.378" y="37.838" width="5.425" height="2.723"/><rect x="91.892" y="37.838" width="2.723" height="2.723"/><rect x="8.108" y="40.541" width="5.425" height="2.723"/><rect x="27.027" y="40.541" width="5.425" height="2.723"/><rect x="37.838" y="40.541" width="2.723" height="2.723"/><rect x="48.649" y="40.541" width="2.723" height="2.723"/><rect x="67.568" y="40.541" width="2.723" height="2.723"/><rect x="72.973" y="40.541" width="5.425" height="2.723"/><rect x="83.784" y="40.541" width="2.723" height="2.723"/><rect x="91.892" y="40.541" width="2.723" height="2.723"/><rect x="5.405" y="43.243" width="2.723" height="2.723"/><rect x="18.919" y="43.243" width="5.425" height="2.723"/><rect x="29.730" y="43.243" width="2.723" height="2.723"/><rect x="35.135" y="43.243" width="2.723" height="2.723"/><rect x="40.541" y="43.243" width="5.425" height="2.723"/><rect x="54.054" y="43.243" width="5.425" height="2.723"/><rect x="64.865" y="43.243" width="2.723" height="2.723"/><rect x="72.973" y="43.243" width="10.831" height="2.723"/><rect x="86.486" y="43.243" width="5.425" height="2.723"/><rect x="5.405" y="45.946" width="2.723" height="2.723"/><rect x="13.514" y="45.946" width="2.723" height="2.723"/><rect x="18.919" y="45.946" width="2.723" height="2.723"/><rect x="29.730" y="45.946" width="8.128" height="2.723"/><rect x="43.243" y="45.946" width="2.723" height="2.723"/><rect x="48.649" y="45.946" width="8.128" height="2.723"/><rect x="59.459" y="45.946" width="8.128" height="2.723"/><rect x="72.973" y="45.946" width="5.425" height="2.723"/><rect x="81.081" y="45.946" width="10.831" height="2.723"/><rect x="8.108" y="48.649" width="10.831" height="2.723"/><rect x="21.622" y="48.649" width="5.425" height="2.723"/><rect x="32.432" y="48.649" width="2.723" height="2.723"/><rect x="40.541" y="48.649" width="10.831" height="2.723"/><rect x="54.054" y="48.649" width="2.723" height="2.723"/><rect x="72.973" y="48.649" width="2.723" height="2.723"/><rect x="78.378" y="48.649" width="5.425" height="2.723"/><rect x="5.405" y="51.351" width="5.425" height="2.723"/><rect x="13.514" y="51.351" width="2.723" height="2.723"/><rect x="24.324" y="51.351" width="2.723" height="2.723"/><rect x="29.730" y="51.351" width="2.723" height="2.723"/><rect x="40.541" y="51.351" width="5.425" height="2.723"/><rect x="48.649" y="51.351" width="2.723" height="2.723"/><rect x="54.054" y="51.351" width="5.425" height="2.723"/><rect x="62.162" y="51.351" width="2.723" height="2.723"/><rect x="67.568" y="51.351" width="5.425" height="2.723"/><rect x="75.676" y="51.351" width="5.425" height="2.723"/><rect x="91.892" y="51.351" width="2.723" height="2.723"/><rect x="8.108" y="54.054" width="5.425" height="2.723"/><rect x="16.216" y="54.054" width="8.128" height="2.723"/><rect x="29.730" y="54.054" width="5.425" height="2.723"/><rect x="37.838" y="54.054" width="10.831" height="2.723"/><rect x="51.351" y="54.054" width="5.425" height="2.723"/><rect x="59.459" y="54.054" width="8.128" height="2.723"/><rect x="75.676" y="54.054" width="2.723" height="2.723"/><rect x="86.486" y="54.054" width="5.425" height="2.723"/><rect x="5.405" y="56.757" width="2.723" height="2.723"/><rect x="13.514" y="56.757" width="5.425" height="2.723"/><rect x="24.324" y="56.757" width="2.723" height="2.723"/><rect x="37.838" y="56.757" width="2.723" height="2.723"/><rect x="54.054" y="56.757" width="18.939" height="2.723"/><rect x="81.081" y="56.757" width="10.831" height="2.723"/><rect x="5.405" y="59.459" width="2.723" height="2.723"/><rect x="13.514" y="59.459" width="2.723" height="2.723"/><rect x="18.919" y="59.459" width="5.425" height="2.723"/><rect x="35.135" y="59.459" width="5.425" height="2.723"/><rect x="45.946" y="59.459" width="16.236" height="2.723"/><rect x="70.270" y="59.459" width="5.425" height="2.723"/><rect x="78.378" y="59.459" width="8.128" height="2.723"/><rect x="5.405" y="62.162" width="2.723" height="2.723"/><rect x="13.514" y="62.162" width="2.723" height="2.723"/><rect x="24.324" y="62.162" width="2.723" height="2.723"/><rect x="32.432" y="62.162" width="5.425" height="2.723"/><rect x="40.541" y="62.162" width="5.425" height="2.723"/><rect x="54.054" y="62.162" width="2.723" height="2.723"/><rect x="62.162" y="62.162" width="2.723" height="2.723"/><rect x="67.568" y="62.162" width="2.723" height="2.723"/><rect x="72.973" y="62.162" width="5.425" height="2.723"/><rect x="83.784" y="62.162" width="2.723" height="2.723"/><rect x="91.892" y="62.162" width="2.723" height="2.723"/><rect x="5.405" y="64.865" width="2.723" height="2.723"/><rect x="10.811" y="64.865" width="5.425" height="2.723"/><rect x="18.919" y="64.865" width="8.128" height="2.723"/><rect x="29.730" y="64.865" width="2.723" height="2.723"/><rect x="35.135" y="64.865" width="2.723" height="2.723"/><rect x="40.541" y="64.865" width="5.425" height="2.723"/><rect x="51.351" y="64.865" width="5.425" height="2.723"/><rect x="62.162" y="64.865" width="5.425" height="2.723"/><rect x="70.270" y="64.865" width="2.723" height="2.723"/><rect x="83.784" y="64.865" width="2.723" height="2.723"/><rect x="89.189" y="64.865" width="2.723" height="2.723"/><rect x="5.405" y="67.568" width="2.723" height="2.723"/><rect x="10.811" y="67.568" width="2.723" height="2.723"/><rect x="16.216" y="67.568" width="2.723" height="2.723"/><rect x="27.027" y="67.568" width="8.128" height="2.723"/><rect x="37.838" y="67.568" width="10.831" height="2.723"/><rect x="56.757" y="67.568" width="8.128" height="2.723"/><rect x="78.378" y="67.568" width="10.831" height="2.723"/><rect x="91.892" y="67.568" width="2.723" height="2.723"/><rect x="5.405" y="70.270" width="2.723" height="2.723"/><rect x="10.811" y="70.270" width="5.425" height="2.723"/><rect x="21.622" y="70.270" width="10.831" height="2.723"/><rect x="35.135" y="70.270" width="5.425" height="2.723"/><rect x="45.946" y="70.270" width="5.425" height="2.723"/><rect x="64.865" y="70.270" width="2.723" height="2.723"/><rect x="70.270" y="70.270" width="13.534" height="2.723"/><rect x="89.189" y="70.270" width="5.425" height="2.723"/><rect x="27.027" y="72.973" width="5.425" height="2.723"/><rect x="48.649" y="72.973" width="2.723" height="2.723"/><rect x="54.054" y="72.973" width="2.723" height="2.723"/><rect x="70.270" y="72.973" width="2.723" height="2.723"/><rect x="81.081" y="72.973" width="5.425" height="2.723"/><rect x="91.892" y="72.973" width="2.723" height="2.723"/><rect x="5.405" y="75.676" width="18.939" height="2.723"/><rect x="40.541" y="75.676" width="2.723" height="2.723"/><rect x="45.946" y="75.676" width="2.723" height="2.723"/><rect x="51.351" y="75.676" width="2.723" height="2.723"/><rect x="64.865" y="75.676" width="8.128" height="2.723"/><rect x="75.676" y="75.676" width="2.723" height="2.723"/><rect x="81.081" y="75.676" width="5.425" height="2.723"/><rect x="89.189" y="75.676" width="2.723" height="2.723"/><rect x="5.405" y="78.378" width="2.723" height="2.723"/><rect x="21.622" y="78.378" width="2.723" height="2.723"/><rect x="29.730" y="78.378" width="2.723" height="2.723"/><rect x="35.135" y="78.378" width="5.425" height="2.723"/><rect x="45.946" y="78.378" width="8.128" height="2.723"/><rect x="56.757" y="78.378" width="5.425" height="2.723"/><rect x="67.568" y="78.378" width="5.425" height="2.723"/><rect x="81.081" y="78.378" width="13.534" height="2.723"/><rect x="5.405" y="81.081" width="2.723" height="2.723"/><rect x="10.811" y="81.081" width="8.128" height="2.723"/><rect x="21.622" y="81.081" width="2.723" height="2.723"/><rect x="27.027" y="81.081" width="2.723" height="2.723"/><rect x="37.838" y="81.081" width="2.723" height="2.723"/><rect x="43.243" y="81.081" width="2.723" height="2.723"/><rect x="48.649" y="81.081" width="5.425" height="2.723"/><rect x="59.459" y="81.081" width="8.128" height="2.723"/><rect x="70.270" y="81.081" width="13.534" height="2.723"/><rect x="89.189" y="81.081" width="5.425" height="2.723"/><rect x="5.405" y="83.784" width="2.723" height="2.723"/><rect x="10.811" y="83.784" width="8.128" height="2.723"/><rect x="21.622" y="83.784" width="2.723" height="2.723"/><rect x="27.027" y="83.784" width="13.534" height="2.723"/><rect x="43.243" y="83.784" width="8.128" height="2.723"/><rect x="54.054" y="83.784" width="2.723" height="2.723"/><rect x="62.162" y="83.784" width="2.723" height="2.723"/><rect x="67.568" y="83.784" width="8.128" height="2.723"/><rect x="81.081" y="83.784" width="5.425" height="2.723"/><rect x="91.892" y="83.784" width="2.723" height="2.723"/><rect x="5.405" y="86.486" width="2.723" height="2.723"/><rect x="10.811" y="86.486" width="8.128" height="2.723"/><rect x="21.622" y="86.486" width="2.723" height="2.723"/><rect x="27.027" y="86.486" width="8.128" height="2.723"/><rect x="43.243" y="86.486" width="2.723" height="2.723"/><rect x="48.649" y="86.486" width="2.723" height="2.723"/><rect x="54.054" y="86.486" width="2.723" height="2.723"/><rect x="59.459" y="86.486" width="8.128" height="2.723"/><rect x="72.973" y="86.486" width="5.425" height="2.723"/><rect x="86.486" y="86.486" width="2.723" height="2.723"/><rect x="5.405" y="89.189" width="2.723" height="2.723"/><rect x="21.622" y="89.189" width="2.723" height="2.723"/><rect x="29.730" y="89.189" width="8.128" height="2.723"/><rect x="40.541" y="89.189" width="5.425" height="2.723"/><rect x="48.649" y="89.189" width="8.128" height="2.723"/><rect x="67.568" y="89.189" width="2.723" height="2.723"/><rect x="72.973" y="89.189" width="2.723" height="2.723"/><rect x="78.378" y="89.189" width="2.723" height="2.723"/><rect x="86.486" y="89.189" width="2.723" height="2.723"/><rect x="5.405" y="91.892" width="18.939" height="2.723"/><rect x="29.730" y="91.892" width="2.723" height="2.723"/><rect x="35.135" y="91.892" width="2.723" height="2.723"/><rect x="43.243" y="91.892" width="2.723" height="2.723"/><rect x="51.351" y="91.892" width="2.723" height="2.723"/><rect x="56.757" y="91.892" width="5.425" height="2.723"/><rect x="67.568" y="91.892" width="5.425" height="2.723"/><rect x="89.189" y="91.892" width="2.723" height="2.723"/></g>
+                  <circle cx="50" cy="50" r="13" fill="#FF5A5F"/>
+                  <svg x="42" y="43.5" width="16" height="12.5" viewBox="110 202 804 630"><path fill="#FFFFFF" d="M512 352 386 226C354 194 302 194 270 226L136 360C102 394 102 448 136 482L467 813C492 838 532 838 557 813L888 482C922 448 922 394 888 360L754 226C722 194 670 194 638 226Z"/></svg>
+                </svg>
+              </div>
+              <div class="store-buttons">
+                <a href="https://jointunu.com/install.html" class="btn btn-dark">Download for iOS</a>
+                <a href="https://jointunu.com/install.html" class="btn btn-dark">Get it on Android</a>
+              </div>
+              <p class="web-app-link">Or <a href="https://jointunu.com/app">use TUNU in your browser</a></p>
+            </div>
+          </div>
+
+          <div class="download-visual" aria-hidden="true">
+            <div class="device">
+              <div class="device-screen">
+                <div class="device-shot">
+                  <img src="assets/app-meet-mima.jpg" alt="" loading="lazy">
+                  <div class="device-veil"><img src="assets/mima-photo.jpg" alt="" loading="lazy"><span class="tunu-lock-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Photos unlock on match</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="float-card float-chat">
+              <img src="assets/chat-avatar-kesi.jpg" alt="" loading="lazy">
+              <div><strong>Kesi</strong><span>Ten, by the flowers. I’ll bring coffee.</span></div>
+            </div>
+            <div class="float-card float-toggle">Incognito<span class="float-switch"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="#" aria-label="TUNU home">
+            <img class="footer-logo" src="assets/brand/kit/svg/tunu-lockup-horizontal.svg" alt="TUNU">
+          </a>
+          <p class="footer-tagline">Dating for women who love women. Born in Nairobi, open to the world.</p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="#privacy">Private photos</a></li>
+            <li><a href="#conversation">Meet</a></li>
+            <li><a href="safety.html">Safety center</a></li>
+            <li><a href="#download">Get the app</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Company</h3>
+          <ul>
+            <li><a href="#why">About TUNU</a></li>
+            <li><a href="#stories">Stories</a></li>
+            <li><a href="https://jointunu.com/community" target="_blank" rel="noopener">Community</a></li>
+            <li><a href="help.html">Help center</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Legal</h3>
+          <ul>
+            <li><a href="privacy.html">Privacy policy</a></li>
+            <li><a href="terms.html">Terms of service</a></li>
+            <li><a href="community-guidelines.html">Community guidelines</a></li>
+            <li><a href="child-safety.html">Child safety</a></li>
+            <li><a href="delete-account.html">Delete your account</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 TUNU. For women aged 18 and over.</span>
+        <div class="footer-social">
+          <a href="#" aria-label="TUNU on Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg></a>
+          <a href="#" aria-label="TUNU on TikTok"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.5 5 4.8"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== DOWNLOAD / SAFETY MODAL ==================== -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <button type="button" class="modal-close" id="modalClose" aria-label="Close dialog">×</button>
+      <h3 class="modal-title" id="modalTitle">Safety on TUNU</h3>
+      <p class="modal-sub" id="modalSub">Built so you stay in control of who sees you and who can reach you.</p>
+
+      <div id="modalSafetyList" style="font-size:14.5px; color:var(--muted); line-height:1.6;">
+        <p style="margin:0 0 12px;"><strong style="color:var(--ink);">Photos after you match:</strong> Your photos stay hidden until you both tap Interested—or you choose to share them individually.</p>
+        <p style="margin:0 0 12px;"><strong style="color:var(--ink);">Every profile verified:</strong> Photo verification keeps bots and catfish out of our community.</p>
+        <p style="margin:0 0 16px;"><strong style="color:var(--ink);">Human moderation:</strong> Every safety report is read by a real person within 24 hours.</p>
+        <p style="margin:0;"><a href="safety.html" style="color:var(--rose-ink); font-weight:700; text-decoration:underline; text-underline-offset:4px;">Dating tips and help near you</a></p>
+      </div>
+
+    </div>
   </div>
-  <div class="footer-mega" aria-hidden="true">TUNU</div>
-</footer>
 
-<script>
-  var v = document.getElementById("heroVideo");
-  if (v && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); }
-
-  const chat = document.querySelector(".chat");
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  if (chat && !prefersReducedMotion.matches && "IntersectionObserver" in window) {
-    chat.classList.add("is-pending");
-    const chatObserver = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        chat.classList.remove("is-pending");
-        chat.classList.add("is-playing");
-        chatObserver.disconnect();
-      }
-    }, { threshold: 0.35 });
-    chatObserver.observe(chat);
-  }
-
-  const profiles = document.getElementById("community-profiles");
-  if (profiles) {
-    const originalCards = Array.from(profiles.children);
-    const copies = originalCards.map((card) => {
-      const copy = card.cloneNode(true);
-      copy.setAttribute("aria-hidden", "true");
-      copy.querySelector("img").alt = "";
-      profiles.appendChild(copy);
-      return copy;
-    });
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let isVisible = true;
-    let isDragging = false;
-    let resumeAt = 0;
-    let lastFrame = 0;
-
-    if ("IntersectionObserver" in window) {
-      isVisible = false;
-      new IntersectionObserver(([entry]) => { isVisible = entry.isIntersecting; }, { threshold: 0.05 }).observe(profiles);
-    }
-    profiles.addEventListener("pointerdown", () => { isDragging = true; });
-    const finishInteraction = () => {
-      if (isDragging) { isDragging = false; resumeAt = performance.now() + 1000; }
-    };
-    window.addEventListener("pointerup", finishInteraction);
-    window.addEventListener("pointercancel", finishInteraction);
-
-    const animateProfiles = (time) => {
-      const elapsed = lastFrame ? Math.min(time - lastFrame, 64) : 0;
-      lastFrame = time;
-      const isFocused = profiles.contains(document.activeElement) || profiles === document.activeElement;
-      if (isVisible && !document.hidden && !reducedMotion.matches && !isDragging && !isFocused && time >= resumeAt) {
-        const loopWidth = copies[0].offsetLeft - originalCards[0].offsetLeft;
-        if (loopWidth > 0) {
-          const next = profiles.scrollLeft + elapsed * 0.035;
-          profiles.scrollLeft = next >= loopWidth ? next - loopWidth : next;
+  <script>
+    (function () {
+      /* 0. Hero ring: pause / play */
+      const heroEl = document.querySelector('.hero');
+      const heroPauseBtn = document.getElementById('heroPauseBtn');
+      if (heroPauseBtn) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          heroPauseBtn.style.display = 'none';
+        } else {
+          heroPauseBtn.addEventListener('click', function () {
+            const paused = heroEl.classList.toggle('is-paused');
+            heroPauseBtn.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation');
+            heroPauseBtn.setAttribute('aria-pressed', String(paused));
+          });
         }
       }
-      requestAnimationFrame(animateProfiles);
-    };
-    requestAnimationFrame(animateProfiles);
-  }
-</script>
+
+      /* 1. Mobile Navigation Drawer */
+      const mobileBtn = document.getElementById('mobileMenuBtn');
+      const mobileDrawer = document.getElementById('mobileDrawer');
+      if (mobileBtn && mobileDrawer) {
+        mobileBtn.addEventListener('click', function () {
+          const open = mobileDrawer.classList.toggle('is-open');
+          mobileBtn.setAttribute('aria-expanded', String(open));
+        });
+        mobileDrawer.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            mobileDrawer.classList.remove('is-open');
+            mobileBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      /* 2. Interactive Stacked Interest Deck (cards + pills stay in sync) */
+      const deckCards = Array.from(document.querySelectorAll('.deck-card'));
+      const deckPills = Array.from(document.querySelectorAll('.deck-pill'));
+      const deckLabels = deckCards.map(function (c) { return c.querySelector('.deck-tag').textContent; });
+
+      function syncDeck() {
+        deckCards.forEach(function (c, i) {
+          const front = c.dataset.pos === '0';
+          c.setAttribute('aria-label', front ? deckLabels[i] : 'Bring ' + deckLabels[i] + ' to the front');
+        });
+        deckPills.forEach(function (p, i) {
+          p.setAttribute('aria-pressed', String(deckCards[i].dataset.pos === '0'));
+        });
+      }
+
+      function bringToFront(card) {
+        const currentPos = Number(card.dataset.pos);
+        if (currentPos === 0) {
+          deckCards.forEach(function (c) {
+            c.dataset.pos = String((Number(c.dataset.pos) + 2) % 3);
+          });
+        } else {
+          deckCards.forEach(function (c) {
+            const p = Number(c.dataset.pos);
+            if (c === card) {
+              c.dataset.pos = '0';
+            } else if (p < currentPos) {
+              c.dataset.pos = String(p + 1);
+            }
+          });
+        }
+        syncDeck();
+      }
+
+      deckCards.forEach(function (card) {
+        card.addEventListener('click', function () { bringToFront(card); });
+      });
+      deckPills.forEach(function (pill, i) {
+        pill.addEventListener('click', function () {
+          if (deckCards[i].dataset.pos !== '0') bringToFront(deckCards[i]);
+        });
+      });
+      syncDeck();
+
+      /* 3. Interactive Real App Screenshot Privacy Unlock */
+      let unlocked = false;
+      const cardScreen = document.getElementById('tunuCardScreen');
+      const btnPass = document.getElementById('btnPass');
+      const btnInterested = document.getElementById('btnInterested');
+      const photoVeilBtn = document.getElementById('photoVeilBtn');
+      const demoToggleBtn = document.getElementById('demoToggleBtn');
+      const helperNote = document.getElementById('demoHelperNote');
+
+      function setUnlocked(state) {
+        unlocked = state;
+        if (!cardScreen) return;
+        cardScreen.classList.toggle('is-unlocked', unlocked);
+        if (helperNote) {
+          helperNote.textContent = unlocked
+            ? 'Mutual, so it’s unlocked.'
+            : 'Try it: tap Interested.';
+        }
+        if (demoToggleBtn) {
+          demoToggleBtn.hidden = !unlocked;
+        }
+        if (btnInterested) {
+          btnInterested.setAttribute('aria-pressed', String(unlocked));
+        }
+      }
+
+      if (btnInterested) {
+        btnInterested.addEventListener('click', function () { setUnlocked(true); });
+      }
+      if (photoVeilBtn) {
+        photoVeilBtn.addEventListener('click', function () { setUnlocked(true); });
+      }
+      if (btnPass) {
+        btnPass.addEventListener('click', function () { setUnlocked(false); });
+      }
+      const photoLikeBtn = document.getElementById('photoLikeBtn');
+      if (photoLikeBtn) {
+        photoLikeBtn.addEventListener('click', function () { setUnlocked(true); });
+      }
+      if (demoToggleBtn) {
+        demoToggleBtn.addEventListener('click', function () { setUnlocked(false); });
+      }
+
+      /* 3b. Live chat: Kesi's replies arrive behind a typing indicator, yours are typed
+         letter by letter into the message box and sent. Plays once it scrolls into view,
+         holds while off screen, and can be replayed. */
+      /* The chat opens on Kesi's like of your prompt answer (see chatOpening) */
+      const chatLike = { prompt: 'Ask me about…', answer: 'The worst bookshop in Nairobi. Best owner.' };
+      const chatScript = [
+        { from: 'in', text: 'Okay. I need the name.' },
+        { from: 'out', text: 'Only if you promise not to steal my reading corner.' },
+        { from: 'in', text: 'No promises. What’s in the corner?' },
+        { from: 'out', text: 'A chair that leans left and a shelf of poetry nobody buys.' },
+        { from: 'in', text: 'So you’re the one buying it. Annoyingly, it’s working on me.' },
+        { from: 'out', text: 'Good. What does your Sunday look like?' },
+        { from: 'in', text: 'Flower market at ten, then wherever the day goes. Too keen?' },
+        { from: 'out', text: 'Not at all. I’ll bring the poetry.' },
+        { from: 'in', text: 'Ten, by the flowers. I’ll bring coffee.' }
+      ];
+      const chatPlanText = 'Sunday · 10:00 · Flower market';
+
+      const chatPreview = document.getElementById('chatPreview');
+      const chatBody = document.getElementById('chatBody');
+      const chatStatus = document.getElementById('chatStatus');
+      const chatReplay = document.getElementById('chatReplay');
+      const chatField = document.getElementById('chatField');
+      const chatFieldText = document.getElementById('chatFieldText');
+      const chatSend = document.getElementById('chatSend');
+
+      function setField(text) {
+        if (text) {
+          chatFieldText.className = '';
+          chatFieldText.textContent = text;
+          chatSend.classList.add('is-ready');
+        } else {
+          chatFieldText.className = 'chat-field-placeholder';
+          chatFieldText.textContent = 'Message Kesi…';
+          chatSend.classList.remove('is-ready');
+        }
+        chatField.scrollLeft = chatField.scrollWidth;
+      }
+      const chatTranscript = document.getElementById('chatTranscript');
+      const chatReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const CHAT_CANCEL = {};
+      let chatRun = 0;
+      let chatVisible = false;
+      let chatWake = null;
+
+      [
+        'Kesi liked your answer to “' + chatLike.prompt + '”: ' + chatLike.answer,
+        'It’s a match. You can message now.'
+      ].forEach(function (t) {
+        const li = document.createElement('li');
+        li.textContent = t;
+        chatTranscript.appendChild(li);
+      });
+      chatScript.forEach(function (m) {
+        const li = document.createElement('li');
+        li.textContent = (m.from === 'in' ? 'Kesi: ' : 'You: ') + m.text;
+        chatTranscript.appendChild(li);
+      });
+      const planLi = document.createElement('li');
+      planLi.textContent = 'Date planned: ' + chatPlanText;
+      chatTranscript.appendChild(planLi);
+
+      function chatScroll() {
+        chatBody.scrollTop = chatBody.scrollHeight;
+      }
+
+      chatBody.addEventListener('scroll', function () {
+        chatBody.classList.toggle('is-scrolled', chatBody.scrollTop > 4);
+      });
+
+      function chatAdd(el) {
+        chatBody.appendChild(el);
+        chatScroll();
+        return el;
+      }
+
+      function chatBubble(m) {
+        const b = document.createElement('div');
+        b.className = 'bubble ' + m.from;
+        b.textContent = m.text;
+        return chatAdd(b);
+      }
+
+      function chatOpening() {
+        const like = document.createElement('div');
+        like.className = 'chat-like';
+        like.innerHTML = '<span class="chat-like-who"><svg width="13" height="13" viewBox="0 0 24 24" fill="#FF5A5F" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Kesi liked your answer</span><span class="chat-like-prompt"></span><span class="chat-like-answer"></span>';
+        like.querySelector('.chat-like-prompt').textContent = chatLike.prompt;
+        like.querySelector('.chat-like-answer').textContent = chatLike.answer;
+        chatAdd(like);
+        const match = document.createElement('div');
+        match.className = 'chat-match';
+        match.textContent = 'It’s a match';
+        chatAdd(match);
+      }
+
+      function chatPlan() {
+        const p = document.createElement('div');
+        p.className = 'chat-plan';
+        p.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+        p.appendChild(document.createTextNode('Date planned: ' + chatPlanText));
+        return chatAdd(p);
+      }
+
+      /* Waits, then holds while the chat is off screen; aborts if a replay started. */
+      function chatWait(ms, run) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); })
+          .then(function () {
+            if (chatVisible) return;
+            return new Promise(function (resolve) { chatWake = resolve; });
+          })
+          .then(function () {
+            if (run !== chatRun) throw CHAT_CANCEL;
+          });
+      }
+
+      function chatReset() {
+        chatBody.innerHTML = '';
+        chatOpening();
+        chatBody.scrollTop = 0;
+        chatBody.classList.remove('is-scrolled');
+        chatField.classList.add('is-idle');
+        setField('');
+        chatStatus.textContent = 'Matched today';
+        chatStatus.classList.remove('is-typing');
+        chatReplay.hidden = true;
+      }
+
+      async function chatPlay() {
+        const run = ++chatRun;
+        chatReset();
+        try {
+          await chatWait(500, run);
+          for (const m of chatScript) {
+            if (m.from === 'in') {
+              chatStatus.textContent = 'typing…';
+              chatStatus.classList.add('is-typing');
+              const dots = chatAdd(document.createElement('div'));
+              dots.className = 'bubble in typing';
+              dots.innerHTML = '<span></span><span></span><span></span>';
+              chatScroll();
+              await chatWait(Math.min(2000, Math.max(900, 500 + m.text.length * 22)), run);
+              dots.remove();
+              chatBubble(m);
+              chatStatus.textContent = 'Online';
+              chatStatus.classList.remove('is-typing');
+            } else {
+              /* Your reply is typed into the message box, then sent */
+              chatField.classList.remove('is-idle');
+              await chatWait(350, run);
+              for (let i = 1; i <= m.text.length; i++) {
+                setField(m.text.slice(0, i));
+                const ch = m.text[i - 1];
+                const pause = /[.,?!]/.test(ch) ? 140 : ch === ' ' ? 50 : 20 + Math.random() * 26;
+                await chatWait(pause, run);
+              }
+              await chatWait(320, run);
+              chatSend.classList.add('is-pressed');
+              await chatWait(140, run);
+              chatSend.classList.remove('is-pressed');
+              setField('');
+              chatField.classList.add('is-idle');
+              chatBubble(m);
+            }
+            await chatWait(450 + m.text.length * 9, run);
+          }
+          chatPlan();
+          chatStatus.textContent = 'Online';
+          chatReplay.hidden = false;
+        } catch (err) {
+          if (err !== CHAT_CANCEL) throw err;
+        }
+      }
+
+      if (chatReduced || !('IntersectionObserver' in window)) {
+        chatOpening();
+        chatScript.forEach(chatBubble);
+        chatPlan();
+      } else {
+        chatOpening();
+        let chatStarted = false;
+        new IntersectionObserver(function (entries) {
+          chatVisible = entries[0].isIntersecting;
+          if (chatVisible && !chatStarted) {
+            chatStarted = true;
+            chatPlay();
+          }
+          if (chatVisible && chatWake) {
+            const wake = chatWake;
+            chatWake = null;
+            wake();
+          }
+        }, { threshold: 0.4 }).observe(chatPreview);
+
+        chatReplay.addEventListener('click', function () {
+          if (chatWake) {
+            const wake = chatWake;
+            chatWake = null;
+            wake();
+          }
+          chatPlay();
+        });
+      }
+
+      /* 3c. Safety Cards Horizontal Carousel Arrows */
+      const safetyScroller = document.getElementById('safetyScroller');
+      const safetyPrev = document.getElementById('safetyPrev');
+      const safetyNext = document.getElementById('safetyNext');
+      if (safetyScroller && safetyPrev && safetyNext) {
+        const scrollAmount = function () {
+          const card = safetyScroller.querySelector('.safety-card');
+          return card ? card.getBoundingClientRect().width + 22 : 360;
+        };
+        safetyPrev.addEventListener('click', function () {
+          safetyScroller.scrollBy({ left: -scrollAmount(), behavior: 'smooth' });
+        });
+        safetyNext.addEventListener('click', function () {
+          safetyScroller.scrollBy({ left: scrollAmount(), behavior: 'smooth' });
+        });
+      }
+
+      /* 4. Stories Switcher */
+      const stories = [
+        {
+          quote: 'We matched over her controversial food opinion and argued about it for a week. By our first date, it already felt like home.',
+          author: 'Amara & Wanjiru, matched in Nairobi',
+          video: true
+        },
+        {
+          quote: 'Having my photos stay private until we matched changed everything. For the first time, I didn’t feel guarded opening a dating app.',
+          author: 'Nadia & Zoe, matched in Accra',
+          img: 'assets/coffee-date.png',
+          alt: 'Two women smiling across a café table'
+        },
+        {
+          quote: 'Her “two truths and a lie” had me laughing out loud in a taxi. A year on, she still won’t tell me which one was the lie.',
+          author: 'Lindiwe & Tasha, matched in Johannesburg',
+          img: 'assets/cozy-couch.png',
+          alt: 'Two women relaxing together at home'
+        }
+      ];
+
+      let storyIdx = 0;
+      const storyQuote = document.getElementById('storyQuote');
+      const storyAuthor = document.getElementById('storyAuthor');
+      const storyImg = document.getElementById('storyImg');
+      const storyCount = document.getElementById('storyCount');
+      const nextStoryBtn = document.getElementById('nextStoryBtn');
+      const prevStoryBtn = document.getElementById('prevStoryBtn');
+
+      /* Story film: only plays while story 1 is showing and the frame is on screen.
+         Slowed slightly so the short loop reads as a moment rather than a GIF. */
+      const filmVideo = document.getElementById('filmVideo');
+      const filmPauseBtn = document.getElementById('filmPauseBtn');
+      let filmUserPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let filmInView = false;
+
+      filmVideo.defaultPlaybackRate = 0.8;
+      filmVideo.playbackRate = 0.8;
+
+      function syncFilm() {
+        const active = !!stories[storyIdx].video;
+        filmPauseBtn.hidden = !active;
+        filmPauseBtn.setAttribute('aria-pressed', String(filmUserPaused));
+        filmPauseBtn.setAttribute('aria-label', filmUserPaused ? 'Play video' : 'Pause video');
+        if (active && filmInView && !filmUserPaused) {
+          if (filmVideo.preload === 'none') filmVideo.preload = 'auto';
+          filmVideo.playbackRate = 0.8;
+          filmVideo.play().catch(function () {});
+        } else {
+          filmVideo.pause();
+        }
+      }
+
+      filmPauseBtn.addEventListener('click', function () {
+        filmUserPaused = !filmUserPaused;
+        syncFilm();
+      });
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          filmInView = entries[0].isIntersecting;
+          syncFilm();
+        }, { threshold: 0.35 }).observe(filmVideo.parentElement);
+      } else {
+        filmInView = true;
+      }
+
+      function showStory(i) {
+        storyIdx = (i + stories.length) % stories.length;
+        const s = stories[storyIdx];
+        storyQuote.textContent = s.quote;
+        storyAuthor.textContent = s.author;
+        if (s.video) {
+          filmVideo.classList.add('is-active');
+          storyImg.classList.remove('is-active');
+          storyImg.alt = '';
+        } else {
+          storyImg.src = s.img;
+          storyImg.alt = s.alt;
+          storyImg.classList.add('is-active');
+          filmVideo.classList.remove('is-active');
+        }
+        storyCount.textContent = (storyIdx + 1) + ' of ' + stories.length;
+        syncFilm();
+      }
+
+      nextStoryBtn.addEventListener('click', function () { showStory(storyIdx + 1); });
+      prevStoryBtn.addEventListener('click', function () { showStory(storyIdx - 1); });
+      syncFilm();
+
+      /* 5. Safety pop-up */
+      const backdrop = document.getElementById('modalBackdrop');
+      const modalClose = document.getElementById('modalClose');
+
+      function openModal() {
+        backdrop.classList.add('is-open');
+        modalClose.focus();
+      }
+
+      function closeModal() {
+        backdrop.classList.remove('is-open');
+      }
+
+      document.querySelectorAll('[data-open-modal]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          openModal(el.getAttribute('data-open-modal'));
+        });
+      });
+
+      modalClose.addEventListener('click', closeModal);
+      backdrop.addEventListener('click', function (e) {
+        if (e.target === backdrop) closeModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && backdrop.classList.contains('is-open')) closeModal();
+      });
+
+    })();
+  </script>
 </body>
 </html>
