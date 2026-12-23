@@ -10,3 +10,5 @@
 # The install-to-Home-Screen page was retired in December 2026 (TUNU is coming to Google Play)
 /install          /#download             301
 /install.html     /#download             301
+# Short link to share for the launch waitlist. Temporary (302), so it can point elsewhere after launch.
+/waitlist         /#download             302
