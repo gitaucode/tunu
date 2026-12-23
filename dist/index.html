@@ -1594,26 +1594,142 @@
       text-wrap: pretty;
     }
 
-    .download-copy .soon-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0;
-      padding: 14px 24px;
-      border-radius: var(--radius-pill);
-      background: #141414;
-      color: #FFFFFF;
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1;
+    .waitlist-form {
+      display: grid;
+      gap: 16px;
+      max-width: 440px;
     }
 
-    .download-copy .soon-badge::before {
-      content: "";
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #FF5A5F;
+    .waitlist-form fieldset {
+      display: flex;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    .waitlist-label {
+      display: block;
+      margin-bottom: 8px;
+      padding: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .waitlist-phone {
+      position: relative;
+    }
+
+    .waitlist-phone input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .waitlist-phone span {
+      display: block;
+      padding: 12px 20px;
+      border: 1.5px solid #141414;
+      border-radius: var(--radius-pill);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .waitlist-phone input:checked + span {
+      background: #141414;
+      color: #FFFFFF;
+    }
+
+    .waitlist-email {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 20px;
+      border: 1.5px solid #FFFFFF;
+      border-radius: var(--radius-pill);
+      background: #FFFFFF;
+      color: #141414;
+      font: inherit;
+      font-size: 16px;
+    }
+
+    .waitlist-email::placeholder {
+      color: #6B6B6B;
+    }
+
+    .waitlist-consent {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.5;
+      cursor: pointer;
+    }
+
+    .waitlist-consent input {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      margin: 0;
+      accent-color: #141414;
+    }
+
+    .waitlist-form .btn {
+      justify-self: start;
+    }
+
+    .waitlist-form .btn:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+
+    .waitlist-email:focus-visible,
+    .waitlist-consent input:focus-visible,
+    .waitlist-phone input:focus-visible + span {
+      outline: 3px solid #141414;
+      outline-offset: 3px;
+    }
+
+    .waitlist-trap {
+      position: absolute;
+      left: -9999px;
+    }
+
+    .download-copy .waitlist-status {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .download-copy .waitlist-status:empty {
+      display: none;
+    }
+
+    .download-copy .waitlist-note {
+      margin: 0;
+      font-size: 13.5px;
+    }
+
+    .waitlist-note a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .waitlist-done h3 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .waitlist-done:focus {
+      outline: none;
     }
 
     /* One large phone showing the real Meet screen (photo locked), rising from the band's
@@ -2139,11 +2255,11 @@
           <a href="#privacy">Privacy</a>
           <a href="#conversation">Meet</a>
           <a href="#stories">Stories</a>
-          <a href="#download">Download</a>
+          <a href="#download">Waitlist</a>
         </nav>
 
         <div class="nav-actions">
-          <a href="#download" class="btn btn-dark btn-sm">Get the app</a>
+          <a href="#download" class="btn btn-dark btn-sm">Join waitlist</a>
           <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-label="Toggle menu">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <line x1="4" y1="7" x2="20" y2="7"></line>
@@ -2159,14 +2275,14 @@
         <a href="#privacy">Privacy</a>
         <a href="#conversation">Meet</a>
         <a href="#stories">Stories</a>
-        <a href="#download">Download</a>
+        <a href="#download">Waitlist</a>
       </nav>
 
       <div class="hero-footer">
         <h1 class="hero-tagline">Find something precious.</h1>
         <p class="hero-sub">Dating for women who love women.</p>
         <div class="hero-ctas">
-          <a href="#download" class="btn btn-dark">Get the app</a>
+          <a href="#download" class="btn btn-dark">Join the waitlist</a>
         </div>
         <p class="hero-trust">Verified. Private until you say otherwise.</p>
       </div>
@@ -2473,7 +2589,7 @@
           <div>
             <h2 class="h2-display">Real conversation, not “hey.”</h2>
             <p class="lede">Like her answer, not just her photo. Your first message picks up from what she wrote, so there’s always something real to say.</p>
-            <a href="#download" class="btn btn-coral">Get the app</a>
+            <a href="#download" class="btn btn-coral">Join the waitlist</a>
           </div>
 
           <div class="chat-stage">
@@ -2557,9 +2673,28 @@
       <div class="wrap">
         <div class="download-banner">
           <div class="download-copy">
-            <h2>Get the app</h2>
-            <p>TUNU launches on Android first, through Google Play. iPhone comes after.</p>
-            <p class="soon-badge">Coming soon to Google Play</p>
+            <h2>Join the waitlist</h2>
+            <p>TUNU is coming to Google Play first, then iPhone. We’ll email you when it’s ready for your phone.</p>
+            <form class="waitlist-form" id="waitlistForm" action="/api/waitlist" method="post">
+              <div>
+                <label class="waitlist-label" for="waitlistEmail">Email address</label>
+                <input class="waitlist-email" id="waitlistEmail" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com">
+              </div>
+              <fieldset>
+                <legend class="waitlist-label">Your phone</legend>
+                <label class="waitlist-phone"><input type="radio" name="platform" value="android" required><span>Android</span></label>
+                <label class="waitlist-phone"><input type="radio" name="platform" value="ios"><span>iPhone</span></label>
+              </fieldset>
+              <label class="waitlist-consent"><input type="checkbox" name="consent" required><span>I’m a woman aged 18 or over, and TUNU can email me about the launch.</span></label>
+              <div class="waitlist-trap" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+              <button type="submit" class="btn btn-dark" id="waitlistSubmit">Join the waitlist</button>
+              <p class="waitlist-status" id="waitlistStatus" role="alert"></p>
+              <p class="waitlist-note">We only use your email for the launch. <a href="privacy.html#waitlist">Privacy policy</a></p>
+            </form>
+            <div class="waitlist-done" id="waitlistDone" tabindex="-1" hidden>
+              <h3>You’re on the list.</h3>
+              <p id="waitlistDoneText"></p>
+            </div>
           </div>
 
           <div class="download-visual" aria-hidden="true">
@@ -2599,7 +2734,7 @@
             <li><a href="#privacy">Private photos</a></li>
             <li><a href="#conversation">Meet</a></li>
             <li><a href="safety.html">Safety center</a></li>
-            <li><a href="#download">Get the app</a></li>
+            <li><a href="#download">Join the waitlist</a></li>
           </ul>
         </div>
 
@@ -3108,6 +3243,48 @@
       });
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && backdrop.classList.contains('is-open')) closeModal();
+      });
+
+      /* 6. Launch waitlist */
+      const waitlistForm = document.getElementById('waitlistForm');
+      const waitlistSubmit = document.getElementById('waitlistSubmit');
+      const waitlistStatus = document.getElementById('waitlistStatus');
+      const waitlistDone = document.getElementById('waitlistDone');
+
+      waitlistForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const data = new FormData(waitlistForm);
+        const failed = 'That didn’t go through. Check your connection and try again.';
+        waitlistStatus.textContent = '';
+        waitlistSubmit.disabled = true;
+        waitlistSubmit.textContent = 'Joining…';
+        try {
+          const response = await fetch('/api/waitlist', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: data.get('email'),
+              platform: data.get('platform'),
+              consent: data.get('consent') === 'on',
+              website: data.get('website')
+            })
+          });
+          const result = await response.json().catch(function () { return {}; });
+          if (response.ok && result.ok) {
+            document.getElementById('waitlistDoneText').textContent =
+              'We’ll email you when TUNU is ready for ' + (data.get('platform') === 'ios' ? 'iPhone.' : 'Android.');
+            waitlistForm.hidden = true;
+            waitlistForm.style.display = 'none';
+            waitlistDone.hidden = false;
+            waitlistDone.focus();
+            return;
+          }
+          waitlistStatus.textContent = (response.status === 400 && result.error) || failed;
+        } catch (err) {
+          waitlistStatus.textContent = failed;
+        }
+        waitlistSubmit.disabled = false;
+        waitlistSubmit.textContent = 'Join the waitlist';
       });
 
     })();
